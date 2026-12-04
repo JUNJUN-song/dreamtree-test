@@ -279,8 +279,15 @@ body.s-alarm .s-win::before { background: linear-gradient(90deg, transparent, rg
 /* Title screen on a phone (user 2026-12-04, screenshot from an iPhone in-app browser): the panel hid the tree and the header ran under the scene's
    corner buttons. The world is made taller and pulled up so the tree sits above the panel; the panel is tighter; the header is smaller and left. */
 @media (max-width: 600px) {   /* phone only: the PC layout keeps its own rules (mobile and PC are made separately) */
-.s-root.s-touch .s-world { inset: auto; top: -36vh; left: 0; width: 100%; height: calc(100vh + 36vh); }
+.s-root.s-touch .s-world { inset: auto; top: 0; left: 0; width: 100%; height: 100vh; transition: transform .6s ease; }
+.s-root.s-touch.s-worldview::before { content: ""; position: fixed; left: 0; right: 0; bottom: 0; height: 40vh; z-index: 0; background: linear-gradient(to bottom, rgba(61, 45, 74, 0), #3d2d4a 70%); pointer-events: none; }   /* fills the strip the lifted world leaves at the bottom */   /* ui.js sets the exact height and the lift so the island keeps its size and stays above the panel */
 .s-root.s-touch .s-panel { padding: 12px 14px 10px; }
+.s-root.s-touch .s-lead { display: none; }
+.s-root.s-touch .s-title:not(.s-call) { font-size: 28px !important; margin-bottom: 4px; }
+.s-root.s-touch .s-try-ask { margin: 0 0 6px; }
+.s-root.s-touch .s-go { margin-top: 8px; }
+.s-root.s-touch .s-try-done { display: none; }   /* the growth itself is the answer; the sentence only made the panel taller */
+.s-root.s-touch > select.s-field { position: fixed; top: 34px; left: 8px; z-index: 3; min-height: 30px !important; margin: 0 !important; padding: 0 24px 0 8px !important; font-size: 12px !important; }
 .s-root.s-touch .s-panel .s-field { margin-top: 8px !important; min-height: 40px; }
 .s-root.s-touch.s-worldview > .s-top { position: fixed; top: 10px; left: 8px; z-index: 3; min-height: 0; margin: 0; justify-content: flex-start; padding: 0; font-size: 12px; letter-spacing: .04em; max-width: calc(100% - 110px); }
 }
