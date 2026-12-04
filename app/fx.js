@@ -46,6 +46,12 @@
     newquest: [[523, 0, .09, "triangle", .06], [784, .08, .12, "triangle", .06], [1047, .17, .16, "sine", .05]],
     clear: [[523, 0, .1, "triangle", .07], [659, .08, .1, "triangle", .07], [784, .16, .1, "triangle", .07], [1047, .24, .3, "sine", .07]],
     reward: [[1319, 0, .08, "square", .035], [1760, .07, .22, "square", .035], [2093, .16, .3, "sine", .04]],
+    /* start-screen taps (2026-12-04, user: "띠링 띠링 띠리링", the last one grander): two-note bells, then a rising run with a shimmering tail */
+    ting1: [[2637, 0, .12, "sine", .07], [5274, 0, .07, "sine", .015], [3136, .08, .42, "sine", .07], [6272, .08, .2, "sine", .015]],
+    ting2: [[2794, 0, .12, "sine", .07], [5588, 0, .07, "sine", .015], [3520, .08, .44, "sine", .07], [7040, .08, .2, "sine", .015]],
+    /* ting-ri-ring: starts higher than the two bells and keeps rising, ends on a long very high ring with a shimmer above it */
+    ting3: [[3136, 0, .09, "sine", .07], [3520, .06, .09, "sine", .07], [4186, .12, .1, "sine", .07], [5274, .2, 1.3, "sine", .08], [5288, .2, 1.1, "sine", .05],
+            [6272, .36, .9, "sine", .045], [7040, .48, .9, "sine", .04], [8372, .6, 1.0, "sine", .03], [10548, .72, 1.0, "sine", .02]],
     levelup: [[392, 0, .14, "sawtooth", .045], [523, .12, .14, "sawtooth", .045], [659, .24, .14, "sawtooth", .045], [784, .36, .5, "triangle", .07], [1047, .36, .6, "sine", .05]],
     limit: [[330, 0, .12, "sawtooth", .05], [440, .1, .12, "sawtooth", .05], [880, .22, .5, "triangle", .07]],
     emergency: [[880, 0, .16, "square", .04], [660, .18, .16, "square", .04], [880, .36, .16, "square", .04], [660, .54, .16, "square", .04]],

@@ -317,15 +317,16 @@
         if (btn.disabled) return;
         btn.disabled = true; btn.classList.add("on"); grown++;
         var fr = document.querySelector("iframe.s-world"), from = 0.3 + 0.2 * (grown - 1), to = 0.3 + 0.2 * grown, n = 0;
-        var t = setInterval(function () {
-          n++;
-          try { var D = fr.contentWindow.dreamScene; D.set({ growth: from + (to - from) * n / 20 }); if (n === 1 && D.levelUp) D.levelUp(grown, grown + 1); /* the resonance light spreads while the tree grows */ } catch (e) { /* the scene is still loading */ }
-          if (n >= 20) clearInterval(t);
-        }, 45);
-        timers.push(t);
+        // the tree grows at the same moment the resonance light starts (user 2026-12-04: "공명이 나오면서 바로 나무가 성장")
+        var D = null; try { D = fr.contentWindow.dreamScene; } catch (e) { /* the scene is still loading */ }
+        if (D) { try { if (D.levelUp) D.levelUp(grown, grown + 1, to); } catch (e) { /* the light is optional: a fault in it must never stop the growth */ }
+          try { D.set({ growth: to }); if (D.snap) D.snap(); } catch (e) { /* scene not ready */ } }
         var X = window.DT_FX;
         if (X) { try { var r = btn.getBoundingClientRect(), cx = r.left + r.width / 2;
-          X.play(grown >= 3 ? "levelup" : "reward"); X.floatText(btn, "+EXP", "gold");
+          X.play("ting" + Math.min(grown, 3)); X.floatText(btn, "+EXP", "gold");
+          if (grown >= 3) { X.overlay("fx-flash", 900); X.overlay("fx-rays", 2600);   /* the last tap is the grand one (user 2026-12-04) */
+            X.burst(window.innerWidth / 2, window.innerHeight * 0.55, ["#ffdc95", "#fff3c4", "#c8a8ff", "#8acaff", "#ffffff"], 120, 2.2, true);
+            setTimeout(function () { try { X.rise(0, window.innerWidth, window.innerHeight * 0.7, ["#ffdc95", "#fff3c4", "#c8a8ff", "#8acaff"], 70); X.burst(window.innerWidth / 2, window.innerHeight * 0.4, ["#ffdc95", "#ffffff"], 80, 2.6, true); } catch (e) { /* optional */ } }, 450); }
           X.burst(cx, r.top, ["#ffdc95", "#c8a8ff", "#86f0c4", "#ffffff"], 26, 1.2, true);
           X.rise(0, window.innerWidth, window.innerHeight * 0.55, ["#c8a8ff", "#a6c4ff", "#ffdc95"], 18 + 10 * grown); } catch (e) { /* effects are optional */ } }
         done.textContent = tr("start.try.done");
@@ -335,12 +336,17 @@
         b.addEventListener("click", function () { grow(b); });
         return b;
       }));
+      window.DT_INTRO_RESET = function () {   // tuning panel: the three buttons and the tree back to the first state
+        grown = 0; done.textContent = "";
+        Array.prototype.forEach.call(chips.querySelectorAll("button"), function (b) { b.disabled = false; b.classList.remove("on"); });
+        try { var RD = document.querySelector("iframe.s-world").contentWindow.dreamScene; RD.set({ growth: 0.3 }); if (RD.snap) RD.snap(); } catch (e) { /* scene not ready */ }
+      };
       var nodes = [el("h1", { class: "s-title", text: tr("start.title") }), el("p", { class: "s-lead", text: tr("start.lead") }),
                    el("p", { class: "s-try-ask", text: tr("start.try.ask") }), chips, done,
                    el("button", { class: "s-btn s-go", type: "button", text: tr("start.begin"), onclick: function () { go(); } })];
       var pick = langPicker();
       if (pick) nodes.push(pick);
-      var troot = show({ world: "scene/dream_block_dt.html?v=1204120634#embed&world=pure&growth=0.3&level=1&time=evening&genesis=0&slimes=0&fruit=0" }, nodes);   // the app scene (it has the resonance light wave); no build buttons, the view can be turned and zoomed
+      var troot = show({ world: "scene/dream_block_dt.html?v=1204123158#embed&world=pure&growth=0.3&level=1&time=evening&genesis=0&slimes=0&fruit=0" }, nodes);   // the app scene (it has the resonance light wave); no build buttons, the view can be turned and zoomed
       if (troot && troot.classList) troot.classList.add("s-touch");   // the title opens at dusk with clouds (user 2026-12-04: "황혼이 더 좋음", "구름이라도")
       var tries = 0, ti = setInterval(function () {
         tries++;
