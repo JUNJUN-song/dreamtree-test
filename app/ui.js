@@ -340,7 +340,7 @@
                    el("button", { class: "s-btn s-go", type: "button", text: tr("start.begin"), onclick: function () { go(); } })];
       var pick = langPicker();
       if (pick) nodes.push(pick);
-      show({ world: "scene/dream_block_dt.html#embed&lock&world=pure&growth=0.3&level=1&time=real&genesis=0&slimes=0&fruit=0" }, nodes);
+      show({ world: "scene/dream_block_dt.html#embed&lock&world=pure&growth=0.3&level=1&time=night&genesis=1&slimes=0&fruit=0" }, nodes);   // the title opens at night: glowing tree, stars (user 2026-12-04)
       reveal(nodes, 400);
     },
     origin: function () {
