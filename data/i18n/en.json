@@ -1275,6 +1275,9 @@
  "start.qc.ulsan": "Ulsan",
  "start.qc.jeju": "Jeju",
  "start.err.pickcity": "Please choose the city from the list.",
+ "start.name.title": "Hero",
+ "start.name.ph": "name",
+ "start.err.name": "Enter the hero's name.",
  "start.err.boundary": "This birth time falls on a solar-term boundary or an overlapping record, so the chart cannot be fixed. Check the time again, or choose the six-character reading if the time is unknown.",
  "start.country": "Country of birth",
  "start.city.choose": "Choose a city"

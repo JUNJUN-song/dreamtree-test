@@ -1275,6 +1275,9 @@
  "start.qc.ulsan": "蔚山",
  "start.qc.jeju": "済州",
  "start.err.pickcity": "都市を一覧から選んでください。",
+ "start.name.title": "勇者",
+ "start.name.ph": "名前",
+ "start.err.name": "勇者の名前を入力してください。",
  "start.err.boundary": "この出生時刻は節気の境目か記録の重なりにあたるため、命式を確定できません。時刻を確認するか、時刻が不明なら「三柱六字」を選んでください。",
  "start.country": "出生国",
  "start.city.choose": "都市を選択"

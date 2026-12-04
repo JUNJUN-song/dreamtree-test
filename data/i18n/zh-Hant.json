@@ -1275,6 +1275,9 @@
  "start.qc.ulsan": "蔚山",
  "start.qc.jeju": "濟州",
  "start.err.pickcity": "請從列表中選擇城市。",
+ "start.name.title": "勇者",
+ "start.name.ph": "名字",
+ "start.err.name": "請輸入勇者的名字。",
  "start.err.boundary": "該出生時間正處於節氣交界或記錄重疊處，無法確定命盤。請再確認時間；若不知道時間，請選擇「三柱六字」。",
  "start.country": "出生國家",
  "start.city.choose": "選擇城市"

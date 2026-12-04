@@ -1275,6 +1275,9 @@
  "start.qc.ulsan": "Ulsan",
  "start.qc.jeju": "Jeju",
  "start.err.pickcity": "Elige la ciudad de la lista.",
+ "start.name.title": "Héroe",
+ "start.name.ph": "nombre",
+ "start.err.name": "Escribe el nombre del héroe.",
  "start.err.boundary": "Esta hora de nacimiento cae en el límite de un término solar o en un registro superpuesto, así que no se puede fijar la carta. Revisa la hora o elige la lectura de seis caracteres si no la sabes.",
  "start.country": "País de nacimiento",
  "start.city.choose": "Elige una ciudad"

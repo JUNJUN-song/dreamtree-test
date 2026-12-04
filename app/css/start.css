@@ -313,3 +313,11 @@ body.s-alarm .s-win::before { background: linear-gradient(90deg, transparent, rg
 .s-suggest[hidden] { display: none; }
 .s-sug { display: block; width: 100%; min-height: 44px; padding: 8px var(--sp-3); border: 0; border-bottom: 1px solid rgba(138, 202, 255, .15); background: transparent; color: var(--dt-ink); text-align: left; font: inherit; }
 .s-sug:last-child { border-bottom: 0; }
+
+/* the hero's name under the origin title: "용사 ( 이름 )" (user 2026-12-04) */
+.s-name { display: flex; align-items: baseline; justify-content: center; gap: .35em; margin: var(--sp-3) 0 var(--sp-4); color: var(--dt-ink); }
+.s-name-t { font-size: var(--fs-title); font-weight: var(--fw-7); }
+.s-name-p { font-size: var(--fs-title); color: var(--dt-blue); }
+.s-name .s-name-in { background: transparent !important; box-shadow: none; width: 7.5em; min-width: 0; padding: 2px 6px; border: 0; border-bottom: 2px dotted rgba(160, 175, 255, .75) !important; color: var(--dt-ink); font: inherit; font-size: var(--fs-title); text-align: center; border-radius: 0; }
+.s-name-in:focus { outline: none; border-bottom-color: var(--dt-blue); box-shadow: 0 1px 0 var(--dt-blue); }
+.s-name-in::placeholder { color: var(--dt-mute, rgba(180,190,220,.55)); font-size: .7em; }

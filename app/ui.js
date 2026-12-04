@@ -40,6 +40,9 @@
     "start.err.time": "출생 시각을 입력하십시오. 시각을 모르면 '삼주육자'를 고르십시오.",
     "start.err.city": "출생 지역을 입력하십시오.",
     "start.err.pickcity": "도시를 목록에서 골라 주십시오.",
+    "start.name.title": "용사",
+    "start.name.ph": "이름",
+    "start.err.name": "용사의 이름을 입력하십시오.",
     "start.err.boundary": "이 출생 시각은 절기 경계이거나 기록이 겹쳐서 사주를 확정할 수 없습니다. 시각을 다시 확인하거나, 시각을 모르면 '삼주육자'를 고르십시오.",
     "start.country": "출생 국가",
     "start.city.choose": "도시를 고르세요",
@@ -301,7 +304,8 @@
     "ORIGIN_LEAP_REQUIRED": "start.err.leap",
     "UNSUPPORTED_CITY": "start.err.pickcity",
     "AMBIGUOUS_CITY": "start.err.pickcity",
-    "BOUNDARY": "start.err.boundary"
+    "BOUNDARY": "start.err.boundary",
+    "ORIGIN_NAME_REQUIRED": "start.err.name"
   };
   function modeName(mode) { return KO["start.modeName." + mode] === undefined ? mode : tr("start.modeName." + mode); }
 
@@ -367,7 +371,7 @@
                    el("button", { class: "s-btn s-go", type: "button", text: tr("start.begin"), onclick: function () { go(); } })];
       var pick = langPicker();
       if (pick) nodes.push(pick);
-      var troot = show({ world: "scene/dream_block_dt.html?v=1204133819#embed&world=pure&growth=0.3&level=1&time=evening&genesis=0&slimes=0&fruit=0" + NOBUILD() }, nodes);   // the app scene (it has the resonance light wave); no build buttons, the view can be turned and zoomed
+      var troot = show({ world: "scene/dream_block_dt.html?v=1204144610#embed&world=pure&growth=0.3&level=1&time=evening&genesis=0&slimes=0&fruit=0" + NOBUILD() }, nodes);   // the app scene (it has the resonance light wave); no build buttons, the view can be turned and zoomed
       if (troot && troot.classList) troot.classList.add("s-touch");   // the title opens at dusk with clouds (user 2026-12-04: "황혼이 더 좋음", "구름이라도")
       var tries = 0, ti = setInterval(function () {
         tries++;
@@ -470,6 +474,9 @@
       fillCities();
       var consent = el("input", { type: "checkbox", class: "s-check-in" });
       var err = el("p", { class: "s-error", role: "alert" });
+      /* the hero's name (user 2026-12-04: "Hero ( name )" under the title, it must feel like my own world); kept with the origin, never sent to the Core */
+      var heroName = el("input", { id: "s-name", type: "text", class: "s-name-in", maxlength: "12", placeholder: tr("start.name.ph"), autocomplete: "off", "aria-label": tr("start.name.title") });
+      var nameRow = el("div", { class: "s-name" }, [el("span", { class: "s-name-t", text: tr("start.name.title") }), el("span", { class: "s-name-p", text: "(" }), heroName, el("span", { class: "s-name-p", text: ")" })]);
       var leapRow = el("div", {}, [el("p", { class: "s-label", text: tr("start.leap") }), leap.node]);
       var timeRow = el("div", {}, [el("label", { class: "s-label", for: "s-time", text: tr("start.time") }), time]);
       var fields = el("div", { class: "s-fields" }, [
@@ -488,10 +495,11 @@
       var submit = el("button", { class: "s-btn s-go", type: "button", text: tr("start.origin.submit"), onclick: function () {
         try {
           var mode = modeOf();
+          var hname = heroName.value.replace(/\s+/g, " ").trim(); if (!hname) { heroName.focus(); throw new Error("ORIGIN_NAME_REQUIRED"); }
           var form = { mode: mode, consent: consent.checked, calendar: cal.get(), leap: leap.get() === "true", date: date.value, city: cityId || city.value.trim(), sex_rule: sex.get() };
           if (mode === "eight") form.time = time.value;
           if (form.calendar !== "korean_lunar") delete form.leap;
-          var origin = F.makeOrigin(form);
+          var origin = F.makeOrigin(form); origin.name = hname;
           /* a place chosen from the list goes to the Core by its zone and coordinates: the Core keeps a shorter city list of its own, the chart takes both forms */
           if (origin.birth && cityPlace && cityPlace.zone) { delete origin.birth.city; origin.birth.zone = cityPlace.zone; origin.birth.latitude = cityPlace.lat; origin.birth.longitude = cityPlace.lon; origin.placeName = cityPlace.name; }
           if (origin.mode === "eight") {   // the 0.7.0 Core must accept the chart now (errors are shown, nothing is guessed)
@@ -505,6 +513,7 @@
       } });
       show({ cap: "INITIALIZATION", track: "origin" }, [
         el("h1", { class: "s-h1", text: tr("start.origin.h1") }),
+        nameRow,
         el("p", { class: "s-sub", text: tr("start.origin.sub") }),
         el("p", { class: "s-label", text: tr("start.origin.modes") }),
         el("div", { class: "s-opts", role: "radiogroup", "aria-label": tr("start.origin.modes") }, tiles),
@@ -685,7 +694,7 @@
     }).slice(0, 3).map(function (id) { return statName(id) + " " + shown(w.S0[id]); }).join(" · ");
     var core = "Genesis Core" + (E.info && E.info.coreVersion ? " " + E.info.coreVersion : "");
     var rows = [[tr("start.world.origin"), modeName(o.mode)], [tr("start.world.top"), top], [tr("start.world.day"), dy(w.startDay)],
-                [tr("start.world.hero"), w.look === "boy" ? tr("start.hero.boy") : tr("start.hero.girl")],
+                [tr("start.world.hero"), (o.name ? o.name + " · " : "") + (w.look === "boy" ? tr("start.hero.boy") : tr("start.hero.girl"))],
                 [core, w.engine === "ready" ? tr("start.world.ready") : tr("start.world.next")]].map(function (r) {
       return el("li", { class: "s-logline" }, [el("span", { class: "s-logk", text: r[0] }), el("span", { class: "s-logv", text: r[1] })]);
     });
