@@ -2163,6 +2163,10 @@ const ATOMS = {
     const f = x => (+x).toFixed(4), sig = mains.map(a => a.kind + a.pillar + a.el + ',' + f(a.mass) + ',' + f(a.freq) + ',' + f(a.phase) + a.hidden.map(h => '/' + h.el + ',' + f(h.mass) + ',' + f(h.phase)).join('')).join(';'), changed = sig !== this.sig;
     this.sig = sig; this.list = mains.length ? mains : null;
     let w = 0, all = 0; for (const a of mains) { all += a.mass; if (a.el === 4) w += a.mass; } this.water = all > 0 && w / all >= 0.22;
+    /* leaf colours mix per leaf block by the tree's own element shares (user 2026-12-04: not lumps per branch): mass shares, hidden stems at half weight */
+    const sh = [0, 0, 0, 0, 0]; for (const a of mains) { sh[a.el] += a.mass; for (const h of a.hidden) sh[h.el] += 0.5 * h.mass; }
+    const sm = sh[0] + sh[1] + sh[2] + sh[3] + sh[4]; this.share = sm > 0 ? sh.map(x => x / sm) : [0.2, 0.2, 0.2, 0.2, 0.2];
+    if (typeof Foliage !== 'undefined' && Foliage.elemShA) { Foliage.elemShA.value.set(this.share[0], this.share[1], this.share[2], this.share[3]); Foliage.elemShB.value = this.share[4]; }
     return changed;
   },
   /* 잎 셰이더에 넣을 오행 색(선형 색 공간의 상수 다섯) */
@@ -2777,11 +2781,11 @@ const Foliage = {
     /* 잎 재질: 색 단계 셋(아래·안쪽 어둡고 차게, 위·바깥 밝고 따뜻하게).
        밤의 빛(uGlow): 낮에는 원본과 같은 식(lday). 밤이 깊을수록(lnt: uTreeGlow = 0.025 + 0.055 × 밤 에서 되읽는다) 블록에 맞춘 식(lngt)으로 넘어간다.
        원본은 작은 낱장 잎이 반짝였지만 블록은 면이 커서 같은 식이면 수관이 흰 점으로 뒤덮인다. 그래서 잎은 제 색으로 살짝만 밝아지고(블록마다 다른 박자로 아주 조금 일렁인다), 블록 스물다섯에 하나(4%)만 잎 색이나 꽃 색으로 천천히 반짝인다 */
-    const leafMat = voxMaterial('tree_leaf', Object.assign({ uTreeGlow: DreamTree.uniforms.uTreeGlow, uElemTint: Foliage.elemTint }, TWU, Uni), {
+    const leafMat = voxMaterial('tree_leaf', Object.assign({ uTreeGlow: DreamTree.uniforms.uTreeGlow, uElemTint: Foliage.elemTint, uElShA: Foliage.elemShA, uElShB: Foliage.elemShB }, TWU, Uni), {
       vHead: TREE_WIND_GLSL, vBegin: 'transformed += treeWind(position, aM.z);',                             // 잎 블록은 제자리의 유연성(aM.z)만큼 그 자리의 바람을 따라간다
-      fHead: 'uniform vec3 uLeafA, uLeafB, uLeafC, uBlossom; uniform float uGlow, uTreeGlow, uTime, uLvGlow, uElemTint;',
+      fHead: 'uniform vec3 uLeafA, uLeafB, uLeafC, uBlossom; uniform float uGlow, uTreeGlow, uTime, uLvGlow, uElemTint, uElShB; uniform vec4 uElShA;',
       fColor: 'diffuseColor.rgb *= vM.y < 0.25 ? uLeafA * vec3(0.7, 0.82, 0.9) : vM.y < 0.75 ? mix(uLeafA, uLeafB, 0.82) : mix(uLeafB, uLeafC, 0.45) * vec3(1.1, 1.06, 0.9);'
-        + ' { float atL = floor(vM.x * 5.0 + 0.5); if (atL > 0.5) { ' + ATOMS.glsl() + ' vec3 atC = atL < 1.5 ? atE0 : atL < 2.5 ? atE1 : atL < 3.5 ? atE2 : atL < 4.5 ? atE3 : atE4; vec3 atW = vec3(0.3, 0.55, 0.15); float atY = dot(diffuseColor.rgb, atW), atK = atL < 1.5 ? 0.45 : atL < 2.5 ? 0.7 : atL < 3.5 ? 0.62 : atL < 4.5 ? 0.68 : 0.55;'
+        + ' { float atL = floor(vM.x * 5.0 + 0.5); if (atL > 0.5) { ' + ATOMS.glsl() + ' float atP = fract(vV.y * 61.3 + 0.11), atU = fract(vV.y * 17.7 + 0.53), atS = 0.35 + 0.65 * fract(vV.y * 23.9 + 0.29); float atI = atL - 1.0; if (atP > 0.3) { float c1 = uElShA.x, c2 = c1 + uElShA.y, c3 = c2 + uElShA.z, c4 = c3 + uElShA.w; atI = atU < c1 ? 0.0 : atU < c2 ? 1.0 : atU < c3 ? 2.0 : atU < c4 ? 3.0 : 4.0; } vec3 atC = atI < 0.5 ? atE0 : atI < 1.5 ? atE1 : atI < 2.5 ? atE2 : atI < 3.5 ? atE3 : atE4; vec3 atW = vec3(0.3, 0.55, 0.15); float atY = dot(diffuseColor.rgb, atW), atK = (atI < 0.5 ? 0.45 : atI < 1.5 ? 0.7 : atI < 2.5 ? 0.62 : atI < 3.5 ? 0.68 : 0.55) * atS;'
         + ' diffuseColor.rgb = mix(diffuseColor.rgb, atC * mix(atY / max(dot(atC, atW), 0.05), 1.0, 0.6) * (0.8 + 0.3 * vM.y), atK * uElemTint); } }',   // 3-0c: 가지의 오행 색을 분위기의 잎빛에 섞는다(밝기는 잎빛을 따른다. vM.x = 오행 칸 / 5, 없으면 0)
       fEmissive: `{ float lr = vV.y, lh = fract(lr * 7.31), lsh = 0.5 + 0.5 * sin(uTime * (0.35 + lr * 0.9) + lr * 50.0), ltw = pow(lsh, 6.0), lnt = clamp((uTreeGlow - 0.025) / 0.055, 0.0, 1.0);
         vec3 lgc = lr < 0.34 ? vec3(0.72, 0.6, 1.0) : lr < 0.67 ? vec3(0.55, 0.78, 1.0) : vec3(1.0, 0.66, 0.86);
@@ -2841,7 +2845,7 @@ const Foliage = {
     return group;
   },
   pal() { if (!this._pal) { const p = this._pal = new VoxPalette(); p.add([1, 1, 1], [0, 0, 0, 0]); p.add([1, 1, 1], [0, 0.5, 0, 0]); p.add([1, 1, 1], [0, 1, 0, 0]); for (let e = 1; e <= 5; e++) for (let l = 0; l < 3; l++) p.add([1, 1, 1], [e / 5, l * 0.5, 0, 0]); } return this._pal; },   // 4~18번: 오행 칸 e(1~5) × 색 단계(3-0c). 번호 = 단계 + 3e
-  elemTint: { value: 1 }                                                  // 가지의 오행 색을 잎빛에 섞는 몫(메인 결정(결정 141 보충 2))   // 잎 색 단계 셋(색은 셰이더에서 uLeafA/B/C로 정한다)
+  elemTint: { value: 0.22 }, elemShA: { value: new THREE.Vector4(0.2, 0.2, 0.2, 0.2) }, elemShB: { value: 0.2 }                                                  // 가지의 오행 색을 잎빛에 섞는 몫(메인 결정(결정 141 보충 2))   // 잎 색 단계 셋(색은 셰이더에서 uLeafA/B/C로 정한다)
 };
 
 Foliage.uniforms = Foliage.makeUniforms();
@@ -8355,7 +8359,8 @@ float dtShadow( sampler2D map, vec2 size, float bias, float radius, vec4 coord )
       if (moveT <= 0) { for (const k of NUM) cur[k] = mid[k] = tgt[k]; for (const k of COL) { cur[k].copy(tgt[k]); mid[k].copy(tgt[k]); } }
       shadowDirty = Math.max(shadowDirty, 1);
     }
-    gShown = sd(gShown, st.growth, camV, 'g', 0.45, dt);                // 성장 값(새 땅 조각이 떠오르는 연출)도 가속·감속으로 따라간다
+    gShown = sd(gShown, st.growth, camV, 'g', 0.45, dt);
+    Foliage.elemTint.value = 0.22 + 0.78 * clamp((gShown - 0.3) / 0.7, 0, 1);   /* the element colours show little on a young tree and come out as it grows (user 2026-12-04) */                // 성장 값(새 땅 조각이 떠오르는 연출)도 가속·감속으로 따라간다
     fit = sd(fit, fitGoal, camV, 'fit', 0.6, dt);                       // 나무가 바뀌어 틀이 달라지면 천천히 물러나거나 다가간다
     /* 근원 파동은 환경 값으로만 쓴다: 바람의 세기·방향·돌풍 정도는 Wind.update가, 구름·빛가루·꽃잎의 배율은 여기서 시상수로 고른다. 좌표를 직접 흔드는 데는 쓰지 않는다. 값이 없거나 숫자가 아니면 1로 본다 */
     SHARED.uTime.value = t; try { GEN.update(dt, t, cur); } catch (e) { console.warn('근원 파동 연결부 오류: ' + e.message); GEN = GEN_OFF; }
