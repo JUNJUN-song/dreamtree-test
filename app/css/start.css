@@ -278,7 +278,9 @@ body.s-alarm .s-win::before { background: linear-gradient(90deg, transparent, rg
 
 /* Title screen on a phone (user 2026-12-04, screenshot from an iPhone in-app browser): the panel hid the tree and the header ran under the scene's
    corner buttons. The world is made taller and pulled up so the tree sits above the panel; the panel is tighter; the header is smaller and left. */
+@media (max-width: 600px) {   /* phone only: the PC layout keeps its own rules (mobile and PC are made separately) */
 .s-root.s-touch .s-world { inset: auto; top: -36vh; left: 0; width: 100%; height: calc(100vh + 36vh); }
 .s-root.s-touch .s-panel { padding: 12px 14px 10px; }
 .s-root.s-touch .s-panel .s-field { margin-top: 8px !important; min-height: 40px; }
 .s-root.s-touch > .s-top { justify-content: flex-start; padding-left: 8px; font-size: 12px; letter-spacing: .04em; max-width: calc(100% - 96px); }
+}
