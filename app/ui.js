@@ -40,6 +40,7 @@
     "start.err.time": "출생 시각을 입력하십시오. 시각을 모르면 '삼주육자'를 고르십시오.",
     "start.err.city": "출생 지역을 입력하십시오.",
     "start.err.pickcity": "도시를 목록에서 골라 주십시오.",
+    "start.err.boundary": "이 출생 시각은 절기 경계이거나 기록이 겹쳐서 사주를 확정할 수 없습니다. 시각을 다시 확인하거나, 시각을 모르면 '삼주육자'를 고르십시오.",
     "start.country": "출생 국가",
     "start.city.choose": "도시를 고르세요",
     "start.err.leap": "음력이면 윤달 여부를 고르십시오.",
@@ -299,7 +300,8 @@
     "ORIGIN_FIELD_REQUIRED city": "start.err.city",
     "ORIGIN_LEAP_REQUIRED": "start.err.leap",
     "UNSUPPORTED_CITY": "start.err.pickcity",
-    "AMBIGUOUS_CITY": "start.err.pickcity"
+    "AMBIGUOUS_CITY": "start.err.pickcity",
+    "BOUNDARY": "start.err.boundary"
   };
   function modeName(mode) { return KO["start.modeName." + mode] === undefined ? mode : tr("start.modeName." + mode); }
 
@@ -365,7 +367,7 @@
                    el("button", { class: "s-btn s-go", type: "button", text: tr("start.begin"), onclick: function () { go(); } })];
       var pick = langPicker();
       if (pick) nodes.push(pick);
-      var troot = show({ world: "scene/dream_block_dt.html?v=1204133442#embed&world=pure&growth=0.3&level=1&time=evening&genesis=0&slimes=0&fruit=0" + NOBUILD() }, nodes);   // the app scene (it has the resonance light wave); no build buttons, the view can be turned and zoomed
+      var troot = show({ world: "scene/dream_block_dt.html?v=1204133819#embed&world=pure&growth=0.3&level=1&time=evening&genesis=0&slimes=0&fruit=0" + NOBUILD() }, nodes);   // the app scene (it has the resonance light wave); no build buttons, the view can be turned and zoomed
       if (troot && troot.classList) troot.classList.add("s-touch");   // the title opens at dusk with clouds (user 2026-12-04: "황혼이 더 좋음", "구름이라도")
       var tries = 0, ti = setInterval(function () {
         tries++;
@@ -499,7 +501,7 @@
           save(F.KEYS.origin, origin);
           priorCache = undefined;
           go();
-        } catch (e) { var c = e.code || e.message; err.textContent = ORIGIN_MSG[c] ? tr(ORIGIN_MSG[c]) : tr("start.err.other", { code: c }); }
+        } catch (e) { var c = e.code || e.message; if (c === "SAJU_PROGRAM_UNRESOLVED" && /^(TERM_BOUNDARY_UNCERTAIN|RECORDED_TIME_SPANS_PILLARS|PUBLISHED_TERM_DISAGREEMENT)/.test(String(e.reason || ""))) c = "BOUNDARY"; err.textContent = ORIGIN_MSG[c] ? tr(ORIGIN_MSG[c]) : tr("start.err.other", { code: c }); }
       } });
       show({ cap: "INITIALIZATION", track: "origin" }, [
         el("h1", { class: "s-h1", text: tr("start.origin.h1") }),

@@ -1275,6 +1275,7 @@
  "start.qc.ulsan": "Ulsan",
  "start.qc.jeju": "Jeju",
  "start.err.pickcity": "Choisissez la ville dans la liste.",
+ "start.err.boundary": "Cette heure de naissance tombe sur une limite de terme solaire ou un enregistrement chevauchant : le thème ne peut pas être fixé. Vérifiez l'heure ou choisissez la lecture à six caractères si elle est inconnue.",
  "start.country": "Pays de naissance",
  "start.city.choose": "Choisissez une ville"
 }

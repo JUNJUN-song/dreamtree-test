@@ -101,6 +101,7 @@
       // the saju program. The pillars never come from this object (the saju program's pillars replace them below); only the instant and the luck timing do.
       if (!(e && /UNSUPPORTED_ZONE/.test(String(e.message || e))) || !P) throw e;
       var s0 = P.chart(spec.birth), m = s0 && s0.status === "ready" && typeof s0.birthUtc === "string" && /^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2}:\d{2})(\.\d+)?Z$/.exec(s0.birthUtc);
+      if (s0 && s0.status !== "ready") { var ue = new Error("SAJU_PROGRAM_UNRESOLVED " + s0.reason); ue.code = "SAJU_PROGRAM_UNRESOLVED"; ue.reason = s0.reason; throw ue; }   // the program refuses: its reason, not a guess
       if (!m || !s0.luck || !s0.luck[0]) throw e;
       chart = C.natal({ calendar: "solar", date: m[1], time: m[2] + (m[3] || ""), sex_rule: spec.birth.sex_rule, zone: "UTC", latitude: spec.birth.latitude, longitude: spec.birth.longitude, direction: s0.luck[0].direction, allow_boundary_estimate: true });
     }

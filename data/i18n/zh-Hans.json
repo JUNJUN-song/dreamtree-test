@@ -1275,6 +1275,7 @@
  "start.qc.ulsan": "蔚山",
  "start.qc.jeju": "济州",
  "start.err.pickcity": "请从列表中选择城市。",
+ "start.err.boundary": "该出生时间正处于节气交界或记录重叠处，无法确定命盘。请再确认时间；若不知道时间，请选择“三柱六字”。",
  "start.country": "出生国家",
  "start.city.choose": "选择城市"
 }

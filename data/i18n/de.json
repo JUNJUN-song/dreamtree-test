@@ -1275,6 +1275,7 @@
  "start.qc.ulsan": "Ulsan",
  "start.qc.jeju": "Jeju",
  "start.err.pickcity": "Bitte wähle die Stadt aus der Liste.",
+ "start.err.boundary": "Diese Geburtszeit liegt an einer Sonnentermin-Grenze oder einem überlappenden Eintrag, daher lässt sich das Chart nicht festlegen. Prüfe die Zeit oder wähle die Sechs-Zeichen-Lesung, falls sie unbekannt ist.",
  "start.country": "Geburtsland",
  "start.city.choose": "Stadt wählen"
 }
