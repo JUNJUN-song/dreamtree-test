@@ -33,8 +33,36 @@ export function chart(birth) {
 // Birthplace choices (user 2026-12-04: typing a name gave errors, e.g. a name shared by two places). Search the SDK's own place list by name or alias:
 // exact matches first, then names that start with the text, then names that contain it. Each result carries the place's unique id, which the chart
 // accepts as "city" without any ambiguity. Plain data only.
+// The name of a place in the player's language, taken from the place's own alias list by script (Hangul, kana or Han, Cyrillic); other languages show the
+// Latin name. Falls back to the Latin name when the place has no alias in that script.
+const HAN = /[一-鿿]/, KANA = /[぀-ヿ]/, HANGUL = /[가-힣]/;
+const SIMPL = /[东国门马车长风际阳阴广济宁兰龙关云苏湾岛桥铁体学话读书义乐习兴闻电网业东丰为乌产亚京]/.source.replace("京", "");   // characters only the simplified script uses
+const TRAD = /[東國門馬車長風際陽陰廣濟寧蘭龍關雲蘇灣島橋鐵體學話讀書義樂習興聞電網業豐為烏產亞]/.source;                  // characters only the traditional script uses
+const RU_OK = /^[А-Яа-яЁё][А-Яа-яЁё \-.']*$/;
+const TL = { а: "a", б: "b", в: "v", г: "g", д: "d", е: "e", ё: "e", ж: "z", з: "z", и: "i", й: "i", к: "k", л: "l", м: "m", н: "n", о: "o", п: "p", р: "r", с: "s", т: "t", у: "u", ф: "f", х: "k", ц: "c", ч: "c", ш: "s", щ: "s", э: "e", ю: "y", я: "y" };
+const tl3 = (x) => [...x.toLowerCase()].slice(0, 3).map((c) => TL[c] || (/[a-z]/.test(c) ? c : "")).join("");
+// The name of a place in the player's language, taken from the place's own alias list by script (Hangul, Han, Cyrillic); other languages show the Latin name.
+// The alias list has no language tags, so the script variants are picked by simple rules (simplified or traditional characters; a Russian spelling whose
+// first letters match the Latin name). Falls back to the Latin name when nothing fits.
+export function localName(p, lang) {
+  const base = p.displayName || p.aliases[0];
+  const al = p.aliases.filter((a) => typeof a === "string" && a.length >= 1 && a.length <= 24 && !a.startsWith("GN:"));
+  const bySize = (a, b) => (a.length < 2) - (b.length < 2) || a.length - b.length;
+  if (lang === "ko") return al.find((a) => HANGUL.test(a)) || base;
+  if (lang === "ru") {
+    const ru = al.filter((a) => RU_OK.test(a)).sort(), pre = tl3(base);
+    return ru.find((a) => pre && tl3(a) === pre) || ru[0] || base;
+  }
+  if (lang === "zh-Hans" || lang === "zh-Hant" || lang === "ja") {
+    const han = al.filter((a) => HAN.test(a) && !KANA.test(a) && !HANGUL.test(a)).sort(bySize);
+    const bad = new RegExp(lang === "zh-Hans" ? TRAD : SIMPL);
+    const good = han.filter((a) => !bad.test(a));
+    return (good.length ? good : han)[0] || base;
+  }
+  return base;
+}
 const FOLD = (x) => String(x).normalize("NFKC").toLowerCase().replace(/\s+/g, " ").trim();
-export function searchPlaces(query, limit = 8, country = null) {
+export function searchPlaces(query, limit = 8, country = null, lang = "en") {
   const q = FOLD(query || ""); if (q.length < 1) return [];
   const rows = [];
   for (const p of places) {
@@ -50,16 +78,18 @@ export function searchPlaces(query, limit = 8, country = null) {
     if (best < 9) rows.push({ r: best, kr: p.country === "KR" ? 0 : 1, len: (p.displayName || "").length, p });
   }
   rows.sort((a, b) => a.r - b.r || a.kr - b.kr || a.len - b.len);
-  return rows.slice(0, limit).map(({ p }) => ({ id: p.id, name: p.displayName || p.aliases[0], country: p.country, admin: p.admin || "", zone: p.zone, lat: p.lat, lon: p.lon }));
+  return rows.slice(0, limit).map(({ p }) => ({ id: p.id, name: p.displayName || p.aliases[0], label: localName(p, lang), country: p.country, admin: p.admin || "", zone: p.zone, lat: p.lat, lon: p.lon }));
 }
 
 // Countries and the places of one country (the country and city pickers). A Hangul alias, when the place has one, is returned as "ko".
-export function listCountries() { return Object.keys(countries).map((code) => ({ code, name: countries[code] })); }
-export function placesOf(code) {
+export function listCountries() {
+  const n = {}; for (const p of places) n[p.country] = (n[p.country] || 0) + 1;
+  return Object.keys(countries).filter((code) => n[code]).map((code) => ({ code, name: countries[code], n: n[code] }));   // uninhabited territories without any place are left out
+}
+export function placesOf(code, lang = "en") {
   return places.filter((p) => p.country === code).map((p) => ({
-    id: p.id, name: p.displayName || p.aliases[0], ko: (p.aliases.find((a) => typeof a === "string" && a.length <= 20 && /[가-힣]/.test(a)) || ""),
-    zone: p.zone, lat: p.lat, lon: p.lon,
-  })).sort((a, b) => a.name.localeCompare(b.name));
+    id: p.id, name: p.displayName || p.aliases[0], label: localName(p, lang), zone: p.zone, lat: p.lat, lon: p.lon,
+  })).sort((a, b) => a.label.localeCompare(b.label, lang));
 }
 
 // One place by its unique id (for the quick buttons): the zone and reference coordinates the chart and the Core both accept.

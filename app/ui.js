@@ -365,7 +365,7 @@
                    el("button", { class: "s-btn s-go", type: "button", text: tr("start.begin"), onclick: function () { go(); } })];
       var pick = langPicker();
       if (pick) nodes.push(pick);
-      var troot = show({ world: "scene/dream_block_dt.html?v=1204131627#embed&world=pure&growth=0.3&level=1&time=evening&genesis=0&slimes=0&fruit=0" + NOBUILD() }, nodes);   // the app scene (it has the resonance light wave); no build buttons, the view can be turned and zoomed
+      var troot = show({ world: "scene/dream_block_dt.html?v=1204132353#embed&world=pure&growth=0.3&level=1&time=evening&genesis=0&slimes=0&fruit=0" + NOBUILD() }, nodes);   // the app scene (it has the resonance light wave); no build buttons, the view can be turned and zoomed
       if (troot && troot.classList) troot.classList.add("s-touch");   // the title opens at dusk with clouds (user 2026-12-04: "황혼이 더 좋음", "구름이라도")
       var tries = 0, ti = setInterval(function () {
         tries++;
@@ -441,26 +441,26 @@
       var LIST_MAX = 400;   // up to this many places a country is shown as a full list; above it a search box over that country's places
       function fillCities() {
         clearCity(); city.value = ""; suggest.hidden = true; suggest.innerHTML = "";
-        var code = countrySel.value, rows = []; try { rows = NATAL && NATAL.placesOf ? NATAL.placesOf(code) : []; } catch (e) { rows = []; }
+        var code = countrySel.value, rows = []; try { rows = NATAL && NATAL.placesOf ? NATAL.placesOf(code, UILANG) : []; } catch (e) { rows = []; }
         citySel.innerHTML = ""; citySel.appendChild(el("option", { value: "", text: tr("start.city.choose") }));
         var full = rows.length > 0 && rows.length <= LIST_MAX;
-        if (full) rows.forEach(function (r) { var o = el("option", { value: r.id, text: koUi && r.ko ? r.ko : r.name }); citySel.appendChild(o); });
+        if (full) rows.forEach(function (r) { var o = el("option", { value: r.id, text: r.label }); citySel.appendChild(o); });
         citySel.hidden = !full; city.hidden = full; quickRow.hidden = code !== "KR";
         citySel._rows = rows;
       }
       citySel.addEventListener("change", function () {
         clearCity(); var id = citySel.value; if (!id) return;
         var r = (citySel._rows || []).find(function (x) { return x.id === id; }); if (!r) return;
-        pickCity(r.id, koUi && r.ko ? r.ko : r.name, r); city.hidden = true;
+        pickCity(r.id, r.label, r); city.hidden = true;
       });
       countrySel.addEventListener("change", fillCities);
       city.addEventListener("input", function () {
         clearCity();
-        var res = []; try { res = NATAL && NATAL.searchPlaces ? NATAL.searchPlaces(city.value, 8, countrySel.value) : []; } catch (e) { res = []; }
+        var res = []; try { res = NATAL && NATAL.searchPlaces ? NATAL.searchPlaces(city.value, 8, countrySel.value, UILANG) : []; } catch (e) { res = []; }
         suggest.innerHTML = "";
         res.forEach(function (r) {
-          var b = el("button", { type: "button", class: "s-sug", role: "option", text: r.name + " (" + Math.abs(r.lat).toFixed(1) + (r.lat < 0 ? "S " : "N ") + Math.abs(r.lon).toFixed(1) + (r.lon < 0 ? "W" : "E") + ")" });
-          b.addEventListener("click", function (e) { e.stopPropagation(); pickCity(r.id, r.name, r); });
+          var b = el("button", { type: "button", class: "s-sug", role: "option", text: r.label + " (" + Math.abs(r.lat).toFixed(1) + (r.lat < 0 ? "S " : "N ") + Math.abs(r.lon).toFixed(1) + (r.lon < 0 ? "W" : "E") + ")" });
+          b.addEventListener("click", function (e) { e.stopPropagation(); pickCity(r.id, r.label, r); });
           suggest.appendChild(b);
         });
         suggest.hidden = !res.length;
