@@ -142,7 +142,10 @@ body.s-alarm .s-win::before { background: linear-gradient(90deg, transparent, rg
 .s-choice { display: flex; align-items: center; gap: var(--sp-3); width: 100%; min-height: 52px; margin: 0; padding: var(--sp-3); border: 1px solid var(--dt-line-2);
   border-radius: var(--r-md); background: var(--dt-tile); color: var(--dt-ink); font: inherit; font-size: var(--fs-15); line-height: var(--lh-ui); text-align: left;
   cursor: pointer; transition: border-color .12s, background-color .12s; }
-.s-choice:hover { border-color: var(--dt-line); background: var(--dt-tile-on); }
+/* hover only after the pointer has moved over the new question: a button that appears under a resting pointer or a finger must not look chosen (user 2026-12-04) */
+.s-choices.s-live .s-choice:hover { border-color: var(--dt-line); background: var(--dt-tile-on); }
+.s-choice:focus { outline: none; }
+.s-choice:focus-visible { outline: 2px solid var(--dt-blue); outline-offset: 2px; }
 .s-choice.s-was { border-color: rgba(138, 202, 255, .6); }
 .s-choice.s-picked { border-color: var(--dt-blue); background: rgba(138, 202, 255, .16); }
 .s-choice:disabled { cursor: default; }

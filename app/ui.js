@@ -371,7 +371,7 @@
                    el("button", { class: "s-btn s-go", type: "button", text: tr("start.begin"), onclick: function () { go(); } })];
       var pick = langPicker();
       if (pick) nodes.push(pick);
-      var troot = show({ world: "scene/dream_block_dt.html?v=1204144610#embed&world=pure&growth=0.3&level=1&time=evening&genesis=0&slimes=0&fruit=0" + NOBUILD() }, nodes);   // the app scene (it has the resonance light wave); no build buttons, the view can be turned and zoomed
+      var troot = show({ world: "scene/dream_block_dt.html?v=1204152348#embed&world=pure&growth=0.3&level=1&time=evening&genesis=0&slimes=0&fruit=0" + NOBUILD() }, nodes);   // the app scene (it has the resonance light wave); no build buttons, the view can be turned and zoomed
       if (troot && troot.classList) troot.classList.add("s-touch");   // the title opens at dusk with clouds (user 2026-12-04: "황혼이 더 좋음", "구름이라도")
       var tries = 0, ti = setInterval(function () {
         tries++;
@@ -566,7 +566,7 @@
         el("div", { class: "s-row" }, [el("span", { class: "s-phase", text: done < anchors ? tr("start.survey.p1") : tr("start.survey.p2") }),
                                        el("span", { class: "s-count", text: (done + 1) + " / " + AD.TOTAL })]),
         bar(Math.max(0, done - 1) / AD.TOTAL, done / AD.TOTAL), sys,
-        el("div", { class: "s-q s-pop" }, [el("h2", { class: "s-h2", text: qText(q) }), el("div", { class: "s-choices" }, buttons)]),
+        el("div", { class: "s-q s-pop" }, [el("h2", { class: "s-h2", text: qText(q) }), (function () { var box = el("div", { class: "s-choices" }, buttons); function live() { box.classList.add("s-live"); box.removeEventListener("pointermove", live); } box.addEventListener("pointermove", live); return box; })()]),
         el("div", { class: "s-foot" }, [back, keysHint]),
         el("p", { class: "s-mute", text: tr("start.survey.note") })]);
       keyHandler = function (ev) {
