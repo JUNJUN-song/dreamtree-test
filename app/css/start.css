@@ -296,3 +296,10 @@ body.s-alarm .s-win::before { background: linear-gradient(90deg, transparent, rg
 .s-panel.s-collapsed { padding: 22px 14px !important; display: flex; align-items: center; justify-content: center; }
 .s-panel.s-collapsed .s-title { margin: 0 !important; padding: 0 0 0 .08em; line-height: 1; text-align: center; }
 @media (max-width: 600px) { body.s-on { background: #000; } }   /* the strip under the panel is black (user 2026-12-04) */
+
+/* iPhone: date and time inputs keep an intrinsic width and run out of the window, and an empty time shows nothing (user 2026-12-04, saju input screen).
+   They are made the window's width, left-aligned, with the native look removed. */
+.s-field[type="date"], .s-field[type="time"] { -webkit-appearance: none; appearance: none; box-sizing: border-box; width: 100%; max-width: 100%; min-width: 0; min-height: var(--h-tap); text-align: left; line-height: 1.2; }
+.s-field[type="date"]::-webkit-date-and-time-value, .s-field[type="time"]::-webkit-date-and-time-value { text-align: left; min-height: 1.2em; }
+.s-field[type="date"]::-webkit-calendar-picker-indicator, .s-field[type="time"]::-webkit-calendar-picker-indicator { margin-left: auto; }
+@media (max-width: 600px) { .s-root:not(.s-worldview) > .s-top { font-size: 12px; letter-spacing: .04em; padding: 0 44px; } }   /* room for the home button at the right, header text kept centred */

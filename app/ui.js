@@ -210,7 +210,7 @@
     screen.innerHTML = "";
     var head = [el("header", { class: "s-top", text: "DREAM TREE / SYSTEM INTERFACE" }), tracker(o.track)];
     /* a way back to the title from every later start screen (user 2026-12-04: nothing could be done on the saju input page): clears only the flow step */
-    if (state.step !== "intro" && state.step !== "home") head.push(el("button", { class: "s-btn s-small s-home", type: "button", text: "⌂", title: "처음으로", "aria-label": "처음으로", style: "position:fixed;left:8px;top:8px;z-index:50;min-width:40px;min-height:40px;padding:0 10px;font-size:20px",
+    if (state.step !== "intro" && state.step !== "home") head.push(el("button", { class: "s-btn s-small s-home", type: "button", text: "⌂", title: "처음으로", "aria-label": "처음으로", style: "position:absolute;right:8px;top:8px;z-index:50;min-width:36px;min-height:36px;padding:0 8px;font-size:18px;opacity:.85",
       onclick: function (e) { e.stopPropagation(); try { localStorage.removeItem(F.KEYS.flow); } catch (er) { /* private mode */ } location.reload(); } }));
     if (o.world) {
       var world = el("iframe", { class: "s-world", src: o.world, title: tr("start.worldFrame"), "aria-hidden": "true", tabindex: "-1" });
@@ -351,7 +351,7 @@
                    el("button", { class: "s-btn s-go", type: "button", text: tr("start.begin"), onclick: function () { go(); } })];
       var pick = langPicker();
       if (pick) nodes.push(pick);
-      var troot = show({ world: "scene/dream_block_dt.html?v=1204130201#embed&world=pure&growth=0.3&level=1&time=evening&genesis=0&slimes=0&fruit=0" + NOBUILD() }, nodes);   // the app scene (it has the resonance light wave); no build buttons, the view can be turned and zoomed
+      var troot = show({ world: "scene/dream_block_dt.html?v=1204130524#embed&world=pure&growth=0.3&level=1&time=evening&genesis=0&slimes=0&fruit=0" + NOBUILD() }, nodes);   // the app scene (it has the resonance light wave); no build buttons, the view can be turned and zoomed
       if (troot && troot.classList) troot.classList.add("s-touch");   // the title opens at dusk with clouds (user 2026-12-04: "황혼이 더 좋음", "구름이라도")
       var tries = 0, ti = setInterval(function () {
         tries++;
