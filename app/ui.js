@@ -45,12 +45,12 @@
     "start.modeName.six": "삼주육자 · 6",
     "start.modeName.none": "미입력 · 5 (목화토금수 1:1:1:1:1)",
     "start.title": "꿈의 나무",
-    "start.lead": "오늘 당신이 한 일이 이 나무를 키웁니다.",
-    "start.try.ask": "오늘 한 일을 하나 눌러 보세요.",
-    "start.try.a1": "이불을 갰다",
-    "start.try.a2": "조금 걸었다",
-    "start.try.a3": "푹 잤다",
-    "start.try.done": "방금 나무가 자랐습니다. 여기서는 당신의 하루가 세계를 키웁니다.",
+    "start.lead": "당신이 움직인 만큼 이 세계가 자랍니다.",
+    "start.try.ask": "하나 눌러 보세요.",
+    "start.try.a1": "달리기",
+    "start.try.a2": "팔굽혀펴기",
+    "start.try.a3": "스쿼트",
+    "start.try.done": "나무가 자랐습니다. 현실에서 한 만큼 이 세계가 자랍니다.",
     "start.begin": "시작하기",
     "start.mode.eight": "사주팔자",
     "start.mode.eight.line": "생년월일과 출생 시각을 압니다.",
@@ -119,24 +119,19 @@
     "start.world.continue": "계속",
     "start.ready.lead": "당신만의 세계가 준비되었습니다.",
     "start.ready.enter": "세계에 입장하기",
-    "start.st.name": "어린 용사",
-    "start.st.1": "…여기가 네 세계구나.",
-    "start.st.2": "이 나무는 너와 같은 순간에 태어났어. 네가 숨 쉬는 만큼 얘도 숨을 쉬어.",
-    "start.st.3": "아직 작지만 살아 있어. 나도 이 나무 곁에서 자라는 중이야.",
-    "start.st.ev": "나무의 빛이 약해진다. 섬 끝에서 검은 얼룩이 번져 온다.",
-    "start.st.4": "…봤어? 빛이 약해졌어. 저 검은 것은 가만히 두면 이 세계의 것들을 삼켜.",
-    "start.st.5": "나 혼자서는 못 막아. 이 세계는 네가 살아가는 만큼만 힘을 얻거든.",
-    "start.st.6": "대단한 일이 아니어도 돼. 이불을 개고, 몸을 움직이고, 잘 자는 것. 네가 한 걸음 자라면 나무가 자라고, 나무가 자라면 이 세계가 버텨.",
-    "start.st.7": "같이 지켜 줄래?",
-    "start.st.next": "다음",
-    "start.mq.doom": "나무의 빛이 약해지고 있습니다.",
-    "start.mq.weak": "지금의 힘으로는 번져 오는 어둠을 막을 수 없습니다.",
-    "start.mq.title": "나무를 지키는 일",
-    "start.mq.goal": "오늘의 나를 돌보면 나무가 자랍니다.",
-    "start.mq.accept": "함께 지킨다",
-    "start.mq.refused": "용사가 조용히 기다립니다. 나무의 빛이 조금 더 약해졌습니다.",
-    "start.mq.reject": "조금 더 생각한다",
-    "start.acc.title": "성장이 시작됩니다",
+    "start.se.l1": "알 수 없는 오류 발생",
+    "start.se.l2": "개인 근원 등록 완료.",
+    "start.se.l4": "비정상적인 세계 변화 감지.",
+    "start.se.l5": "기존 성장 시스템 재구성 중...",
+    "start.se.confirm": "시스템 메시지 확인",
+    "start.mq.doom": "세계의 종말이 예고되었습니다.",
+    "start.mq.weak": "현재 당신의 능력으로는 다가올 종말을 막을 수 없습니다.",
+    "start.mq.title": "세계의 구원",
+    "start.mq.goal": "당신 자신을 성장시켜 세상을 구하십시오.",
+    "start.mq.accept": "퀘스트 수락",
+    "start.mq.refused": "거부할 수 없습니다.",
+    "start.mq.reject": "거부",
+    "start.acc.title": "성장 시스템 활성화",
     "start.acc.l1": "초기 능력치 등록 완료.",
     "start.acc.l2": "개인 성장 경로 설정 완료.",
     "start.acc.l3": "일일 퀘스트 활성화.",
@@ -313,34 +308,6 @@
     return "scene/dream_block_dt.html#embed&world=pure&growth=0.3000&level=1&time=real&genesis=0&slimes=0&fruit=0&action=auto&character=" + (w.look === "boy" ? "male" : "female") +
            (el5 ? "&el=" + el5.map(function (x) { return (+x).toFixed(4); }).join(",") : "");
   }
-  // The opening story, spoken over the living world: the young hero greets the player, the tree's light weakens and a dark
-  // stain spreads from the island's edge (the black slime of the world: taking and ruining, never named here), and the
-  // hero asks for the one thing that helps - the player's own growth. Story only: no data is touched. Tap or the button
-  // moves on; the philosophy stays inside the events, never as a lecture.
-  function story(root, done, from) {
-    var keys = ["start.st.1", "start.st.2", "start.st.3", "start.st.ev", "start.st.4", "start.st.5", "start.st.6", "start.st.7"], i = (from || 0) - 1, typing = null;
-    var name = el("p", { class: "s-talk-name", text: tr("start.st.name") }), text = el("p", { class: "s-talk-text", "aria-live": "polite" });
-    var next = el("button", { class: "s-btn s-talk-next", type: "button", text: tr("start.st.next") });
-    var box = el("div", { class: "s-talk", role: "dialog", "aria-label": tr("start.st.name") }, [name, text, next]);
-    var dark = el("div", { class: "s-darken", "aria-hidden": "true" });
-    root.appendChild(dark); root.appendChild(box);
-    if (from) root.classList.add("s-dim");
-    function line() {
-      if (typing) { clearInterval(typing); typing = null; text.textContent = tr(keys[i]); return; }   // first tap shows the whole line
-      i++;
-      if (i >= keys.length) { box.remove(); done(); return; }
-      var ev = keys[i] === "start.st.ev", full = tr(keys[i]), n = 0;
-      box.classList.toggle("s-talk-event", ev); name.style.visibility = ev ? "hidden" : "visible";
-      if (ev) { root.classList.add("s-dim"); if (window.DT_FX && window.DT_FX.sound) { try { window.DT_FX.sound("alarm"); } catch (e) { /* silent */ } } }
-      if (reduced()) { text.textContent = full; return; }
-      text.textContent = "";
-      typing = setInterval(function () { n++; text.textContent = full.slice(0, n); if (n >= full.length) { clearInterval(typing); typing = null; } }, 38);
-    }
-    next.addEventListener("click", function (ev) { ev.stopPropagation(); line(); });
-    box.addEventListener("click", line);
-    line();
-  }
-
   var RENDER = {
     intro: function () {
       // The first ten seconds (2026-12-04, user: "실행하자마자 이걸 왜 해야 하는구나"): the player taps one thing done today and
@@ -352,11 +319,15 @@
         var fr = document.querySelector("iframe.s-world"), from = 0.3 + 0.2 * (grown - 1), to = 0.3 + 0.2 * grown, n = 0;
         var t = setInterval(function () {
           n++;
-          try { var D = fr.contentWindow.dreamScene; D.set({ growth: from + (to - from) * n / 20 }); if (n === 20 && D.levelUp) D.levelUp(); } catch (e) { /* the scene is still loading */ }
+          try { var D = fr.contentWindow.dreamScene; D.set({ growth: from + (to - from) * n / 20 }); if (n === 20 && D.levelUp) D.levelUp(grown, grown + 1); } catch (e) { /* the scene is still loading */ }
           if (n >= 20) clearInterval(t);
         }, 45);
         timers.push(t);
-        if (window.DT_FX && window.DT_FX.sound) { try { window.DT_FX.sound("grow"); } catch (e) { /* silent */ } }
+        var X = window.DT_FX;
+        if (X) { try { var r = btn.getBoundingClientRect(), cx = r.left + r.width / 2;
+          X.play(grown >= 3 ? "levelup" : "reward"); X.floatText(btn, "+EXP", "gold");
+          X.burst(cx, r.top, ["#ffdc95", "#c8a8ff", "#86f0c4", "#ffffff"], 26, 1.2, true);
+          X.rise(0, window.innerWidth, window.innerHeight * 0.55, ["#c8a8ff", "#a6c4ff", "#ffdc95"], 18 + 10 * grown); } catch (e) { /* effects are optional */ } }
         done.textContent = tr("start.try.done");
       }
       var chips = el("div", { class: "s-try" }, ["start.try.a1", "start.try.a2", "start.try.a3"].map(function (k) {
@@ -532,13 +503,14 @@
                 (el5 ? "&el=" + el5.map(function (x) { return (+x).toFixed(4); }).join(",") : "");
       var enter = el("button", { class: "s-btn s-go", type: "button", text: tr("start.ready.enter"), onclick: function () {
         enter.disabled = true;
-        // entering: the window goes away and the world is the player's for about 30 seconds (user: "세계를 구경할 시간도
-        // 없이 30초는 구경하다가"), then the young hero speaks and the tree's light weakens (story, 메인 결정 2026-12-04:
-        // the sudden SYSTEM ERROR is gone - user: "너무 갑작스럽게 시스템 오류로 나옴, 내 세계관에 맞게")
+        // entering: the window goes away and the world is the player's for about 7 seconds (2026-12-04: "5~10 보고 바로") (user: "세계를 구경할 시간도
+        // 없이 30초는 구경하다가"), then the staged SYSTEM ERROR breaks in (restored 2026-12-04, user: the error staging is more direct;
+        // the hero-story version of 2026-12-04 morning was removed on the same day)
         root.classList.add("s-explore");
         var frame = root.querySelector("iframe");
         if (frame) { frame.removeAttribute("aria-hidden"); frame.removeAttribute("tabindex"); frame.style.pointerEvents = "auto"; }
-        later(function () { story(root, function () { state = F.next(state, "continue"); save(F.KEYS.flow, state); go(); }); }, 30000);
+        if (reduced()) { later(function () { go(); }, 7000); return; }
+        later(function () { root.classList.add("s-break"); later(function () { go(); }, 650); }, 7000);   // 7 s look, then the error breaks in (user 2026-12-04: "5~10 보고 바로")
       } });
       var nodes = [el("p", { class: "s-cap", text: "DREAM TREE" }), el("p", { class: "s-lead", text: tr("start.ready.lead") }), enter];
       root = show({ world: OWN }, nodes);
@@ -548,13 +520,16 @@
       reveal(nodes, 600);
     },
     staged_error: function () {
-      // resumed here after a restart: the same story over the player's world (state name kept for saved games)
-      var root = show({ world: ownWorld() }, []);
-      root.classList.add("s-explore");
-      story(root, function () { go(); }, 3);
+      // story only: no data is touched (v3 12.1 item 4)
+      var lines = [[tr("start.se.l1"), "s-red"], [tr("start.se.l2"), ""], [tr("start.world.done"), ""], [tr("start.se.l4"), "s-gold"],
+                   [tr("start.se.l5"), "s-blue"]].map(function (l) { return el("p", { class: "s-line " + l[1], text: l[0] }); });
+      var b = el("div", { class: "s-bar s-indet", "aria-hidden": "true" }, [el("i", { class: "s-fill" })]);
+      var nodes = lines.concat([b, el("button", { class: "s-btn s-go", type: "button", text: tr("start.se.confirm"), onclick: function () { go(); } })]);
+      show({ cap: "ERROR", capClass: "s-alert", win: "s-glitch", alarm: true }, [el("h1", { class: "s-h1 s-errtitle", text: "SYSTEM ERROR" })].concat(nodes));
+      reveal(nodes, 600);
     },
     main_quest: function () {
-      var msg = [el("p", { class: "s-cap", text: tr("start.st.name") }), el("p", { class: "s-msg", text: tr("start.mq.doom") }),
+      var msg = [el("p", { class: "s-cap", text: "SYSTEM MESSAGE" }), el("p", { class: "s-msg", text: tr("start.mq.doom") }),
                  el("p", { class: "s-msg", text: tr("start.mq.weak") }), el("hr", { class: "s-hr" })];
       var quest = el("div", { class: "s-questcard" }, [el("p", { class: "s-qid", text: "MAIN QUEST · 001" }), el("h1", { class: "s-h1", text: tr("start.mq.title") }),
                                                        el("p", { class: "s-sub", text: tr("start.mq.goal") })]);
