@@ -52,7 +52,7 @@
     "start.modeName.six": "삼주육자 · 6",
     "start.modeName.none": "미입력 · 5 (목화토금수 1:1:1:1:1)",
     "start.title": "Dream Tree",
-    "start.lead": "나의 행동이 세계를 만듭니다.",
+    "start.lead": "나의 작은 행동이 세계를 만듭니다.",
     "start.try.ask": "Let's go!",
     "start.try.a1": "기지개 1회",
     "start.try.a2": "미소 1회",
@@ -375,7 +375,7 @@
                    el("button", { class: "s-btn s-go", type: "button", text: tr("start.begin"), onclick: function () { go(); } })];
       var pick = langPicker();
       if (pick) nodes.push(pick);
-      var troot = show({ world: "scene/dream_block_dt.html?v=1204161017#embed&world=pure&growth=0.3&level=1&time=evening&genesis=0&slimes=0&fruit=0" + NOBUILD() }, nodes);   // the app scene (it has the resonance light wave); no build buttons, the view can be turned and zoomed
+      var troot = show({ world: "scene/dream_block_dt.html?v=1204162304#embed&world=pure&growth=0.3&level=1&time=evening&genesis=0&slimes=0&fruit=0" + NOBUILD() }, nodes);   // the app scene (it has the resonance light wave); no build buttons, the view can be turned and zoomed
       if (troot && troot.classList) troot.classList.add("s-touch");   // the title opens at dusk with clouds (user 2026-12-04: "황혼이 더 좋음", "구름이라도")
       var tries = 0, ti = setInterval(function () {
         tries++;
