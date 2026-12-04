@@ -365,7 +365,7 @@
                    el("button", { class: "s-btn s-go", type: "button", text: tr("start.begin"), onclick: function () { go(); } })];
       var pick = langPicker();
       if (pick) nodes.push(pick);
-      var troot = show({ world: "scene/dream_block_dt.html?v=1204132353#embed&world=pure&growth=0.3&level=1&time=evening&genesis=0&slimes=0&fruit=0" + NOBUILD() }, nodes);   // the app scene (it has the resonance light wave); no build buttons, the view can be turned and zoomed
+      var troot = show({ world: "scene/dream_block_dt.html?v=1204132551#embed&world=pure&growth=0.3&level=1&time=evening&genesis=0&slimes=0&fruit=0" + NOBUILD() }, nodes);   // the app scene (it has the resonance light wave); no build buttons, the view can be turned and zoomed
       if (troot && troot.classList) troot.classList.add("s-touch");   // the title opens at dusk with clouds (user 2026-12-04: "황혼이 더 좋음", "구름이라도")
       var tries = 0, ti = setInterval(function () {
         tries++;
@@ -435,7 +435,7 @@
       function countryLabel(c) { var n = ""; try { n = countryNames ? countryNames.of(c.code) : ""; } catch (e) { n = ""; } return n && n !== c.code ? n : c.name; }
       var countrySel = el("select", { id: "s-country", class: "s-field", "aria-label": tr("start.country") }), citySel = el("select", { id: "s-citysel", class: "s-field", "aria-label": tr("start.city") });
       var list = [];
-      try { list = NATAL && NATAL.listCountries ? NATAL.listCountries().map(function (c) { return { code: c.code, label: countryLabel(c) }; }) : []; } catch (e) { list = []; }
+      try { list = NATAL && NATAL.listCountries ? NATAL.listCountries(UILANG).map(function (c) { return { code: c.code, label: countryLabel(c) }; }) : []; } catch (e) { list = []; }
       list.sort(function (a, b) { return a.label.localeCompare(b.label, UILANG); });
       list.forEach(function (c) { var o = el("option", { value: c.code, text: c.label }); if (c.code === DEFAULT_COUNTRY) o.selected = true; countrySel.appendChild(o); });
       var LIST_MAX = 400;   // up to this many places a country is shown as a full list; above it a search box over that country's places

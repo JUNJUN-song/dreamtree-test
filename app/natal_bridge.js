@@ -61,12 +61,16 @@ export function localName(p, lang) {
   }
   return base;
 }
+const LOCAL = { ko: HANGUL, ja: /[぀-ヿ一-鿿]/, "zh-Hans": HAN, "zh-Hant": HAN, ru: /[Ѐ-ӿ]/ };
+// In a language with its own script, a place that has no name in that script is left out (the player could not read the Latin one).
+const shown = (p, lang) => !LOCAL[lang] || LOCAL[lang].test(localName(p, lang));
 const FOLD = (x) => String(x).normalize("NFKC").toLowerCase().replace(/\s+/g, " ").trim();
 export function searchPlaces(query, limit = 8, country = null, lang = "en") {
   const q = FOLD(query || ""); if (q.length < 1) return [];
   const rows = [];
   for (const p of places) {
     if (country && p.country !== country) continue;
+    if (!shown(p, lang)) continue;
     let best = 9;
     const names = [p.displayName, ...p.aliases];
     for (const n of names) {
@@ -82,12 +86,12 @@ export function searchPlaces(query, limit = 8, country = null, lang = "en") {
 }
 
 // Countries and the places of one country (the country and city pickers). A Hangul alias, when the place has one, is returned as "ko".
-export function listCountries() {
-  const n = {}; for (const p of places) n[p.country] = (n[p.country] || 0) + 1;
+export function listCountries(lang = "en") {
+  const n = {}; for (const p of places) if (shown(p, lang)) n[p.country] = (n[p.country] || 0) + 1;
   return Object.keys(countries).filter((code) => n[code]).map((code) => ({ code, name: countries[code], n: n[code] }));   // uninhabited territories without any place are left out
 }
 export function placesOf(code, lang = "en") {
-  return places.filter((p) => p.country === code).map((p) => ({
+  return places.filter((p) => p.country === code && shown(p, lang)).map((p) => ({
     id: p.id, name: p.displayName || p.aliases[0], label: localName(p, lang), zone: p.zone, lat: p.lat, lon: p.lon,
   })).sort((a, b) => a.label.localeCompare(b.label, lang));
 }
