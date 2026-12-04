@@ -603,7 +603,7 @@ function patchMaterial(mat, key, uniforms, o) {
      VOX.U  세계 블록(섬·나무·바위·덤불·물·구름)        VOX.u  작은 블록(캐릭터·슬라임·풀·꽃·알갱이)
    세계 블록 물체는 모두 같은 격자(원점 기준 U의 정수배)에 맞춘다. 격자가 어긋난 블록이 섞이지 않게 하기 위해서다.
    ===================================================================== */
-const TUNE = { petal: 0.5, piece: 1, ease: 3.0 };   /* app 2026-12-04: values the tuning panel changes live (dreamScene.tune). petal = falling petal size, piece = light piece size in small blocks, ease = how hard the light ring slows down */
+const TUNE = { petal: 0.75, piece: 1.35, ease: 2.8 };   /* values the user settled on the tuning panel, 2026-12-04 */   /* app 2026-12-04: values the tuning panel changes live (dreamScene.tune). petal = falling petal size, piece = light piece size in small blocks, ease = how hard the light ring slows down */
 const VOX = {
   U: 0.125, u: 0.0625,
   UNI: { uVoxJit: { value: 0.10 }, uVoxAO: { value: 0.46 }, uVoxEdge: { value: 0.10 } },   // 블록마다의 밝기 차이 · 틈새 그늘 세기 · 블록 테두리 세기
@@ -7674,7 +7674,7 @@ Object.assign(Build, {
      조각 150개(동작 줄이기 36개), 크기 블록 1.5~3.5칸 · 나무 빛 최고 0.6, 0.12초에 올라 0.7초 시상수로 잦아든다(동작 줄이기 최고 0.25, 사인 곡선) ·
      껍질은 가장자리만 빛난다(밝은 하늘 위에서 안쪽까지 더하면 빛 번짐이 화면을 하얗게 덮는다: 시험 화면에서 확인) · 조각은 덧칠하지 않고 제 색으로 그린다(밝은 하늘 위에서 보이게) */
 const LevelWave = {
-  CFG: { T: 6.5, Tr: 1.8, ringT: 3.4, ringR: 11.2, ring2: 0.9, shellR: 34, N: 150, Nr: 36, glow: 0.5, glowR: 0.25, rise: 0.12, tau: 0.7, wall: 0.5, trail: 0.9, seg: 144 },   /* app 2026-12-04 (user: thin, soft light): wall 0.9 -> 0.28, trail 1.3 -> 0.55, glow 0.6 -> 0.42 */
+  CFG: { T: 7, Tr: 1.8, ringT: 3.4, ringR: 11.2, ring2: 0.15, shellR: 34, N: 150, Nr: 36, glow: 0.51, glowR: 0.25, rise: 0.12, tau: 0.7, wall: 0.19, trail: 2.11, seg: 144 },   /* app 2026-12-04 (user: thin, soft light): wall 0.9 -> 0.28, trail 1.3 -> 0.55, glow 0.6 -> 0.42 */
   PAL: [0x4f9d57, 0xd9733b, 0xc9a64a, 0xdde1e6, 0x3f8fcf],               // 결정 14: 목 초록 · 화 붉은 · 토 노랑 · 금 하양 · 수 하늘
   on: false, t: 0, dur: 0, reduced: false, glow: 0, bloom: 0, count: 0, last: null, scene: null, rings: [], shell: null, frags: null, parts: [],
   _m: new THREE.Matrix4(), _q: new THREE.Quaternion(), _e: new THREE.Euler(), _v: new THREE.Vector3(), _s: new THREE.Vector3(), _c: new THREE.Color(),
@@ -7734,14 +7734,16 @@ const LevelWave = {
     this.rings.forEach((m, ri) => {
       const tt = t - (ri ? C0.ring2 : 0), on = ri && rm ? false : tt > 0; m.visible = on; if (!on) return;
       const u = tt / RT, r = 1.0 + (C0.ringR - 1.0) * (1 - Math.pow(1 - Math.min(u, 1), TUNE.ease)) + Math.max(0, u - 1) * 1.2;   // 처음에 빠르고 섬 끝에서 느려진다. 끝을 지나면 천천히 더 나아가며 사라진다
-      const I = (ri ? 0.5 : 1) * (rm ? 0.55 : 1) * smooth(0, 0.08, tt) * (1 - smooth(0.75, 1.25, u)) * fadeOut;
+      const I = (ri ? 0.5 : 1) * (rm ? 0.55 : 1) * smooth(0, 0.08, tt) * (1 - smooth(0.5, 1.1, u)) * fadeOut;   /* app 2026-12-04 (user: the light scatters as it nears the end): it starts thinning out from the middle of the way */
       m.material.uniforms.uI.value = I; if (I <= 0.002) { m.visible = false; return; }
-      const g = m.geometry, Pp = g.attributes.position.array, Aa = g.attributes.aA.array, n = C0.seg, rad = [Math.max(0.2, r - C0.trail), Math.max(0.2, r - C0.trail * 0.4), r, r], al = [0, 0.35, 1, 0];
+      const g = m.geometry, Pp = g.attributes.position.array, Aa = g.attributes.aA.array, n = C0.seg, TR = C0.trail * (1 + 1.3 * smooth(0.35, 1.1, u)), rad = [Math.max(0.2, r - TR), Math.max(0.2, r - TR * 0.5), Math.max(0.2, r - TR * 0.2), r], al = [0, 0.4, 1, 0];   /* the band widens toward the end: the same light spread over more ground */   /* app 2026-12-04 (user: a slight blur): the brightest line sits a little behind the front and the light fades out on both sides, so the ring has no hard edge */
       for (let i = 0; i <= n; i++) {
         const th = i / n * TAU, c = Math.cos(th), s = Math.sin(th);
         for (let w = 0; w < 4; w++) {
-          const x = this.base[0] + c * rad[w], z = this.base[2] + s * rad[w], o = (i * 4 + w), inside = Terrain.inside(x, z, -0.02), h = inside ? Terrain.height(x, z) : this.base[1];
-          Pp[o * 3] = x; Pp[o * 3 + 1] = h + 0.06 + (w === 3 ? C0.wall : 0); Pp[o * 3 + 2] = z; Aa[o] = inside ? al[w] : 0;
+          const x = this.base[0] + c * rad[w], z = this.base[2] + s * rad[w], o = (i * 4 + w), inside = Terrain.inside(x, z, -0.02), h = inside ? Terrain.height(x, z) : (w ? Pp[(o - 1) * 3 + 1] - 0.06 : this.base[1]);
+          /* app 2026-12-04 (user: the ring smears at the map's edge): the light fades out before the edge (two probes further out along the same direction), and a point past the edge keeps its inner neighbour's height, so no stretched face is drawn */
+          const ek = inside ? ((Terrain.inside(this.base[0] + c * (rad[w] + 0.6), this.base[2] + s * (rad[w] + 0.6), -0.02) ? 1 : 0) + (Terrain.inside(this.base[0] + c * (rad[w] + 1.4), this.base[2] + s * (rad[w] + 1.4), -0.02) ? 1 : 0) + (Terrain.inside(this.base[0] + c * (rad[w] + 2.4), this.base[2] + s * (rad[w] + 2.4), -0.02) ? 1 : 0) + (Terrain.inside(this.base[0] + c * (rad[w] + 3.6), this.base[2] + s * (rad[w] + 3.6), -0.02) ? 1 : 0)) / 4 : 0;
+          Pp[o * 3] = x; Pp[o * 3 + 1] = h + 0.06 + (w === 3 ? C0.wall : 0); Pp[o * 3 + 2] = z; Aa[o] = al[w] * ek;
         }
       }
       g.attributes.position.needsUpdate = true; g.attributes.aA.needsUpdate = true;
