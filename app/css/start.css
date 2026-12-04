@@ -287,6 +287,7 @@ body.s-alarm .s-win::before { background: linear-gradient(90deg, transparent, rg
 .s-root.s-touch.s-worldview::before { content: ""; position: fixed; left: 0; right: 0; bottom: 0; height: 40vh; z-index: 0; background: linear-gradient(to bottom, rgba(0, 0, 0, 0), #000 60%); pointer-events: none; }   /* fills the strip the lifted world leaves at the bottom */   /* ui.js sets the exact height and the lift so the island keeps its size and stays above the panel */
 .s-root.s-touch .s-panel { padding: 12px 14px 10px; }
 .s-root.s-touch.s-worldview .s-stage { min-height: calc(100vh - 16px); min-height: calc(100dvh - 16px); }   /* dvh = the screen actually visible (Safari's bars slide away), so the panel stays at the very bottom */   /* the header is fixed now, so the stage fills the screen itself and the panel sits at the bottom */
+.s-root.s-touch.s-worldview .s-stage { box-sizing: border-box; padding-bottom: calc(26px + env(safe-area-inset-bottom, 0px)); }   /* lift the panel clear of the rounded screen corners of an iPhone (user 2026-12-04: the bottom looked cut off on the phone) */
 .s-root.s-touch .s-panel .s-field { margin-top: 8px !important; min-height: 40px; }
 .s-root.s-touch.s-worldview > .s-top { position: fixed; top: 10px; left: 8px; z-index: 3; min-height: 0; margin: 0; justify-content: flex-start; padding: 0; font-size: 12px; letter-spacing: .04em; max-width: calc(100% - 110px); }
 }
