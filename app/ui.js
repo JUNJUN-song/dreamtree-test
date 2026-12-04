@@ -349,7 +349,7 @@
                    el("button", { class: "s-btn s-go", type: "button", text: tr("start.begin"), onclick: function () { go(); } })];
       var pick = langPicker();
       if (pick) nodes.push(pick);
-      var troot = show({ world: "scene/dream_block_dt.html?v=1204124328#embed&world=pure&growth=0.3&level=1&time=evening&genesis=0&slimes=0&fruit=0" }, nodes);   // the app scene (it has the resonance light wave); no build buttons, the view can be turned and zoomed
+      var troot = show({ world: "scene/dream_block_dt.html?v=1204124455#embed&world=pure&growth=0.3&level=1&time=evening&genesis=0&slimes=0&fruit=0" }, nodes);   // the app scene (it has the resonance light wave); no build buttons, the view can be turned and zoomed
       if (troot && troot.classList) troot.classList.add("s-touch");   // the title opens at dusk with clouds (user 2026-12-04: "황혼이 더 좋음", "구름이라도")
       var tries = 0, ti = setInterval(function () {
         tries++;
@@ -365,9 +365,8 @@
         if (!fr || !p) return;
         if (window.innerWidth > 600) { fr.style.height = ""; fr.style.transform = ""; return; }
         var H = window.innerHeight, pt = p.getBoundingClientRect().top;
-        fr.style.height = H + "px"; fr.style.transform = "translateY(-" + Math.max(0, Math.round(0.56 * H + 0.2 * H - pt + 10)) + "px)";   /* lift only as far as needed: the island bottom (about 0.2 of the height below its centre) stays above the panel */
+        fr.style.height = H + "px"; fr.style.transform = "translateY(-" + Math.max(0, Math.round(0.56 * H + 0.2 * H - pt + 10 + 0.05 * H)) + "px)";   /* lift only as far as needed: the island bottom (about 0.2 of the height below its centre) stays above the panel */
       }
-      if (pick && window.innerWidth <= 600 && troot) troot.appendChild(pick);   /* phones: the language picker leaves the panel (top left, small) so the panel stays short and the island stays visible */
       window.addEventListener("resize", tFit); [100, 600, 1500].forEach(function (ms) { setTimeout(tFit, ms); });
       var tTitle = nodes[0], tRest = nodes.slice(1), tOpened = false;
       tRest.forEach(function (n) { n.classList.add("s-fold"); });
