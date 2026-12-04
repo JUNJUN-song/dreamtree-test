@@ -266,8 +266,8 @@ body.s-alarm .s-win::before { background: linear-gradient(90deg, transparent, rg
 .s-root.s-dim .s-world { filter: saturate(.5) brightness(.72) hue-rotate(-12deg); }
 
 /* first ten seconds: three things done today; one tap grows the tree behind the title */
-.s-try-ask { margin: var(--sp-4) 0 var(--sp-2); color: var(--dt-ink-2); font-size: var(--fs-15); text-align: center; }
+.s-try-ask { margin: 2px 0 var(--sp-2); color: var(--dt-ink-2); font-size: var(--fs-15); text-align: center; }
 .s-try { display: flex; gap: var(--sp-2); }
 .s-btn.s-try-chip { flex: 1; min-width: 0; margin: 0; padding: var(--sp-2) var(--sp-1); font-size: var(--fs-13); }
 .s-btn.s-try-chip.on { border-color: var(--dt-green); background: var(--dt-green-a); color: var(--dt-green); opacity: 1; }
-.s-try-done { min-height: 3em; margin: var(--sp-3) 0 0; color: var(--dt-green); font-size: var(--fs-13); line-height: var(--lh-ui); text-align: center; }
+.s-try-done { min-height: 0; margin: var(--sp-2) 0 0; color: var(--dt-green); font-size: var(--fs-13); line-height: var(--lh-ui); text-align: center; }
