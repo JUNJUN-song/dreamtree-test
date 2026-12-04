@@ -73,7 +73,7 @@
     if (reduce || !canvas()) return;
     for (var i = 0; i < n; i++) {
       var k = ++seq, a = frac(k) * Math.PI * 2, sp = power * (0.35 + 0.65 * frac(k * 7 + 3));
-      parts.push({ x: x, y: y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - (up || 0) * (0.5 + frac(k * 3)), s: 1 + Math.floor(frac(k * 5) * 3),
+      parts.push({ x: x, y: y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - (up || 0) * (0.5 + frac(k * 3)), s: 0.5 + frac(k * 5) * 2.5,
                    c: colors[k % colors.length], life: 0, max: 50 + Math.floor(frac(k * 11) * 40), spin: frac(k * 13) > .5 });
     }
     if (!raf) raf = requestAnimationFrame(step);
