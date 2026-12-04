@@ -305,7 +305,7 @@
   function ownWorld() {
     var w = load(F.KEYS.world) || {}, o = load(F.KEYS.origin) || {}, el5 = null;
     try { if (o.mode === "eight" && o.birth && E && E.originElements) el5 = E.originElements(o.birth).assets.slice(); } catch (e) { el5 = null; }
-    return "scene/dream_block_dt.html#embed&world=pure&growth=0.3000&level=1&time=real&genesis=0&slimes=0&fruit=0&action=auto&character=" + (w.look === "boy" ? "male" : "female") +
+    return "scene/dream_block_dt.html?v=1204114229#embed&world=pure&growth=0.3000&level=1&time=real&genesis=0&slimes=0&fruit=0&action=auto&character=" + (w.look === "boy" ? "male" : "female") +
            (el5 ? "&el=" + el5.map(function (x) { return (+x).toFixed(4); }).join(",") : "");
   }
   var RENDER = {
@@ -340,7 +340,7 @@
                    el("button", { class: "s-btn s-go", type: "button", text: tr("start.begin"), onclick: function () { go(); } })];
       var pick = langPicker();
       if (pick) nodes.push(pick);
-      show({ world: "scene/dream_block_dt.html#embed&lock&world=pure&growth=0.3&level=1&time=evening&genesis=1&slimes=0&fruit=0" }, nodes);   // the title opens at dusk with clouds (user 2026-12-04: "황혼이 더 좋음", "구름이라도")
+      show({ world: "scene/dream_block_dt.html?v=1204114229#embed&lock&world=pure&growth=0.3&level=1&time=evening&genesis=1&slimes=0&fruit=0" }, nodes);   // the title opens at dusk with clouds (user 2026-12-04: "황혼이 더 좋음", "구름이라도")
       var tries = 0, ti = setInterval(function () {
         tries++;
         try { document.querySelector("iframe.s-world").contentWindow.dreamScene.set({ cloud: 0 }); clearInterval(ti); } catch (e) { if (tries > 40) clearInterval(ti); }
@@ -504,7 +504,7 @@
       // the player's own world: their start island by the origin's elements (the game's scene copy), free to look around
       var el5 = null;
       try { if (o.mode === "eight" && o.birth && E && E.originElements) el5 = E.originElements(o.birth).assets.slice(); } catch (e) { el5 = null; }
-      var OWN = "scene/dream_block_dt.html#embed&world=pure&growth=0.3000&level=1&time=real&genesis=0&slimes=0&fruit=0&action=auto&character=" + (w.look === "boy" ? "male" : "female") +
+      var OWN = "scene/dream_block_dt.html?v=1204114229#embed&world=pure&growth=0.3000&level=1&time=real&genesis=0&slimes=0&fruit=0&action=auto&character=" + (w.look === "boy" ? "male" : "female") +
                 (el5 ? "&el=" + el5.map(function (x) { return (+x).toFixed(4); }).join(",") : "");
       var enter = el("button", { class: "s-btn s-go", type: "button", text: tr("start.ready.enter"), onclick: function () {
         enter.disabled = true;
