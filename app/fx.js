@@ -63,6 +63,8 @@
     clear: [[523, 0, .1, "triangle", .07], [659, .08, .1, "triangle", .07], [784, .16, .1, "triangle", .07], [1047, .24, .3, "sine", .07]],
     reward: [[1319, 0, .08, "square", .035], [1760, .07, .22, "square", .035], [2093, .16, .3, "sine", .04]],
     /* start-screen taps (2026-12-04, user: "띠링 띠링 띠리링", the last one grander): two-note bells, then a rising run with a shimmering tail */
+    /* pressing the title: a soft rising pluck in the middle register, unlike the high chimes of the three actions (user 2026-12-04) */
+    open: [[330, 0, .07, "triangle", .08], [494, .05, .07, "triangle", .08], [659, .1, .22, "triangle", .08], [1319, .1, .12, "sine", .02]],
     ting1: [[2637, 0, .12, "sine", .07], [5274, 0, .07, "sine", .015], [3136, .08, .42, "sine", .07], [6272, .08, .2, "sine", .015]],
     ting2: [[2794, 0, .12, "sine", .07], [5588, 0, .07, "sine", .015], [3520, .08, .44, "sine", .07], [7040, .08, .2, "sine", .015]],
     /* ting-ri-ring: starts higher than the two bells and keeps rising, ends on a long very high ring with a shimmer above it */
