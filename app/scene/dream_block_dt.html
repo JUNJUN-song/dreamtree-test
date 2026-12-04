@@ -3587,7 +3587,7 @@ const Sky = {
   /* 구름의 방식 — 사용자 지시(2026-11-28): "구름은 블록형식이 아니야( 자연스러운 실사 구름생성 알고리즘을 가지고 와서 표현"
      'soft' = 하늘에 그리는 자연스러운 구름(겹친 잡음 fBm + 뒤틀기로 모양을 만들고, 해 쪽으로 한 번 더 재어 밝은 쪽과 그늘을 가른다. 위쪽 구름층과 섬 아래의 구름 바다 두 겹)
      'block' = 예전의 블록 구름 덩어리. CLOUD: cov 구름이 덮는 정도(작을수록 많다) · soft 가장자리의 부드러움 · speed 흐르는 빠르기 · scale 덩어리 크기(위, 아래) [제안값] */
-  CLOUD_STYLE: location.hash.indexOf('clouds=block') >= 0 ? 'block' : 'soft',   /* app option: block clouds (crisp voxel clouds, 2026-12-04) */ CLOUD: { cov: 0.5, speed: 2.2 },
+  CLOUD_STYLE: 'soft', CLOUD: { cov: 0.5, speed: 2.2 },
   CLOUD_K: 0,                                                            // 구름 블록 한 변 = VOX.U × CLOUD_K. 0이면 cloudBlock()이 알아서 정한다
   info: {},
   /* 하늘의 색 띠 수. 0이면 원본과 같은 부드러운 그러데이션(비교용) */
