@@ -180,6 +180,8 @@
   function go(event) { state = F.next(state, event || "continue"); save(F.KEYS.flow, state); render(); }
 
   // the language picker of the first screen (master spec 17: language only, never the birth place or time zone)
+  /* the scene's build and level buttons are for the admin only: the admin tab can turn them back on ("dreamtree.v1.showbuild") */
+  function NOBUILD() { try { return localStorage.getItem("dreamtree.v1.showbuild") ? "" : "&nobuild"; } catch (e) { return "&nobuild"; } }
   function langPicker() {
     var I = I18();
     if (!I) return null;
@@ -309,7 +311,7 @@
     var w = load(F.KEYS.world) || {}, o = load(F.KEYS.origin) || {}, el5 = null;
     try { if (o.mode === "eight" && o.birth && E && E.originElements) el5 = E.originElements(o.birth).assets.slice(); } catch (e) { el5 = null; }
     return "scene/dream_block_dt.html#embed&world=pure&growth=0.3000&level=1&time=real&genesis=0&slimes=0&fruit=0&action=auto&character=" + (w.look === "boy" ? "male" : "female") +
-           (el5 ? "&el=" + el5.map(function (x) { return (+x).toFixed(4); }).join(",") : "");
+           (el5 ? "&el=" + el5.map(function (x) { return (+x).toFixed(4); }).join(",") : "") + NOBUILD();
   }
   var RENDER = {
     intro: function () {
@@ -349,7 +351,7 @@
                    el("button", { class: "s-btn s-go", type: "button", text: tr("start.begin"), onclick: function () { go(); } })];
       var pick = langPicker();
       if (pick) nodes.push(pick);
-      var troot = show({ world: "scene/dream_block_dt.html?v=1204124935#embed&world=pure&growth=0.3&level=1&time=evening&genesis=0&slimes=0&fruit=0" }, nodes);   // the app scene (it has the resonance light wave); no build buttons, the view can be turned and zoomed
+      var troot = show({ world: "scene/dream_block_dt.html?v=1204125106#embed&world=pure&growth=0.3&level=1&time=evening&genesis=0&slimes=0&fruit=0" + NOBUILD() }, nodes);   // the app scene (it has the resonance light wave); no build buttons, the view can be turned and zoomed
       if (troot && troot.classList) troot.classList.add("s-touch");   // the title opens at dusk with clouds (user 2026-12-04: "황혼이 더 좋음", "구름이라도")
       var tries = 0, ti = setInterval(function () {
         tries++;
@@ -540,7 +542,7 @@
       var el5 = null;
       try { if (o.mode === "eight" && o.birth && E && E.originElements) el5 = E.originElements(o.birth).assets.slice(); } catch (e) { el5 = null; }
       var OWN = "scene/dream_block_dt.html#embed&world=pure&growth=0.3000&level=1&time=real&genesis=0&slimes=0&fruit=0&action=auto&character=" + (w.look === "boy" ? "male" : "female") +
-                (el5 ? "&el=" + el5.map(function (x) { return (+x).toFixed(4); }).join(",") : "");
+                (el5 ? "&el=" + el5.map(function (x) { return (+x).toFixed(4); }).join(",") : "") + NOBUILD();
       var enter = el("button", { class: "s-btn s-go", type: "button", text: tr("start.ready.enter"), onclick: function () {
         enter.disabled = true;
         // entering: the window goes away and the world is the player's for about 7 seconds (2026-12-04: "5~10 보고 바로") (user: "세계를 구경할 시간도

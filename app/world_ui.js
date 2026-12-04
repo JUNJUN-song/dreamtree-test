@@ -33,6 +33,8 @@
   function sceneHash(o) {
     var q = ["embed", "world=" + moodOf(o.mood), "growth=" + growthOf(o.level, o.k).toFixed(4), "level=" + o.level, "season=" + seasonOf(o.ms), "time=real",
              "character=" + (o.look === "boy" ? "male" : "female"), "action=auto", "fruit=0", "slimes=0", "genesis=0"];
+    /* the scene's build and level buttons are for the admin only (user 2026-12-04): hidden unless the admin tab turned them on */
+    try { if (!localStorage.getItem("dreamtree.v1.showbuild")) q.push("nobuild"); } catch (e) { q.push("nobuild"); }
     if (o.sleep) q.push("sleep=1");
     // the origin's five-element shares (Core 0.7.0 originElements: 목 화 토 금 수) shape the tree (master handoff 2.4) and the Core's k
     if (o.elements) q.push("el=" + o.elements.map(function (x) { return (+x).toFixed(4); }).join(","));

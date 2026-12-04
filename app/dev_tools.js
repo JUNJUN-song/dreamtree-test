@@ -35,6 +35,10 @@
       }),
       btn("세계 레벨업 방출파 보기", function () { ctx.save("dreamtree.v1.worldseen.lv", Math.max(1, ctx.level() - 1)); ctx.go("world"); }),
       btn("발현 빛 다시 보기", function () { ctx.save("dreamtree.v1.worldseen", { n: 0 }); ctx.go("world"); }),
+      btn(localStorage.getItem("dreamtree.v1.showbuild") ? "건설·레벨 버튼 숨기기" : "건설·레벨 버튼 보이기", function () {   /* the scene's own build and level buttons: hidden for players, shown for the admin */
+        try { if (localStorage.getItem("dreamtree.v1.showbuild")) localStorage.removeItem("dreamtree.v1.showbuild"); else localStorage.setItem("dreamtree.v1.showbuild", "1"); } catch (e) { /* private mode */ }
+        location.reload();
+      }),
       btn("시작 화면으로 돌아가기", function () {   /* only the start-flow step is cleared (same as removing "dreamtree.v1.flow"); origin, survey and records stay */
         try { localStorage.removeItem("dreamtree.v1.flow"); } catch (e) { /* private mode */ }
         location.reload();
