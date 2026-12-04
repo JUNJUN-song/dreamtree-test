@@ -1,0 +1,21 @@
+{
+  "version": "draft-2",
+  "status": "초안(승인 대기). 기준: 기존 앱 배점(일반: 완료 시 연결 능력치마다 +1, 시도 1/4 / 특수: 희귀 구간 배점, 시도 1/2, 하루 최대 2회) + 확정 문서의 예시 연결(01_LATEST_DECISIONS 40줄). 일반 8종·특수 4종(결정 124).",
+  "A": { "complete": "1", "attempt": "0.25", "rest": null, "miss": null },
+  "special": { "bands": [["5", "0.02"], ["8", "0.03"], ["10", "0.01"]], "attemptFactor": "0.5", "maxEventsPerDay": "2" },
+  "missions": [
+    { "id": "M01", "name": "침구 정리", "general": { "WIL": "1" }, "special": { "SEF": "1", "LUK": "1" }, "basis": "정리 → 절제력·자존감·운" },
+    { "id": "M02", "name": "아침 양치", "special": { "CHA": "1" }, "basis": "위생 → 매력(기존 앱)" },
+    { "id": "M03", "name": "세수", "special": { "CHA": "1" }, "basis": "위생 → 매력(기존 앱)" },
+    { "id": "M04", "name": "운동", "exercise": true,
+      "byRoute": { "STR": { "STR": "1", "WIL": "1" }, "END": { "END": "1", "WIL": "1" }, "BOTH": { "STR": "0.5", "END": "0.5", "WIL": "1" } },
+      "specialByRoute": { "STR": { "CHA": "1", "SEF": "1" }, "END": { "SEF": "1" }, "BOTH": { "CHA": "0.5", "SEF": "1" } },
+      "basis": "근력운동 → 근력·절제력·매력·자존감, 달리기 → 지구력·절제력·자존감, 둘 다 → 근력·지구력 반씩(결정 133)" },
+    { "id": "M05", "name": "청소", "general": { "WIL": "1" }, "special": { "SEF": "1", "LUK": "1" }, "basis": "정리 → 절제력·자존감·운" },
+    { "id": "M06", "name": "식사", "general": { "WIL": "1", "REC": "1" }, "special": { "CHA": "1" }, "basis": "식습관 → 절제력·회복·매력" },
+    { "id": "M07", "name": "샤워", "special": { "CHA": "1", "SEF": "0.5" }, "basis": "기존 앱 즉시형: 매력 1회분 + 자존감 0.5회분" },
+    { "id": "M08", "name": "저녁 양치", "special": { "CHA": "1" }, "basis": "위생 → 매력(기존 앱)" },
+    { "id": "M09", "name": "하루 돌아보기", "special": { "SEF": "1" }, "basis": "근거 약함(예시 없음): 자존감, 사용자 시험에서 확인" },
+    { "id": "M10", "name": "수면", "sleep": true, "general": { "REC": "1" }, "basis": "수면 → 회복" }
+  ]
+}

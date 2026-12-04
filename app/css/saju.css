@@ -1,0 +1,24 @@
+/* The origin chart on the status screen (app/saju_ui.js). Classes "sj-". The window, captions and muted text are the
+   shared sys- components; tiles, pills and rows use the same tokens (app/css/system.css) as every screen. */
+.sj-center { text-align: center; }
+.sj-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--sp-2); margin: var(--sp-3) 0 var(--sp-2); }
+.sj-col { display: flex; flex-direction: column; align-items: center; gap: var(--sp-1); padding: var(--sp-3) var(--sp-1); border: 1px solid var(--dt-line-2);
+  border-radius: var(--r-md); background: var(--dt-tile); }
+.sj-col.sj-day { border-color: rgba(229, 188, 85, .7); background: linear-gradient(180deg, rgba(229, 188, 85, .08), var(--dt-tile)); }
+.sj-label { color: var(--dt-mute); font-size: var(--fs-11); font-weight: var(--fw-6); letter-spacing: .1em; }
+.sj-god { min-height: 1.4em; color: var(--dt-blue-hi); font-size: var(--fs-12); line-height: 1.4; }
+.sj-ch { display: grid; place-items: center; width: 48px; height: 48px; border: 1px solid; border-radius: var(--r-md); background: #06101c;
+  font-size: var(--fs-24); font-weight: var(--fw-7); line-height: 1; text-shadow: 0 0 12px currentColor; }
+.sj-ko { color: var(--dt-ink-2); font-size: var(--fs-12); line-height: 1.4; }
+.sj-bar { display: flex; gap: 2px; height: 10px; margin: var(--sp-2) 0 var(--sp-3); border-radius: var(--r-pill); overflow: hidden; }
+.sj-bar i { display: block; height: 100%; }
+.sj-rows { display: grid; gap: 0; }
+.sj-row { display: grid; grid-template-columns: 10px 84px minmax(0, 1fr); align-items: center; gap: var(--sp-2); min-height: 32px;
+  border-bottom: 1px solid var(--dt-line-3); font-size: var(--fs-13); }
+.sj-row:last-child { border-bottom: 0; }
+.sj-row b { font-weight: var(--fw-7); }
+.sj-dot { width: 8px; height: 8px; border-radius: 50%; }
+.sj-gods { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin: var(--sp-2) 0; }
+.sj-pill { display: inline-flex; align-items: center; height: var(--h-chip); padding: 0 var(--sp-3); border: 1px solid var(--dt-line-2); border-radius: var(--r-pill);
+  background: var(--dt-tile); color: var(--dt-ink); font-size: var(--fs-13); font-weight: var(--fw-6); }
+@media (max-width: 380px) { .sj-ch { width: 42px; height: 42px; font-size: var(--fs-20); } .sj-row { grid-template-columns: 10px 76px minmax(0, 1fr); } }

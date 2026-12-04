@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Dream Tree</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="css/start.css">
+<link rel="stylesheet" href="css/quest.css">
+<link rel="stylesheet" href="css/progression.css">
+<link rel="stylesheet" href="css/world.css">
+<link rel="stylesheet" href="css/diary.css">
+<link rel="stylesheet" href="css/fx.css">
+<link rel="stylesheet" href="css/polish.css">
+<link rel="stylesheet" href="css/world_full.css">
+<link rel="stylesheet" href="css/saju.css">
+<link rel="stylesheet" href="css/system.css">
+<link rel="stylesheet" href="css/skin.css">
+</head>
+<body>
+<main id="screen" aria-live="polite"></main>
+<!-- Genesis Core runtime (interim JS port of Master Core 0.7.0; reached only through src/engine/genesis_interface.js) -->
+<script src="../vendor/genesis_core070/data/core070_data.js"></script>
+<script src="../vendor/genesis_core070/gsm2.js"></script>
+<script src="../vendor/genesis_core070/exact.js"></script>
+<script src="../vendor/genesis_core070/zeta070.js"></script>
+<script src="../vendor/genesis_core070/core070.js"></script>
+<script src="../src/engine/genesis_interface.js"></script>
+<!-- single-source data (browser copies) -->
+<script src="../data/browser/stat_palette.js"></script>
+<script src="../data/browser/question_bank_dt_v1.js"></script>
+<script src="../data/browser/tengod_stat_map_v1.js"></script>
+<script src="../data/browser/stat_table_v3.js"></script>
+<script src="../data/browser/i18n.js"></script>
+<!-- languages (master spec 17: 10 locales, local texts only); before every screen -->
+<script src="i18n.js"></script>
+<!-- game layer -->
+<script src="../src/rules/num.js"></script>
+<script src="../src/rules/stats.js"></script>
+<script src="../src/rules/fruit_demo.js"></script>
+<script src="../src/rules/xp.js"></script>
+<script src="../src/rules/growth.js"></script>
+<script src="../src/rules/demo_table.js"></script>
+<script src="../src/ledger/missionday.js"></script>
+<script src="../src/ledger/ledger.js"></script>
+<script src="../src/adapter/core_adapter.js"></script>
+<script src="../src/survey/scoring.js"></script>
+<script src="../src/survey/adaptive.js"></script>
+<script src="fx.js"></script>
+<script src="flow_logic.js"></script>
+<!-- SYSTEM INTERFACE screens (decision 141): each receives one ctx object from game.js -->
+<script src="quest_ui.js"></script>
+<script src="progression.js"></script>
+<script src="world_ui.js"></script>
+<script src="world_full.js"></script>
+<script src="world_link.js"></script>
+<script src="sky_scene6.js"></script>
+<script src="weather_link.js"></script>
+<script src="resonance_core.js"></script>
+<script src="sky_link.js"></script>
+<script src="dot_sky.js"></script>
+<script src="night_link.js"></script>
+<script src="diary.js"></script>
+<script src="saju_ui.js"></script>
+<script src="dev_tools.js"></script>
+<script src="game.js"></script>
+<!-- saju program (Genesis Natal SDK, vendor/natal_sdk): the origin chart comes from here (window.DT_NATAL). A module runs
+     after parsing, so ui.js (the boot) is deferred to run right after it, in document order. The import map sends the
+     SDK's .mjs imports to the byte-identical .js copies (the app servers do not send .mjs with a script type) -->
+<script type="importmap">{ "imports": {
+  "../vendor/natal_sdk/src/index.mjs": "../vendor/natal_sdk/browser/index.js",
+  "../vendor/natal_sdk/browser/calendar.mjs": "../vendor/natal_sdk/browser/calendar.js",
+  "../vendor/natal_sdk/browser/ephemeris.mjs": "../vendor/natal_sdk/browser/ephemeris.js",
+  "../vendor/natal_sdk/browser/gazetteer.mjs": "../vendor/natal_sdk/browser/gazetteer.js",
+  "../vendor/natal_sdk/browser/geography.mjs": "../vendor/natal_sdk/browser/geography.js",
+  "../vendor/natal_sdk/browser/reading.mjs": "../vendor/natal_sdk/browser/reading.js",
+  "../vendor/natal_sdk/browser/tables.mjs": "../vendor/natal_sdk/browser/tables.js",
+  "../vendor/natal_sdk/browser/world.mjs": "../vendor/natal_sdk/browser/world.js",
+  "../vendor/natal_sdk/browser/yongshin.mjs": "../vendor/natal_sdk/browser/yongshin.js"
+} }</script>
+<script type="module" src="natal_bridge.js"></script>
+<script src="ui.js" defer></script>
+</body>
+</html>
