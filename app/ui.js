@@ -319,7 +319,7 @@
         var fr = document.querySelector("iframe.s-world"), from = 0.3 + 0.2 * (grown - 1), to = 0.3 + 0.2 * grown, n = 0;
         var t = setInterval(function () {
           n++;
-          try { var D = fr.contentWindow.dreamScene; D.set({ growth: from + (to - from) * n / 20 }); } catch (e) { /* the scene is still loading */ }
+          try { var D = fr.contentWindow.dreamScene; D.set({ growth: from + (to - from) * n / 20 }); if (n === 1 && D.levelUp) D.levelUp(grown, grown + 1); /* the resonance light spreads while the tree grows */ } catch (e) { /* the scene is still loading */ }
           if (n >= 20) clearInterval(t);
         }, 45);
         timers.push(t);
@@ -340,7 +340,7 @@
                    el("button", { class: "s-btn s-go", type: "button", text: tr("start.begin"), onclick: function () { go(); } })];
       var pick = langPicker();
       if (pick) nodes.push(pick);
-      var troot = show({ world: "scene/dream_block_title.html?v=1204115208#embed&world=pure&growth=0.3&time=evening&genesis=0&slimes=0&fruit=0" }, nodes);   // the original scene with half-size falling petals (one-line copy); no lock, so the player can turn and zoom
+      var troot = show({ world: "scene/dream_block_dt.html?v=1204115439#embed&nobuild&world=pure&growth=0.3&level=1&time=evening&genesis=0&slimes=0&fruit=0" }, nodes);   // the app scene (it has the resonance light wave); no build buttons, the view can be turned and zoomed
       if (troot && troot.classList) troot.classList.add("s-touch");   // the title opens at dusk with clouds (user 2026-12-04: "황혼이 더 좋음", "구름이라도")
       var tries = 0, ti = setInterval(function () {
         tries++;

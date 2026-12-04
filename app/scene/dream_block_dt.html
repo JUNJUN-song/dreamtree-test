@@ -124,7 +124,7 @@ output{font-size:14px;min-width:3em;text-align:center;font-variant-numeric:tabul
   이 페이지는 성향을 판정하지 않는다. 값은 바깥(게임)이 오랜 시간의 누적으로 정해 넘겨준다. 게임 규칙도 여기에 없다.
 -->
 <script>/* 맨 처음: 낮 배색을 붙이고, 끼워 넣기 설정을 화면을 그리기 전에 읽어 제목과 버튼이 잠깐이라도 비치지 않게 한다 */
-(function(){var s='&'+(location.search||'').slice(1)+'&'+(location.hash||'').slice(1)+'&',d=document.documentElement;if(document.body)document.body.classList.add('day');if(!d.lang)d.lang='ko';if(/&(embed|ui=0)&/.test(s))d.classList.add('embed');if(/&lock(=1)?&/.test(s))d.classList.add('lock');})();
+(function(){var s='&'+(location.search||'').slice(1)+'&'+(location.hash||'').slice(1)+'&',d=document.documentElement;if(document.body)document.body.classList.add('day');if(!d.lang)d.lang='ko';if(/&(embed|ui=0)&/.test(s))d.classList.add('embed');if(/&nobuild&/.test(s))d.classList.add('nobuild');if(/&lock(=1)?&/.test(s))d.classList.add('lock');})();
 </script>
 <div class="app">
   <header>
@@ -3911,7 +3911,7 @@ const FX = {
       if (p.k <= 0 && p.fade <= 0) { p.live = false; p.wait = 0.2 + Math.random() * 1.2; if (p.shown) { this.fall.setMatrixAt(i, this.m.makeScale(0, 0, 0)); p.shown = false; dirty = true; } continue; }   // 차례 밖(i >= want)이면 다시 떨어지지 않는다
       const sc = p.k * p.k * (3 - 2 * p.k);
       this.e.set(p.a1, p.a2 * 0.8 + p.ph, Math.sin(p.a1 * 0.5 + p.ph) * 0.8); this.q.setFromEuler(this.e);
-      this.m.compose(this.v.set(p.x, p.y, p.z), this.q, this.s.set(p.len * sc, sc, sc)); this.fall.setMatrixAt(i, this.m);
+      this.m.compose(this.v.set(p.x, p.y, p.z), this.q, this.s.set(p.len * sc * 0.5, sc * 0.5, sc * 0.5)   /* app 2026-12-04: falling petals and leaves at half size (user) */); this.fall.setMatrixAt(i, this.m);
       this.fall.setColorAt(i, this.c.copy(S.fallA).lerp(S.fallB, p.toneQ)); p.shown = true; top = i + 1;
     }
     this.fall.count = top; this.fall.visible = top > 0;
@@ -6654,6 +6654,7 @@ body:not(.day) .bld-panel{--bld-bad:#ff9d8c}
 .bld-chbox button b{font-size:15.5px}
 .bld-chbox button small{font-size:12.5px;color:var(--ink-dim)}
 html.lock .bld-choice{display:none}
+html.nobuild .bld-choice,html.nobuild .bld-fab,html.nobuild .bld-panel,html.nobuild .bld-skip,html.nobuild .bld-lvchip{display:none}   /* app: title view = no build buttons, but the view can still be turned and zoomed */
 .bld-list[hidden],.bld-act[hidden],.bld-mode[hidden],.bld-panel button[hidden],.bld-fab[hidden],.bld-lvchip[hidden]{display:none}
 html.lock .bld-fab,html.lock .bld-panel,html.lock .bld-skip,html.lock .bld-lvchip{display:none}
 @media (prefers-reduced-motion:reduce){.bld-panel,.bld-panel.open{transition:none}}`;
@@ -7672,7 +7673,7 @@ Object.assign(Build, {
      조각 150개(동작 줄이기 36개), 크기 블록 1.5~3.5칸 · 나무 빛 최고 0.6, 0.12초에 올라 0.7초 시상수로 잦아든다(동작 줄이기 최고 0.25, 사인 곡선) ·
      껍질은 가장자리만 빛난다(밝은 하늘 위에서 안쪽까지 더하면 빛 번짐이 화면을 하얗게 덮는다: 시험 화면에서 확인) · 조각은 덧칠하지 않고 제 색으로 그린다(밝은 하늘 위에서 보이게) */
 const LevelWave = {
-  CFG: { T: 3.6, Tr: 1.8, ringT: 1.5, ringR: 11.2, ring2: 0.4, shellR: 34, N: 150, Nr: 36, glow: 0.6, glowR: 0.25, rise: 0.12, tau: 0.7, wall: 0.9, trail: 1.3, seg: 144 },
+  CFG: { T: 3.6, Tr: 1.8, ringT: 1.5, ringR: 11.2, ring2: 0.4, shellR: 34, N: 150, Nr: 36, glow: 0.42, glowR: 0.25, rise: 0.12, tau: 0.7, wall: 0.28, trail: 0.55, seg: 144 },   /* app 2026-12-04 (user: thin, soft light): wall 0.9 -> 0.28, trail 1.3 -> 0.55, glow 0.6 -> 0.42 */
   PAL: [0x4f9d57, 0xd9733b, 0xc9a64a, 0xdde1e6, 0x3f8fcf],               // 결정 14: 목 초록 · 화 붉은 · 토 노랑 · 금 하양 · 수 하늘
   on: false, t: 0, dur: 0, reduced: false, glow: 0, bloom: 0, count: 0, last: null, scene: null, rings: [], shell: null, frags: null, parts: [],
   _m: new THREE.Matrix4(), _q: new THREE.Quaternion(), _e: new THREE.Euler(), _v: new THREE.Vector3(), _s: new THREE.Vector3(), _c: new THREE.Color(),
