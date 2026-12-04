@@ -319,7 +319,7 @@
         var fr = document.querySelector("iframe.s-world"), from = 0.3 + 0.2 * (grown - 1), to = 0.3 + 0.2 * grown, n = 0;
         var t = setInterval(function () {
           n++;
-          try { var D = fr.contentWindow.dreamScene; D.set({ growth: from + (to - from) * n / 20 }); if (n === 20 && D.levelUp) D.levelUp(grown, grown + 1); } catch (e) { /* the scene is still loading */ }
+          try { var D = fr.contentWindow.dreamScene; D.set({ growth: from + (to - from) * n / 20 }); } catch (e) { /* the scene is still loading */ }
           if (n >= 20) clearInterval(t);
         }, 45);
         timers.push(t);
@@ -340,7 +340,12 @@
                    el("button", { class: "s-btn s-go", type: "button", text: tr("start.begin"), onclick: function () { go(); } })];
       var pick = langPicker();
       if (pick) nodes.push(pick);
-      show({ world: "scene/dream_block_dt.html#embed&lock&world=pure&growth=0.3&level=1&time=night&genesis=1&slimes=0&fruit=0" }, nodes);   // the title opens at night: glowing tree, stars (user 2026-12-04)
+      show({ world: "scene/dream_block_dt.html#embed&lock&world=pure&growth=0.3&level=1&time=evening&genesis=1&slimes=0&fruit=0&clouds=block" }, nodes);   // the title opens at dusk with clouds (user 2026-12-04: "황혼이 더 좋음", "구름이라도")
+      var tries = 0, ti = setInterval(function () {
+        tries++;
+        try { document.querySelector("iframe.s-world").contentWindow.dreamScene.set({ cloud: 0.6 }); clearInterval(ti); } catch (e) { if (tries > 40) clearInterval(ti); }
+      }, 300);
+      timers.push(ti);
       reveal(nodes, 400);
     },
     origin: function () {
