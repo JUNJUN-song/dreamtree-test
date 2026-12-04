@@ -603,6 +603,7 @@ function patchMaterial(mat, key, uniforms, o) {
      VOX.U  세계 블록(섬·나무·바위·덤불·물·구름)        VOX.u  작은 블록(캐릭터·슬라임·풀·꽃·알갱이)
    세계 블록 물체는 모두 같은 격자(원점 기준 U의 정수배)에 맞춘다. 격자가 어긋난 블록이 섞이지 않게 하기 위해서다.
    ===================================================================== */
+const TUNE = { petal: 0.5, piece: 1, ease: 3.0 };   /* app 2026-12-04: values the tuning panel changes live (dreamScene.tune). petal = falling petal size, piece = light piece size in small blocks, ease = how hard the light ring slows down */
 const VOX = {
   U: 0.125, u: 0.0625,
   UNI: { uVoxJit: { value: 0.10 }, uVoxAO: { value: 0.46 }, uVoxEdge: { value: 0.10 } },   // 블록마다의 밝기 차이 · 틈새 그늘 세기 · 블록 테두리 세기
@@ -3911,7 +3912,7 @@ const FX = {
       if (p.k <= 0 && p.fade <= 0) { p.live = false; p.wait = 0.2 + Math.random() * 1.2; if (p.shown) { this.fall.setMatrixAt(i, this.m.makeScale(0, 0, 0)); p.shown = false; dirty = true; } continue; }   // 차례 밖(i >= want)이면 다시 떨어지지 않는다
       const sc = p.k * p.k * (3 - 2 * p.k);
       this.e.set(p.a1, p.a2 * 0.8 + p.ph, Math.sin(p.a1 * 0.5 + p.ph) * 0.8); this.q.setFromEuler(this.e);
-      this.m.compose(this.v.set(p.x, p.y, p.z), this.q, this.s.set(p.len * sc * 0.5, sc * 0.5, sc * 0.5)   /* app 2026-12-04: falling petals and leaves at half size (user) */); this.fall.setMatrixAt(i, this.m);
+      this.m.compose(this.v.set(p.x, p.y, p.z), this.q, this.s.set(p.len * sc * TUNE.petal, sc * TUNE.petal, sc * TUNE.petal)   /* app 2026-12-04: falling petals and leaves at half size (user) */); this.fall.setMatrixAt(i, this.m);
       this.fall.setColorAt(i, this.c.copy(S.fallA).lerp(S.fallB, p.toneQ)); p.shown = true; top = i + 1;
     }
     this.fall.count = top; this.fall.visible = top > 0;
@@ -7715,7 +7716,7 @@ const LevelWave = {
       const sp = (2.2 + rng() * 4.2) * (rm ? 0.45 : 1), up = (2.0 + rng() * 3.4) * (rm ? 0.45 : 1);
       let u = rng(), e = 0; while (e < 4 && u > sh[e]) { u -= sh[e]; e++; }
       const ec = new THREE.Color(this.PAL[e]), c = new THREE.Color(1.0, 0.95, 0.8).lerp(ec, 0.78).multiplyScalar(1.3);   // 오행 색에 따뜻한 흰빛을 조금 섞어 스스로 빛나는 블록으로(오행 색이 읽히게)
-      P.push({ p, v: [dx / dl * sp, up, dz / dl * sp], delay: rng() * (rm ? 0.3 : 0.45), life: (1.5 + rng() * 1.3) * (rm ? 0.8 : 1), size: VOX.u + rng() * 0,   /* app 2026-12-04 (user: one block size for everything): light pieces are one small block (VOX.u), was 1.5-3.5 large blocks */ spin: [rng() * TAU, rng() * TAU, (rng() - 0.5) * (rm ? 1 : 6)], c });
+      P.push({ p, v: [dx / dl * sp, up, dz / dl * sp], delay: rng() * (rm ? 0.3 : 0.45), life: (1.5 + rng() * 1.3) * (rm ? 0.8 : 1), size: VOX.u * TUNE.piece + rng() * 0,   /* app 2026-12-04 (user: one block size for everything): light pieces are one small block (VOX.u), was 1.5-3.5 large blocks */ spin: [rng() * TAU, rng() * TAU, (rng() - 0.5) * (rm ? 1 : 6)], c });
     }
     this.frags.count = n; return true;
   },
@@ -7732,7 +7733,7 @@ const LevelWave = {
     const RT = rm ? C0.ringT * 1.1 : C0.ringT;
     this.rings.forEach((m, ri) => {
       const tt = t - (ri ? C0.ring2 : 0), on = ri && rm ? false : tt > 0; m.visible = on; if (!on) return;
-      const u = tt / RT, r = 1.0 + (C0.ringR - 1.0) * (1 - Math.pow(1 - Math.min(u, 1), 3.0)) + Math.max(0, u - 1) * 1.2;   // 처음에 빠르고 섬 끝에서 느려진다. 끝을 지나면 천천히 더 나아가며 사라진다
+      const u = tt / RT, r = 1.0 + (C0.ringR - 1.0) * (1 - Math.pow(1 - Math.min(u, 1), TUNE.ease)) + Math.max(0, u - 1) * 1.2;   // 처음에 빠르고 섬 끝에서 느려진다. 끝을 지나면 천천히 더 나아가며 사라진다
       const I = (ri ? 0.5 : 1) * (rm ? 0.55 : 1) * smooth(0, 0.08, tt) * (1 - smooth(0.75, 1.25, u)) * fadeOut;
       m.material.uniforms.uI.value = I; if (I <= 0.002) { m.visible = false; return; }
       const g = m.geometry, Pp = g.attributes.position.array, Aa = g.attributes.aA.array, n = C0.seg, rad = [Math.max(0.2, r - C0.trail), Math.max(0.2, r - C0.trail * 0.4), r, r], al = [0, 0.35, 1, 0];
@@ -8295,7 +8296,7 @@ float dtShadow( sampler2D map, vec2 size, float bias, float radius, vec4 coord )
     lookAt(th, ph, z, ty) { theta = camG.th = camP.th = th; phi = camG.ph = camP.ph = ph; zoom = z; lz = camG.lz = camP.lz = Math.log(z); camV.th = camV.ph = camV.lz = flickT = flickP = spinV = 0; if (ty !== undefined) { target.y = HOME.y = camP.ty = ty; camV.ty = 0; } st.spin = false; showState(); },   // 시점을 바로 옮긴다(시험·바깥 연출용. 관성 없이)
     snap() { CLOUDS.now = CLOUDS.want(st.time, tgt.night); if (Sky.setCloud) Sky.setCloud(CLOUDS.now); rebuildWorld(); rebuildTree(); for (const k of NUM) cur[k] = mid[k] = tgt[k]; for (const k of COL) { cur[k].copy(tgt[k]); mid[k].copy(tgt[k]); } gShown = camP.g = st.growth; fit = camP.fit = fitGoal; camV.fit = camV.g = 0; moveT = 0; shadowDirty = 3; FX.warm = true; SH.partsSnap = true; },   // 기다리지 않고 지금 값으로 바로 맞춘다
     groundHeight: (x, z) => Terrain.height(x, z), walkable,
-    levelUp: (from, to) => LevelWave.start(from, to),                   // 레벨업 방출파(연출만. 6-9)
+    levelUp: (from, to) => LevelWave.start(from, to), tune: { wave: LevelWave.CFG, fx: TUNE },                   // 레벨업 방출파(연출만. 6-9)
     /* 시험용 손잡이. step: 멈춘 상태에서 정한 시간만큼 한 프레임 진행 · sim: 그리지 않고 n프레임 진행(수치 검사용) · cam: 시점의 지금 값·목표·빠르기 · camCtl: 손 대신 시점을 민다 */
     debug: { CLOCK, CLOUDS, get Genesis() { return GEN; }, get ENV() { return ENV; }, Wind, ATOMS, Build: typeof Build !== 'undefined' ? Build : null, Actor, ActorBrain, ActorSleep: typeof ActorSleep !== 'undefined' ? ActorSleep : null, Slimes, HOME, slimeOk, SOLID, CLIMB, surfaceAt, woodTop, eachSolid, solidNear, walkable: (x, z) => walkable(x, z), walkableBuild, walkTight, Terrain, DreamTree, Foliage, Flora, Sky, FX, Post, Water, VOX, SH, ELEM, LevelWave, StartWorld, WEATHER,
       TREE_RING, cam: () => ({ theta, phi, zoom, fit, fitBase, fitGoal, keepOut, gShown, goal: Object.assign({}, camG), vel: Object.assign({}, camV), flick: [flickT, flickP], spinV, target: target.toArray() }),

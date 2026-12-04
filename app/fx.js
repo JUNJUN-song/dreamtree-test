@@ -69,11 +69,12 @@
   // deterministic spread (no random numbers in the app): a golden-angle sequence
   var seq = 0;
   function frac(i) { return (i * 0.6180339887498949) % 1; }
+  var SPARK = { min: 0.5, max: 3 };   // sparkle size in px (the tuning panel changes it live through DT_FX.spark)
   function burst(x, y, colors, n, power, up) {
     if (reduce || !canvas()) return;
     for (var i = 0; i < n; i++) {
       var k = ++seq, a = frac(k) * Math.PI * 2, sp = power * (0.35 + 0.65 * frac(k * 7 + 3));
-      parts.push({ x: x, y: y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - (up || 0) * (0.5 + frac(k * 3)), s: 0.5 + frac(k * 5) * 2.5,
+      parts.push({ x: x, y: y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - (up || 0) * (0.5 + frac(k * 3)), s: SPARK.min + frac(k * 5) * (SPARK.max - SPARK.min),
                    c: colors[k % colors.length], life: 0, max: 50 + Math.floor(frac(k * 11) * 40), spin: frac(k * 13) > .5 });
     }
     if (!raf) raf = requestAnimationFrame(step);
@@ -238,5 +239,5 @@
     });
     paint(); return b;
   }
-  window.DT_FX = { play: play, burst: burst, rise: rise, floatText: floatText, soundButton: soundButton, scan: scan, overlay: overlay };
+  window.DT_FX = { spark: SPARK, play: play, burst: burst, rise: rise, floatText: floatText, soundButton: soundButton, scan: scan, overlay: overlay };
 })();
