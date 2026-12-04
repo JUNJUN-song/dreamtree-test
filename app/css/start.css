@@ -271,3 +271,7 @@ body.s-alarm .s-win::before { background: linear-gradient(90deg, transparent, rg
 .s-btn.s-try-chip { flex: 1; min-width: 0; margin: 0; padding: var(--sp-2) var(--sp-1); font-size: var(--fs-13); }
 .s-btn.s-try-chip.on { border-color: var(--dt-green); background: var(--dt-green-a); color: var(--dt-green); opacity: 1; }
 .s-try-done { min-height: 0; margin: var(--sp-2) 0 0; color: var(--dt-green); font-size: var(--fs-13); line-height: var(--lh-ui); text-align: center; }
+
+/* title: the world behind the window can be turned and zoomed */
+.s-root.s-touch .s-world { pointer-events: auto !important; }
+.s-root.s-touch .s-stage { pointer-events: none; } .s-root.s-touch .s-panel { pointer-events: auto; }

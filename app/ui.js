@@ -340,7 +340,8 @@
                    el("button", { class: "s-btn s-go", type: "button", text: tr("start.begin"), onclick: function () { go(); } })];
       var pick = langPicker();
       if (pick) nodes.push(pick);
-      show({ world: "../vendor/dream_block_scene/dream_block.html#embed&lock&world=pure&growth=0.3&time=evening&genesis=0&slimes=0&fruit=0" }, nodes);   // the title opens at dusk with clouds (user 2026-12-04: "황혼이 더 좋음", "구름이라도")
+      var troot = show({ world: "scene/dream_block_title.html?v=1204115118#embed&world=pure&growth=0.3&time=evening&genesis=0&slimes=0&fruit=0" }, nodes);   // the original scene with half-size falling petals (one-line copy); no lock, so the player can turn and zoom
+      if (troot && troot.classList) troot.classList.add("s-touch");   // the title opens at dusk with clouds (user 2026-12-04: "황혼이 더 좋음", "구름이라도")
       var tries = 0, ti = setInterval(function () {
         tries++;
         try { document.querySelector("iframe.s-world").contentWindow.dreamScene.set({ cloud: 0 }); clearInterval(ti); } catch (e) { if (tries > 40) clearInterval(ti); }
