@@ -110,6 +110,10 @@
     "start.survey.note": "이 설문의 능력치는 게임 지표이며 실제 능력을 진단한 값이 아닙니다.",
     "start.free.ph": "자유 퀘스트 {n} (선택)",
     "start.free.aria": "자유 퀘스트 {n}",
+    "start.free.sit": "앉아서 가볍게 · 눌러서 넣기",
+    "start.free.s1": "기지개 1회",
+    "start.free.s2": "미소 1회",
+    "start.free.s3": "박수 1회",
     "start.hero.girl": "소녀 용사",
     "start.hero.boy": "소년 용사",
     "start.hero.label": "세계를 걸을 용사의 모습",
@@ -371,7 +375,7 @@
                    el("button", { class: "s-btn s-go", type: "button", text: tr("start.begin"), onclick: function () { go(); } })];
       var pick = langPicker();
       if (pick) nodes.push(pick);
-      var troot = show({ world: "scene/dream_block_dt.html?v=1204155100#embed&world=pure&growth=0.3&level=1&time=evening&genesis=0&slimes=0&fruit=0" + NOBUILD() }, nodes);   // the app scene (it has the resonance light wave); no build buttons, the view can be turned and zoomed
+      var troot = show({ world: "scene/dream_block_dt.html?v=1204155814#embed&world=pure&growth=0.3&level=1&time=evening&genesis=0&slimes=0&fruit=0" + NOBUILD() }, nodes);   // the app scene (it has the resonance light wave); no build buttons, the view can be turned and zoomed
       if (troot && troot.classList) troot.classList.add("s-touch");   // the title opens at dusk with clouds (user 2026-12-04: "황혼이 더 좋음", "구름이라도")
       var tries = 0, ti = setInterval(function () {
         tries++;
@@ -594,6 +598,17 @@
         el("p", { class: "s-label", text: tr("start.missions.free") }),
         el("p", { class: "s-mute s-tight", text: tr("start.missions.freeNote") }),
         el("div", { class: "s-frees" }, free),
+        el("p", { class: "s-mute s-tight", text: tr("start.free.sit") }),
+        el("div", { class: "s-quick s-sitq" }, ["s1", "s2", "s3"].map(function (k) {
+          /* seated, effortless, fixed-count suggestions (user 2026-12-04; demo rule: a tap fills the first empty free-quest field) */
+          var txt = tr("start.free." + k), b = el("button", { type: "button", class: "s-btn s-small s-chip", text: txt });
+          b.addEventListener("click", function (e) {
+            e.stopPropagation();
+            if (free.some(function (i) { return i.value.trim() === txt; })) return;
+            var slot = free.find(function (i) { return !i.value.trim(); }); if (slot) { slot.value = txt; b.classList.add("on"); }
+          });
+          return b;
+        })),
         el("p", { class: "s-label", text: tr("start.missions.hero") }),
         look.node,
         el("button", { class: "s-btn s-go", type: "button", text: tr("start.missions.submit"), onclick: function () {
