@@ -29,6 +29,22 @@
 
   // ---------------------------------------------------------------- sound (synthesized)
   var AC = null;
+  /* iPhone: Web Audio is silenced by the ringer switch unless the page opens a "playback" audio session. On the first touch the page sets the session type
+     and plays a silent looping clip (user 2026-12-04: no sound on the phone). */
+  var unlocked = false, keep = null;
+  function unlock() {
+    if (unlocked) return; unlocked = true;
+    try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (e) { /* not supported */ }
+    try {
+      var n = 1600, b = new Uint8Array(44 + n), w = function (o, v, len) { for (var i = 0; i < len; i++) b[o + i] = (v >>> (8 * i)) & 255; }, t = function (o, str) { for (var i = 0; i < str.length; i++) b[o + i] = str.charCodeAt(i); };
+      t(0, "RIFF"); w(4, 36 + n, 4); t(8, "WAVE"); t(12, "fmt "); w(16, 16, 4); w(20, 1, 2); w(22, 1, 2); w(24, 8000, 4); w(28, 8000, 4); w(32, 1, 2); w(34, 8, 2); t(36, "data"); w(40, n, 4);
+      for (var i = 0; i < n; i++) b[44 + i] = 128;
+      keep = new Audio(URL.createObjectURL(new Blob([b], { type: "audio/wav" }))); keep.loop = true; keep.volume = 0.01;
+      var pr = keep.play(); if (pr && pr.catch) pr.catch(function () { /* blocked: the sounds still try Web Audio */ });
+    } catch (e) { /* optional */ }
+    ac();
+  }
+  ["pointerdown", "touchend", "click", "keydown"].forEach(function (ev) { document.addEventListener(ev, unlock, { capture: true, passive: true }); });
   function ac() {
     if (!soundOn) return null;
     try { if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === "suspended") AC.resume(); return AC; } catch (e) { return null; }

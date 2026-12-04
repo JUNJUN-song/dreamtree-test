@@ -280,7 +280,7 @@ body.s-alarm .s-win::before { background: linear-gradient(90deg, transparent, rg
    corner buttons. The world is made taller and pulled up so the tree sits above the panel; the panel is tighter; the header is smaller and left. */
 @media (max-width: 600px) {   /* phone only: the PC layout keeps its own rules (mobile and PC are made separately) */
 .s-root.s-touch .s-world { inset: auto; top: 0; left: 0; width: 100%; height: 100vh; transition: transform .6s ease; }
-.s-root.s-touch.s-worldview::before { content: ""; position: fixed; left: 0; right: 0; bottom: 0; height: 40vh; z-index: 0; background: linear-gradient(to bottom, rgba(61, 45, 74, 0), #3d2d4a 70%); pointer-events: none; }   /* fills the strip the lifted world leaves at the bottom */   /* ui.js sets the exact height and the lift so the island keeps its size and stays above the panel */
+.s-root.s-touch.s-worldview::before { content: ""; position: fixed; left: 0; right: 0; bottom: 0; height: 40vh; z-index: 0; background: linear-gradient(to bottom, rgba(0, 0, 0, 0), #000 60%); pointer-events: none; }   /* fills the strip the lifted world leaves at the bottom */   /* ui.js sets the exact height and the lift so the island keeps its size and stays above the panel */
 .s-root.s-touch .s-panel { padding: 12px 14px 10px; }
 .s-root.s-touch.s-worldview .s-stage { min-height: calc(100vh - 16px); min-height: calc(100dvh - 16px); }   /* dvh = the screen actually visible (Safari's bars slide away), so the panel stays at the very bottom */   /* the header is fixed now, so the stage fills the screen itself and the panel sits at the bottom */
 .s-root.s-touch .s-panel .s-field { margin-top: 8px !important; min-height: 40px; }
@@ -295,3 +295,4 @@ body.s-alarm .s-win::before { background: linear-gradient(90deg, transparent, rg
 /* the title alone in its box: equal room on all four sides, centred (the letter spacing adds a gap after the last letter, so the text is shifted back by it) */
 .s-panel.s-collapsed { padding: 22px 14px !important; display: flex; align-items: center; justify-content: center; }
 .s-panel.s-collapsed .s-title { margin: 0 !important; padding: 0 0 0 .08em; line-height: 1; text-align: center; }
+@media (max-width: 600px) { body.s-on { background: #000; } }   /* the strip under the panel is black (user 2026-12-04) */
