@@ -45,7 +45,12 @@
     "start.modeName.six": "삼주육자 · 6",
     "start.modeName.none": "미입력 · 5 (목화토금수 1:1:1:1:1)",
     "start.title": "꿈의 나무",
-    "start.lead": "당신의 성장에 따라 이 세계도 성장합니다.",
+    "start.lead": "오늘 당신이 한 일이 이 나무를 키웁니다.",
+    "start.try.ask": "오늘 한 일을 하나 눌러 보세요.",
+    "start.try.a1": "이불을 갰다",
+    "start.try.a2": "조금 걸었다",
+    "start.try.a3": "푹 잤다",
+    "start.try.done": "방금 나무가 자랐습니다. 여기서는 당신의 하루가 세계를 키웁니다.",
     "start.begin": "시작하기",
     "start.mode.eight": "사주팔자",
     "start.mode.eight.line": "생년월일과 출생 시각을 압니다.",
@@ -338,12 +343,34 @@
 
   var RENDER = {
     intro: function () {
+      // The first ten seconds (2026-12-04, user: "실행하자마자 이걸 왜 해야 하는구나"): the player taps one thing done today and
+      // the tree grows at once. Demo rule (메인 결정): a preview on the title scene only, no data is written, no XP is given.
+      var grown = 0, done = el("p", { class: "s-try-done", "aria-live": "polite" });
+      function grow(btn) {
+        if (btn.disabled) return;
+        btn.disabled = true; btn.classList.add("on"); grown++;
+        var fr = document.querySelector("iframe.s-world"), from = 0.3 + 0.2 * (grown - 1), to = 0.3 + 0.2 * grown, n = 0;
+        var t = setInterval(function () {
+          n++;
+          try { var D = fr.contentWindow.dreamScene; D.set({ growth: from + (to - from) * n / 20 }); if (n === 20 && D.levelUp) D.levelUp(); } catch (e) { /* the scene is still loading */ }
+          if (n >= 20) clearInterval(t);
+        }, 45);
+        timers.push(t);
+        if (window.DT_FX && window.DT_FX.sound) { try { window.DT_FX.sound("grow"); } catch (e) { /* silent */ } }
+        done.textContent = tr("start.try.done");
+      }
+      var chips = el("div", { class: "s-try" }, ["start.try.a1", "start.try.a2", "start.try.a3"].map(function (k) {
+        var b = el("button", { class: "s-btn s-try-chip", type: "button", text: tr(k) });
+        b.addEventListener("click", function () { grow(b); });
+        return b;
+      }));
       var nodes = [el("h1", { class: "s-title", text: tr("start.title") }), el("p", { class: "s-lead", text: tr("start.lead") }),
+                   el("p", { class: "s-try-ask", text: tr("start.try.ask") }), chips, done,
                    el("button", { class: "s-btn s-go", type: "button", text: tr("start.begin"), onclick: function () { go(); } })];
       var pick = langPicker();
       if (pick) nodes.push(pick);
-      show({ world: WORLD_URL }, nodes);
-      reveal(nodes, 700);
+      show({ world: "scene/dream_block_dt.html#embed&lock&world=pure&growth=0.3&level=1&time=real&genesis=0&slimes=0&fruit=0" }, nodes);
+      reveal(nodes, 400);
     },
     origin: function () {
       var MODES = ["eight", "six", "none"], NUM = { eight: "8", six: "6", none: "5" };
