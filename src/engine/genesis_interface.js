@@ -92,8 +92,18 @@
     if (!spec || !Number.isSafeInteger(spec.worldBirthUtcMs)) throw new Error("ENGINE_BAD_WORLD_BIRTH");
     if (!Array.isArray(spec.firstGeneral) || spec.firstGeneral.length !== 8) throw new Error("ENGINE_NEEDS_EIGHT_GENERAL");
     if (spec.luckAnchor !== "current") throw new Error("ENGINE_LUCK_ANCHOR");          // DEC:1895
-    var chart = C.natal(spec.birth);                    // the Core's own natal object (needed by GameCore: see the header)
     var P = sajuProgram();
+    var chart;                                          // the Core's own natal object (needed by GameCore: see the header)
+    try { chart = C.natal(spec.birth); }
+    catch (e) {
+      // The Core carries the time-zone data of only a few zones (it is the weather/world core), the saju program carries all of them. A place whose zone the
+      // Core lacks: the Core's natal object is built from the same birth INSTANT (UTC, given by the saju program) in zone UTC, with the luck direction taken from
+      // the saju program. The pillars never come from this object (the saju program's pillars replace them below); only the instant and the luck timing do.
+      if (!(e && /UNSUPPORTED_ZONE/.test(String(e.message || e))) || !P) throw e;
+      var s0 = P.chart(spec.birth), m = s0 && s0.status === "ready" && typeof s0.birthUtc === "string" && /^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2}:\d{2})(\.\d+)?Z$/.exec(s0.birthUtc);
+      if (!m || !s0.luck || !s0.luck[0]) throw e;
+      chart = C.natal({ calendar: "solar", date: m[1], time: m[2] + (m[3] || ""), sex_rule: spec.birth.sex_rule, zone: "UTC", latitude: spec.birth.latitude, longitude: spec.birth.longitude, direction: s0.luck[0].direction, allow_boundary_estimate: true });
+    }
     if (P) {
       var s = P.chart(spec.birth);
       if (s && s.status === "ready") {

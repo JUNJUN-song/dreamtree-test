@@ -26,6 +26,7 @@ export function chart(birth) {
     dayMaster: n.reading.dayMaster,
     hidden: n.reading.pillars.map(p => p.hidden.map(h => ({ role: h.role, stem: h.stem, element: h.element, tenGod: h.tenGod }))),
     location: { city: n.location.city, zone: n.location.zone },
+    birthUtc: n.birthUtc,
     luck: out.routes.map(r => ({ direction: r.direction, firstAgeYears: r.firstAgeYears, firstStartUtc: r.firstStartUtc })),
   };
 }
