@@ -4,67 +4,67 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Dream Tree</title>
-<link rel="stylesheet" href="style.css?v=1204155814">
-<link rel="stylesheet" href="css/start.css?v=1204155814">
-<link rel="stylesheet" href="css/quest.css?v=1204155814">
-<link rel="stylesheet" href="css/progression.css?v=1204155814">
-<link rel="stylesheet" href="css/world.css?v=1204155814">
-<link rel="stylesheet" href="css/diary.css?v=1204155814">
-<link rel="stylesheet" href="css/fx.css?v=1204155814">
-<link rel="stylesheet" href="css/polish.css?v=1204155814">
-<link rel="stylesheet" href="css/world_full.css?v=1204155814">
-<link rel="stylesheet" href="css/saju.css?v=1204155814">
-<link rel="stylesheet" href="css/system.css?v=1204155814">
-<link rel="stylesheet" href="css/skin.css?v=1204155814">
+<link rel="stylesheet" href="style.css?v=1204155848">
+<link rel="stylesheet" href="css/start.css?v=1204155848">
+<link rel="stylesheet" href="css/quest.css?v=1204155848">
+<link rel="stylesheet" href="css/progression.css?v=1204155848">
+<link rel="stylesheet" href="css/world.css?v=1204155848">
+<link rel="stylesheet" href="css/diary.css?v=1204155848">
+<link rel="stylesheet" href="css/fx.css?v=1204155848">
+<link rel="stylesheet" href="css/polish.css?v=1204155848">
+<link rel="stylesheet" href="css/world_full.css?v=1204155848">
+<link rel="stylesheet" href="css/saju.css?v=1204155848">
+<link rel="stylesheet" href="css/system.css?v=1204155848">
+<link rel="stylesheet" href="css/skin.css?v=1204155848">
 </head>
 <body>
 <main id="screen" aria-live="polite"></main>
 <!-- Genesis Core runtime (interim JS port of Master Core 0.7.0; reached only through src/engine/genesis_interface.js) -->
-<script src="../vendor/genesis_core070/data/core070_data.js?v=1204155814"></script>
-<script src="../vendor/genesis_core070/gsm2.js?v=1204155814"></script>
-<script src="../vendor/genesis_core070/exact.js?v=1204155814"></script>
-<script src="../vendor/genesis_core070/zeta070.js?v=1204155814"></script>
-<script src="../vendor/genesis_core070/core070.js?v=1204155814"></script>
-<script src="../src/engine/genesis_interface.js?v=1204155814"></script>
+<script src="../vendor/genesis_core070/data/core070_data.js?v=1204155848"></script>
+<script src="../vendor/genesis_core070/gsm2.js?v=1204155848"></script>
+<script src="../vendor/genesis_core070/exact.js?v=1204155848"></script>
+<script src="../vendor/genesis_core070/zeta070.js?v=1204155848"></script>
+<script src="../vendor/genesis_core070/core070.js?v=1204155848"></script>
+<script src="../src/engine/genesis_interface.js?v=1204155848"></script>
 <!-- single-source data (browser copies) -->
-<script src="../data/browser/stat_palette.js?v=1204155814"></script>
-<script src="../data/browser/question_bank_dt_v1.js?v=1204155814"></script>
-<script src="../data/browser/tengod_stat_map_v1.js?v=1204155814"></script>
-<script src="../data/browser/stat_table_v3.js?v=1204155814"></script>
-<script src="../data/browser/i18n.js?v=1204155814"></script>
+<script src="../data/browser/stat_palette.js?v=1204155848"></script>
+<script src="../data/browser/question_bank_dt_v1.js?v=1204155848"></script>
+<script src="../data/browser/tengod_stat_map_v1.js?v=1204155848"></script>
+<script src="../data/browser/stat_table_v3.js?v=1204155848"></script>
+<script src="../data/browser/i18n.js?v=1204155848"></script>
 <!-- languages (master spec 17: 10 locales, local texts only); before every screen -->
-<script src="i18n.js?v=1204155814"></script>
+<script src="i18n.js?v=1204155848"></script>
 <!-- game layer -->
-<script src="../src/rules/num.js?v=1204155814"></script>
-<script src="../src/rules/stats.js?v=1204155814"></script>
-<script src="../src/rules/fruit_demo.js?v=1204155814"></script>
-<script src="../src/rules/xp.js?v=1204155814"></script>
-<script src="../src/rules/growth.js?v=1204155814"></script>
-<script src="../src/rules/demo_table.js?v=1204155814"></script>
-<script src="../src/ledger/missionday.js?v=1204155814"></script>
-<script src="../src/ledger/ledger.js?v=1204155814"></script>
-<script src="../src/adapter/core_adapter.js?v=1204155814"></script>
-<script src="../src/survey/scoring.js?v=1204155814"></script>
-<script src="../src/survey/adaptive.js?v=1204155814"></script>
-<script src="fx.js?v=1204155814"></script>
-<script src="flow_logic.js?v=1204155814"></script>
+<script src="../src/rules/num.js?v=1204155848"></script>
+<script src="../src/rules/stats.js?v=1204155848"></script>
+<script src="../src/rules/fruit_demo.js?v=1204155848"></script>
+<script src="../src/rules/xp.js?v=1204155848"></script>
+<script src="../src/rules/growth.js?v=1204155848"></script>
+<script src="../src/rules/demo_table.js?v=1204155848"></script>
+<script src="../src/ledger/missionday.js?v=1204155848"></script>
+<script src="../src/ledger/ledger.js?v=1204155848"></script>
+<script src="../src/adapter/core_adapter.js?v=1204155848"></script>
+<script src="../src/survey/scoring.js?v=1204155848"></script>
+<script src="../src/survey/adaptive.js?v=1204155848"></script>
+<script src="fx.js?v=1204155848"></script>
+<script src="flow_logic.js?v=1204155848"></script>
 <!-- SYSTEM INTERFACE screens (decision 141): each receives one ctx object from game.js -->
-<script src="quest_ui.js?v=1204155814"></script>
-<script src="progression.js?v=1204155814"></script>
-<script src="world_ui.js?v=1204155814"></script>
-<script src="world_full.js?v=1204155814"></script>
-<script src="world_link.js?v=1204155814"></script>
-<script src="sky_scene6.js?v=1204155814"></script>
-<script src="weather_link.js?v=1204155814"></script>
-<script src="resonance_core.js?v=1204155814"></script>
-<script src="sky_link.js?v=1204155814"></script>
-<script src="dot_sky.js?v=1204155814"></script>
-<script src="night_link.js?v=1204155814"></script>
-<script src="diary.js?v=1204155814"></script>
-<script src="saju_ui.js?v=1204155814"></script>
-<script src="dev_tools.js?v=1204155814"></script>
-<script src="dev_tune.js?v=1204155814"></script>
-<script src="game.js?v=1204155814"></script>
+<script src="quest_ui.js?v=1204155848"></script>
+<script src="progression.js?v=1204155848"></script>
+<script src="world_ui.js?v=1204155848"></script>
+<script src="world_full.js?v=1204155848"></script>
+<script src="world_link.js?v=1204155848"></script>
+<script src="sky_scene6.js?v=1204155848"></script>
+<script src="weather_link.js?v=1204155848"></script>
+<script src="resonance_core.js?v=1204155848"></script>
+<script src="sky_link.js?v=1204155848"></script>
+<script src="dot_sky.js?v=1204155848"></script>
+<script src="night_link.js?v=1204155848"></script>
+<script src="diary.js?v=1204155848"></script>
+<script src="saju_ui.js?v=1204155848"></script>
+<script src="dev_tools.js?v=1204155848"></script>
+<script src="dev_tune.js?v=1204155848"></script>
+<script src="game.js?v=1204155848"></script>
 <!-- saju program (Genesis Natal SDK, vendor/natal_sdk): the origin chart comes from here (window.DT_NATAL). A module runs
      after parsing, so ui.js (the boot) is deferred to run right after it, in document order. The import map sends the
      SDK's .mjs imports to the byte-identical .js copies (the app servers do not send .mjs with a script type) -->
@@ -79,7 +79,7 @@
   "../vendor/natal_sdk/browser/world.mjs": "../vendor/natal_sdk/browser/world.js",
   "../vendor/natal_sdk/browser/yongshin.mjs": "../vendor/natal_sdk/browser/yongshin.js"
 } }</script>
-<script type="module" src="natal_bridge.js?v=1204155814"></script>
-<script src="ui.js?v=1204155814" defer></script>
+<script type="module" src="natal_bridge.js?v=1204155848"></script>
+<script src="ui.js?v=1204155848" defer></script>
 </body>
 </html>
