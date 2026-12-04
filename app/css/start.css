@@ -282,5 +282,13 @@ body.s-alarm .s-win::before { background: linear-gradient(90deg, transparent, rg
 .s-root.s-touch .s-world { inset: auto; top: -36vh; left: 0; width: 100%; height: calc(100vh + 36vh); }
 .s-root.s-touch .s-panel { padding: 12px 14px 10px; }
 .s-root.s-touch .s-panel .s-field { margin-top: 8px !important; min-height: 40px; }
-.s-root.s-touch > .s-top { justify-content: flex-start; padding-left: 8px; font-size: 12px; letter-spacing: .04em; max-width: calc(100% - 96px); }
+.s-root.s-touch.s-worldview > .s-top { position: fixed; top: 10px; left: 8px; z-index: 3; min-height: 0; margin: 0; justify-content: flex-start; padding: 0; font-size: 12px; letter-spacing: .04em; max-width: calc(100% - 110px); }
 }
+
+/* Title screen: only the title first, shaped like something to press (a soft glow, a bob and a pixel chevron); no words (user 2026-12-04) */
+.s-fold { display: none !important; }
+.s-title.s-call { cursor: pointer; animation: s-call 1.8s ease-in-out infinite; -webkit-tap-highlight-color: transparent; }
+.s-title.s-call::after { content: ""; display: block; width: 12px; height: 12px; margin: 10px auto 2px; border-top: 3px solid #ffe9a8; border-left: 3px solid #ffe9a8; transform: rotate(45deg); animation: s-chev 1.4s ease-in-out infinite; }
+@keyframes s-call { 0%, 100% { filter: brightness(1) drop-shadow(0 0 3px rgba(190, 190, 255, .35)); transform: translateY(0); } 50% { filter: brightness(1.2) drop-shadow(0 0 14px rgba(255, 233, 168, .95)); transform: translateY(-3px); } }
+@keyframes s-chev { 0%, 100% { opacity: .35; transform: translateY(0) rotate(45deg); } 50% { opacity: 1; transform: translateY(-5px) rotate(45deg); } }
+@media (prefers-reduced-motion: reduce) { .s-title.s-call, .s-title.s-call::after { animation: none; } }

@@ -349,14 +349,28 @@
                    el("button", { class: "s-btn s-go", type: "button", text: tr("start.begin"), onclick: function () { go(); } })];
       var pick = langPicker();
       if (pick) nodes.push(pick);
-      var troot = show({ world: "scene/dream_block_dt.html?v=1204123649#embed&world=pure&growth=0.3&level=1&time=evening&genesis=0&slimes=0&fruit=0" }, nodes);   // the app scene (it has the resonance light wave); no build buttons, the view can be turned and zoomed
+      var troot = show({ world: "scene/dream_block_dt.html?v=1204124026#embed&world=pure&growth=0.3&level=1&time=evening&genesis=0&slimes=0&fruit=0" }, nodes);   // the app scene (it has the resonance light wave); no build buttons, the view can be turned and zoomed
       if (troot && troot.classList) troot.classList.add("s-touch");   // the title opens at dusk with clouds (user 2026-12-04: "황혼이 더 좋음", "구름이라도")
       var tries = 0, ti = setInterval(function () {
         tries++;
         try { document.querySelector("iframe.s-world").contentWindow.dreamScene.set({ cloud: 0 }); clearInterval(ti); } catch (e) { if (tries > 40) clearInterval(ti); }
       }, 300);
       timers.push(ti);
-      reveal(nodes, 400);
+      /* Only the title shows at first; it glows and bobs like something to press, and pressing it raises the rest of the menu (user 2026-12-04: the
+         player should move on tap by tap with nothing explained). */
+      var tTitle = nodes[0], tRest = nodes.slice(1), tOpened = false;
+      tRest.forEach(function (n) { n.classList.add("s-fold"); });
+      tTitle.classList.add("s-call"); tTitle.setAttribute("role", "button"); tTitle.setAttribute("tabindex", "0");
+      function tOpen(e) {
+        if (e) { e.stopPropagation(); if (e.preventDefault && e.type === "keydown") e.preventDefault(); }
+        if (tOpened) return; tOpened = true;
+        tTitle.classList.remove("s-call"); tRest.forEach(function (n) { n.classList.remove("s-fold"); });
+        try { if (window.DT_FX) window.DT_FX.play("ting1"); } catch (er) { /* sound is optional */ }
+        reveal(tRest, 140);
+      }
+      tTitle.addEventListener("click", tOpen);
+      tTitle.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") tOpen(e); });
+      reveal([tTitle], 300);
     },
     origin: function () {
       var MODES = ["eight", "six", "none"], NUM = { eight: "8", six: "6", none: "5" };
