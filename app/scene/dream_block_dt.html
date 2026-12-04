@@ -3183,7 +3183,7 @@ const Flora = {
       vHead: Wind.GLSL + 'attribute vec3 aPos; attribute vec4 aG; attribute float aR; uniform float uGrassScale, uGrassCurl, uBrookOn; uniform vec4 uBrook[4]; uniform vec3 uSlime[21]; uniform vec3 uActor; varying float vHY, vHC, vGz, vSd;',
       vBegin: `vec3 root = aPos; float wet = 0.0, sd = 0.0; vec2 flow = vec2(0.0), sPush = vec2(0.0);
         for (int i = 0; i < 4; i++) { vec2 pa = root.xz - uBrook[i].xy, ba = uBrook[i].zw - uBrook[i].xy; float hh = clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0); float w = uBrookOn * (1.0 - smoothstep(0.25 + 0.6 * hh * hh, 0.55 + 0.85 * hh * hh, length(pa - ba * hh))); if (w > wet) { wet = w; flow = normalize(ba); } }
-        float cells0 = aG.y * uGrassScale * 5.5;    /* app 2026-12-04: shorter and thinner grass (user: thick stalks look like sea anemones) */                                        // 키(칸). 칸 수로 끊지 않고 이어서 바꾼다(계절·물·슬라임에 부드럽게 따라간다)
+        float cells0 = aG.y * uGrassScale * 10.0;                                        // 키(칸). 칸 수로 끊지 않고 이어서 바꾼다(계절·물·슬라임에 부드럽게 따라간다)
         cells0 *= 1.0 - wet * (0.3 + 0.35 * aG.w);                                       // 물이 흐르는 자리에도 풀이 난다. 조금 낮고, 물살 쪽으로 눕는다
         for (int i = 0; i < 21; i++) { vec2 dv = root.xz - uSlime[i].xy; float dl = length(dv), rb = uSlime[i].z, on = step(0.001, rb), inn = on * (1.0 - smoothstep(rb * 0.9, rb * 1.4, dl)), ring = on * (1.0 - smoothstep(rb, rb * 3.4, dl));
           cells0 *= (1.0 - 0.55 * inn) * (1.0 - 0.3 * ring); sPush += dv / max(dl, 0.001) * ring * 0.6; sd = max(sd, inn); }   // 슬라임이 앉은 자리는 눌리고, 둘레의 풀은 낮아지며 바깥으로 눕는다
@@ -3192,7 +3192,7 @@ const Flora = {
         cells0 = max(1.0, cells0);
         float far = smoothstep(${LD0}, ${LD1}, distance(cameraPosition, root)), lodR = fract(aG.x * 91.7 + aG.w * 37.3);   // 멀수록 포기를 덜어 낸다: 개체 난수가 큰 것부터 서서히 작아지다 사라진다
         float ls = clamp((mix(1.0, ${LKEEP}, far) * 1.1 - lodR) / 0.1, 0.0, 1.0); ls = ls * ls * (3.0 - 2.0 * ls);
-        float H = max(cells0 * ls * ${US}, 1e-4), hh0 = aR * H, wid = ls * (1.0 + 0.35 * far) * 0.42;   // 남은 포기는 조금 굵게(덜어 낸 만큼 풀밭 빛깔이 옅어지지 않게)
+        float H = max(cells0 * ls * ${US}, 1e-4), hh0 = aR * H, wid = ls * (1.0 + 0.35 * far);   // 남은 포기는 조금 굵게(덜어 낸 만큼 풀밭 빛깔이 옅어지지 않게)
         float flex = mix(0.45, 1.0, smoothstep(2.0, 7.0, cells0));                     // 키 큰 풀이 더 많이, 짧은 풀은 조금 휜다
         vec3 bnd = windBend(root, hh0, H, flex, aG.w);                                   // 전역 바람장: 뿌리(aR=0)는 변위 0
         float ck = floor(fract(aG.x / 6.2832) * 4.0), curl = smoothstep(0.0, 0.1, uGrassCurl - fract(aG.x * 7.13));
