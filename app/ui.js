@@ -39,6 +39,7 @@
     "start.err.date": "생년월일을 입력하십시오.",
     "start.err.time": "출생 시각을 입력하십시오. 시각을 모르면 '삼주육자'를 고르십시오.",
     "start.err.city": "출생 지역을 입력하십시오.",
+    "start.err.pickcity": "도시를 목록에서 골라 주십시오.",
     "start.err.leap": "음력이면 윤달 여부를 고르십시오.",
     "start.err.other": "등록할 수 없습니다: {code}",
     "start.modeName.eight": "사주팔자 · 8",
@@ -74,6 +75,15 @@
     "start.time": "출생 시각",
     "start.city": "출생 지역",
     "start.city.ph": "예: Seoul",
+    "start.home": "처음으로",
+    "start.qc.seoul": "서울",
+    "start.qc.busan": "부산",
+    "start.qc.daegu": "대구",
+    "start.qc.incheon": "인천",
+    "start.qc.gwangju": "광주",
+    "start.qc.daejeon": "대전",
+    "start.qc.ulsan": "울산",
+    "start.qc.jeju": "제주",
     "start.origin.submit": "근원 등록",
     "start.origin.h1": "개인 근원 등록",
     "start.origin.sub": "타고난 공명인 개인 근원을 등록합니다. 지금까지 형성된 능력은 다음 단계에서 따로 분석합니다.",
@@ -210,7 +220,7 @@
     screen.innerHTML = "";
     var head = [el("header", { class: "s-top", text: "DREAM TREE / SYSTEM INTERFACE" }), tracker(o.track)];
     /* a way back to the title from every later start screen (user 2026-12-04: nothing could be done on the saju input page): clears only the flow step */
-    if (state.step !== "intro" && state.step !== "home") head.push(el("button", { class: "s-btn s-small s-home", type: "button", text: "⌂", title: "처음으로", "aria-label": "처음으로", style: "position:absolute;right:8px;top:8px;z-index:50;min-width:36px;min-height:36px;padding:0 8px;font-size:18px;opacity:.85",
+    if (state.step !== "intro" && state.step !== "home") head.push(el("button", { class: "s-btn s-small s-home", type: "button", text: "⌂", title: tr("start.home"), "aria-label": tr("start.home"), style: "position:absolute;right:8px;top:8px;z-index:50;min-width:36px;min-height:36px;padding:0 8px;font-size:18px;opacity:.85",
       onclick: function (e) { e.stopPropagation(); try { localStorage.removeItem(F.KEYS.flow); } catch (er) { /* private mode */ } location.reload(); } }));
     if (o.world) {
       var world = el("iframe", { class: "s-world", src: o.world, title: tr("start.worldFrame"), "aria-hidden": "true", tabindex: "-1" });
@@ -285,7 +295,9 @@
     "ORIGIN_FIELD_REQUIRED date": "start.err.date",
     "ORIGIN_FIELD_REQUIRED time": "start.err.time",
     "ORIGIN_FIELD_REQUIRED city": "start.err.city",
-    "ORIGIN_LEAP_REQUIRED": "start.err.leap"
+    "ORIGIN_LEAP_REQUIRED": "start.err.leap",
+    "UNSUPPORTED_CITY": "start.err.pickcity",
+    "AMBIGUOUS_CITY": "start.err.pickcity"
   };
   function modeName(mode) { return KO["start.modeName." + mode] === undefined ? mode : tr("start.modeName." + mode); }
 
@@ -351,7 +363,7 @@
                    el("button", { class: "s-btn s-go", type: "button", text: tr("start.begin"), onclick: function () { go(); } })];
       var pick = langPicker();
       if (pick) nodes.push(pick);
-      var troot = show({ world: "scene/dream_block_dt.html?v=1204130524#embed&world=pure&growth=0.3&level=1&time=evening&genesis=0&slimes=0&fruit=0" + NOBUILD() }, nodes);   // the app scene (it has the resonance light wave); no build buttons, the view can be turned and zoomed
+      var troot = show({ world: "scene/dream_block_dt.html?v=1204131353#embed&world=pure&growth=0.3&level=1&time=evening&genesis=0&slimes=0&fruit=0" + NOBUILD() }, nodes);   // the app scene (it has the resonance light wave); no build buttons, the view can be turned and zoomed
       if (troot && troot.classList) troot.classList.add("s-touch");   // the title opens at dusk with clouds (user 2026-12-04: "황혼이 더 좋음", "구름이라도")
       var tries = 0, ti = setInterval(function () {
         tries++;
@@ -403,6 +415,25 @@
       var sex = seg("s-sex", [["female", tr("start.sex.female")], ["male", tr("start.sex.male")]], "female", null, tr("start.sex"));
       var date = el("input", { id: "s-date", type: "date", class: "s-field" }), time = el("input", { id: "s-time", type: "time", class: "s-field" });
       var city = el("input", { id: "s-city", type: "text", class: "s-field", placeholder: tr("start.city.ph"), autocomplete: "off" });
+      /* Birthplace by choice (user 2026-12-04: typed names raised errors). Quick buttons for the big Korean cities and a search list over the SDK's places;
+         a choice stores the place's unique id, so no name is ever ambiguous. Typed text still works as before when nothing is chosen. */
+      var cityId = null, cityPlace = null, NATAL = window.DT_NATAL, suggest = el("div", { class: "s-suggest", role: "listbox", hidden: "" });
+      var QUICK = [["KR-Seoul", "seoul"], ["KR-Busan", "busan"], ["KR-Daegu", "daegu"], ["KR-Incheon", "incheon"],
+                   ["KR-Gwangju-Metropolitan", "gwangju"], ["KR-Daejeon", "daejeon"], ["KR-Ulsan", "ulsan"], ["KR-Jeju", "jeju"]];
+      function pickCity(id, label, place) { cityId = id; cityPlace = place || (NATAL && NATAL.placeById ? NATAL.placeById(id) : null); city.value = label; suggest.hidden = true; suggest.innerHTML = ""; city.classList.add("s-picked"); quick.forEach(function (q) { q[2].classList.toggle("on", q[0] === id); }); }
+      var quick = QUICK.map(function (q) { var b = el("button", { type: "button", class: "s-btn s-small s-chip", text: tr("start.qc." + q[1]) }); b.addEventListener("click", function (e) { e.stopPropagation(); pickCity(q[0], tr("start.qc." + q[1])); }); q = q.concat([b]); return q; });
+      var quickRow = el("div", { class: "s-quick" }, quick.map(function (q) { return q[2]; }));
+      city.addEventListener("input", function () {
+        cityId = null; cityPlace = null; city.classList.remove("s-picked"); quick.forEach(function (q) { q[2].classList.remove("on"); });
+        var res = []; try { res = NATAL && NATAL.searchPlaces ? NATAL.searchPlaces(city.value, 8) : []; } catch (e) { res = []; }
+        suggest.innerHTML = "";
+        res.forEach(function (r) {
+          var b = el("button", { type: "button", class: "s-sug", role: "option", text: r.name + " · " + r.country + " (" + Math.abs(r.lat).toFixed(1) + (r.lat < 0 ? "S " : "N ") + Math.abs(r.lon).toFixed(1) + (r.lon < 0 ? "W" : "E") + ")" });
+          b.addEventListener("click", function (e) { e.stopPropagation(); pickCity(r.id, r.name + " · " + r.country + " (" + r.lat.toFixed(1) + ", " + r.lon.toFixed(1) + ")", r); });
+          suggest.appendChild(b);
+        });
+        suggest.hidden = !res.length;
+      });
       var consent = el("input", { type: "checkbox", class: "s-check-in" });
       var err = el("p", { class: "s-error", role: "alert" });
       var leapRow = el("div", {}, [el("p", { class: "s-label", text: tr("start.leap") }), leap.node]);
@@ -410,7 +441,7 @@
       var fields = el("div", { class: "s-fields" }, [
         el("p", { class: "s-label", text: tr("start.cal") }), cal.node, leapRow,
         el("div", { class: "s-grid2" }, [el("div", {}, [el("label", { class: "s-label", for: "s-date", text: tr("start.date") }), date]), timeRow]),
-        el("label", { class: "s-label", for: "s-city", text: tr("start.city") }), city,
+        el("label", { class: "s-label", for: "s-city", text: tr("start.city") }), quickRow, city, suggest,
         el("p", { class: "s-label", text: tr("start.sex") }), sex.node]);
       function sync() {
         var m = modeOf();
@@ -422,10 +453,12 @@
       var submit = el("button", { class: "s-btn s-go", type: "button", text: tr("start.origin.submit"), onclick: function () {
         try {
           var mode = modeOf();
-          var form = { mode: mode, consent: consent.checked, calendar: cal.get(), leap: leap.get() === "true", date: date.value, city: city.value.trim(), sex_rule: sex.get() };
+          var form = { mode: mode, consent: consent.checked, calendar: cal.get(), leap: leap.get() === "true", date: date.value, city: cityId || city.value.trim(), sex_rule: sex.get() };
           if (mode === "eight") form.time = time.value;
           if (form.calendar !== "korean_lunar") delete form.leap;
           var origin = F.makeOrigin(form);
+          /* a place chosen from the list goes to the Core by its zone and coordinates: the Core keeps a shorter city list of its own, the chart takes both forms */
+          if (origin.birth && cityPlace && cityPlace.zone) { delete origin.birth.city; origin.birth.zone = cityPlace.zone; origin.birth.latitude = cityPlace.lat; origin.birth.longitude = cityPlace.lon; origin.placeName = cityPlace.name; }
           if (origin.mode === "eight") {   // the 0.7.0 Core must accept the chart now (errors are shown, nothing is guessed)
             E.createSession({ birth: origin.birth, worldBirthUtcMs: Date.now(), firstGeneral: [1, 1, 1, 1, 1, 1, 1, 1], luckAnchor: "current" });
             origin.engine = "ready";

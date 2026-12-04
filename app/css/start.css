@@ -303,3 +303,13 @@ body.s-alarm .s-win::before { background: linear-gradient(90deg, transparent, rg
 .s-field[type="date"]::-webkit-date-and-time-value, .s-field[type="time"]::-webkit-date-and-time-value { text-align: left; min-height: 1.2em; }
 .s-field[type="date"]::-webkit-calendar-picker-indicator, .s-field[type="time"]::-webkit-calendar-picker-indicator { margin-left: auto; }
 @media (max-width: 600px) { .s-root:not(.s-worldview) > .s-top { font-size: 12px; letter-spacing: .04em; padding: 0 44px; } }   /* room for the home button at the right, header text kept centred */
+
+/* birthplace by choice: quick buttons and a result list under the field */
+.s-quick { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 8px; }
+.s-quick .s-chip { flex: 0 0 auto; min-height: 36px; padding: 0 12px; }
+.s-quick .s-chip.on { border-color: var(--dt-green); background: var(--dt-green-a); color: var(--dt-green); }
+.s-field.s-picked { border-color: rgba(107, 230, 160, .7); }
+.s-suggest { margin-top: 4px; border: 1px solid var(--dt-line-2); border-radius: var(--r-md); background: var(--dt-field); overflow: hidden; }
+.s-suggest[hidden] { display: none; }
+.s-sug { display: block; width: 100%; min-height: 44px; padding: 8px var(--sp-3); border: 0; border-bottom: 1px solid rgba(138, 202, 255, .15); background: transparent; color: var(--dt-ink); text-align: left; font: inherit; }
+.s-sug:last-child { border-bottom: 0; }
