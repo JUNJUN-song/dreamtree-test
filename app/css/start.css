@@ -291,4 +291,7 @@ body.s-alarm .s-win::before { background: linear-gradient(90deg, transparent, rg
 .s-fold { display: none !important; }
 .s-title.s-call { cursor: pointer; animation: s-call 1.8s ease-in-out infinite; -webkit-tap-highlight-color: transparent; }
 @keyframes s-call { 0%, 100% { filter: brightness(1) drop-shadow(0 0 3px rgba(190, 190, 255, .35)); transform: translateY(0); } 50% { filter: brightness(1.2) drop-shadow(0 0 14px rgba(255, 233, 168, .95)); transform: translateY(-3px); } }
-@media (prefers-reduced-motion: reduce) { .s-title.s-call, 
+@media (prefers-reduced-motion: reduce) { .s-title.s-call { animation: none; } }
+/* the title alone in its box: equal room on all four sides, centred (the letter spacing adds a gap after the last letter, so the text is shifted back by it) */
+.s-panel.s-collapsed { padding: 22px 14px !important; display: flex; align-items: center; justify-content: center; }
+.s-panel.s-collapsed .s-title { margin: 0 !important; padding: 0 0 0 .08em; line-height: 1; text-align: center; }
