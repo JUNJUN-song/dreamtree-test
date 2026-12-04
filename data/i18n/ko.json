@@ -11,6 +11,8 @@
  "start.err.time": "출생 시각을 입력하십시오. 시각을 모르면 '삼주육자'를 고르십시오.",
  "start.err.city": "출생 지역을 입력하십시오.",
  "start.err.pickcity": "도시를 목록에서 골라 주십시오.",
+ "start.country": "출생 국가",
+ "start.city.choose": "도시를 고르세요",
  "start.err.leap": "음력이면 윤달 여부를 고르십시오.",
  "start.err.other": "등록할 수 없습니다: {code}",
  "start.modeName.eight": "사주팔자 · 8",

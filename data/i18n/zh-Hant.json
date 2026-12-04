@@ -1274,5 +1274,7 @@
  "start.qc.daejeon": "大田",
  "start.qc.ulsan": "蔚山",
  "start.qc.jeju": "濟州",
- "start.err.pickcity": "請從列表中選擇城市。"
+ "start.err.pickcity": "請從列表中選擇城市。",
+ "start.country": "出生國家",
+ "start.city.choose": "選擇城市"
 }

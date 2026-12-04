@@ -1274,5 +1274,7 @@
  "start.qc.daejeon": "Daejeon",
  "start.qc.ulsan": "Ulsan",
  "start.qc.jeju": "Jeju",
- "start.err.pickcity": "Bitte wähle die Stadt aus der Liste."
+ "start.err.pickcity": "Bitte wähle die Stadt aus der Liste.",
+ "start.country": "Geburtsland",
+ "start.city.choose": "Stadt wählen"
 }

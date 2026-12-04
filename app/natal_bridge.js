@@ -11,7 +11,7 @@
 //                     when the direction is known) }
 //                 or { status: "unresolved", reason } - an unresolved chart is never replaced by a guess.
 // Plain data only; the birth input has the same form as the engine interface's (calendar, date, time, city, sex_rule, leap).
-import { birthChart, VERSION, DATA_ID, PROFILE, places } from "../vendor/natal_sdk/src/index.mjs";
+import { birthChart, VERSION, DATA_ID, PROFILE, places, countries } from "../vendor/natal_sdk/src/index.mjs";
 
 export const info = Object.freeze({ name: "Genesis Natal SDK", version: VERSION, label: "0.6.2a3", dataId: DATA_ID, profile: PROFILE });
 
@@ -34,10 +34,11 @@ export function chart(birth) {
 // exact matches first, then names that start with the text, then names that contain it. Each result carries the place's unique id, which the chart
 // accepts as "city" without any ambiguity. Plain data only.
 const FOLD = (x) => String(x).normalize("NFKC").toLowerCase().replace(/\s+/g, " ").trim();
-export function searchPlaces(query, limit = 8) {
+export function searchPlaces(query, limit = 8, country = null) {
   const q = FOLD(query || ""); if (q.length < 1) return [];
   const rows = [];
   for (const p of places) {
+    if (country && p.country !== country) continue;
     let best = 9;
     const names = [p.displayName, ...p.aliases];
     for (const n of names) {
@@ -52,10 +53,19 @@ export function searchPlaces(query, limit = 8) {
   return rows.slice(0, limit).map(({ p }) => ({ id: p.id, name: p.displayName || p.aliases[0], country: p.country, admin: p.admin || "", zone: p.zone, lat: p.lat, lon: p.lon }));
 }
 
+// Countries and the places of one country (the country and city pickers). A Hangul alias, when the place has one, is returned as "ko".
+export function listCountries() { return Object.keys(countries).map((code) => ({ code, name: countries[code] })); }
+export function placesOf(code) {
+  return places.filter((p) => p.country === code).map((p) => ({
+    id: p.id, name: p.displayName || p.aliases[0], ko: (p.aliases.find((a) => typeof a === "string" && a.length <= 20 && /[가-힣]/.test(a)) || ""),
+    zone: p.zone, lat: p.lat, lon: p.lon,
+  })).sort((a, b) => a.name.localeCompare(b.name));
+}
+
 // One place by its unique id (for the quick buttons): the zone and reference coordinates the chart and the Core both accept.
 export function placeById(id) {
   const p = places.find((x) => x.id === id);
   return p ? { id: p.id, name: p.displayName || p.aliases[0], zone: p.zone, lat: p.lat, lon: p.lon } : null;
 }
 
-if (typeof window !== "undefined") window.DT_NATAL = Object.freeze({ info, chart, searchPlaces, placeById });
+if (typeof window !== "undefined") window.DT_NATAL = Object.freeze({ info, chart, searchPlaces, placeById, listCountries, placesOf });

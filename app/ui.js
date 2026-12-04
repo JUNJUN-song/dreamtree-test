@@ -40,6 +40,8 @@
     "start.err.time": "출생 시각을 입력하십시오. 시각을 모르면 '삼주육자'를 고르십시오.",
     "start.err.city": "출생 지역을 입력하십시오.",
     "start.err.pickcity": "도시를 목록에서 골라 주십시오.",
+    "start.country": "출생 국가",
+    "start.city.choose": "도시를 고르세요",
     "start.err.leap": "음력이면 윤달 여부를 고르십시오.",
     "start.err.other": "등록할 수 없습니다: {code}",
     "start.modeName.eight": "사주팔자 · 8",
@@ -363,7 +365,7 @@
                    el("button", { class: "s-btn s-go", type: "button", text: tr("start.begin"), onclick: function () { go(); } })];
       var pick = langPicker();
       if (pick) nodes.push(pick);
-      var troot = show({ world: "scene/dream_block_dt.html?v=1204131353#embed&world=pure&growth=0.3&level=1&time=evening&genesis=0&slimes=0&fruit=0" + NOBUILD() }, nodes);   // the app scene (it has the resonance light wave); no build buttons, the view can be turned and zoomed
+      var troot = show({ world: "scene/dream_block_dt.html?v=1204131627#embed&world=pure&growth=0.3&level=1&time=evening&genesis=0&slimes=0&fruit=0" + NOBUILD() }, nodes);   // the app scene (it has the resonance light wave); no build buttons, the view can be turned and zoomed
       if (troot && troot.classList) troot.classList.add("s-touch");   // the title opens at dusk with clouds (user 2026-12-04: "황혼이 더 좋음", "구름이라도")
       var tries = 0, ti = setInterval(function () {
         tries++;
@@ -415,25 +417,55 @@
       var sex = seg("s-sex", [["female", tr("start.sex.female")], ["male", tr("start.sex.male")]], "female", null, tr("start.sex"));
       var date = el("input", { id: "s-date", type: "date", class: "s-field" }), time = el("input", { id: "s-time", type: "time", class: "s-field" });
       var city = el("input", { id: "s-city", type: "text", class: "s-field", placeholder: tr("start.city.ph"), autocomplete: "off" });
-      /* Birthplace by choice (user 2026-12-04: typed names raised errors). Quick buttons for the big Korean cities and a search list over the SDK's places;
-         a choice stores the place's unique id, so no name is ever ambiguous. Typed text still works as before when nothing is chosen. */
+      /* Birthplace by choice (user 2026-12-04): a country list, then the cities of that country as a list (a search box when the country has very many).
+         A choice stores the place's unique id and its zone and coordinates: no name is ambiguous, and the Core receives the coordinates (its own city list is shorter). */
       var cityId = null, cityPlace = null, NATAL = window.DT_NATAL, suggest = el("div", { class: "s-suggest", role: "listbox", hidden: "" });
+      var UILANG = (I18() && I18().lang && I18().lang()) || "ko", koUi = UILANG === "ko";
+      var DEFAULT_COUNTRY = { ko: "KR", ja: "JP", "zh-Hans": "CN", "zh-Hant": "TW", en: "US", es: "ES", fr: "FR", de: "DE", pt: "BR", ru: "RU" }[UILANG] || "KR";
       var QUICK = [["KR-Seoul", "seoul"], ["KR-Busan", "busan"], ["KR-Daegu", "daegu"], ["KR-Incheon", "incheon"],
                    ["KR-Gwangju-Metropolitan", "gwangju"], ["KR-Daejeon", "daejeon"], ["KR-Ulsan", "ulsan"], ["KR-Jeju", "jeju"]];
-      function pickCity(id, label, place) { cityId = id; cityPlace = place || (NATAL && NATAL.placeById ? NATAL.placeById(id) : null); city.value = label; suggest.hidden = true; suggest.innerHTML = ""; city.classList.add("s-picked"); quick.forEach(function (q) { q[2].classList.toggle("on", q[0] === id); }); }
-      var quick = QUICK.map(function (q) { var b = el("button", { type: "button", class: "s-btn s-small s-chip", text: tr("start.qc." + q[1]) }); b.addEventListener("click", function (e) { e.stopPropagation(); pickCity(q[0], tr("start.qc." + q[1])); }); q = q.concat([b]); return q; });
+      function pickCity(id, label, place) {
+        cityId = id; cityPlace = place || (NATAL && NATAL.placeById ? NATAL.placeById(id) : null); city.value = label; suggest.hidden = true; suggest.innerHTML = ""; city.classList.add("s-picked");
+        quick.forEach(function (q) { q[2].classList.toggle("on", q[0] === id); });
+      }
+      function clearCity() { cityId = null; cityPlace = null; city.classList.remove("s-picked"); quick.forEach(function (q) { q[2].classList.remove("on"); }); }
+      var quick = QUICK.map(function (q) { var b = el("button", { type: "button", class: "s-btn s-small s-chip", text: tr("start.qc." + q[1]) }); b.addEventListener("click", function (e) { e.stopPropagation(); pickCity(q[0], tr("start.qc." + q[1])); citySel.value = q[0]; }); return q.concat([b]); });
       var quickRow = el("div", { class: "s-quick" }, quick.map(function (q) { return q[2]; }));
+      var countryNames = null; try { countryNames = window.Intl && Intl.DisplayNames ? new Intl.DisplayNames([UILANG], { type: "region" }) : null; } catch (e) { countryNames = null; }
+      function countryLabel(c) { var n = ""; try { n = countryNames ? countryNames.of(c.code) : ""; } catch (e) { n = ""; } return n && n !== c.code ? n : c.name; }
+      var countrySel = el("select", { id: "s-country", class: "s-field", "aria-label": tr("start.country") }), citySel = el("select", { id: "s-citysel", class: "s-field", "aria-label": tr("start.city") });
+      var list = [];
+      try { list = NATAL && NATAL.listCountries ? NATAL.listCountries().map(function (c) { return { code: c.code, label: countryLabel(c) }; }) : []; } catch (e) { list = []; }
+      list.sort(function (a, b) { return a.label.localeCompare(b.label, UILANG); });
+      list.forEach(function (c) { var o = el("option", { value: c.code, text: c.label }); if (c.code === DEFAULT_COUNTRY) o.selected = true; countrySel.appendChild(o); });
+      var LIST_MAX = 400;   // up to this many places a country is shown as a full list; above it a search box over that country's places
+      function fillCities() {
+        clearCity(); city.value = ""; suggest.hidden = true; suggest.innerHTML = "";
+        var code = countrySel.value, rows = []; try { rows = NATAL && NATAL.placesOf ? NATAL.placesOf(code) : []; } catch (e) { rows = []; }
+        citySel.innerHTML = ""; citySel.appendChild(el("option", { value: "", text: tr("start.city.choose") }));
+        var full = rows.length > 0 && rows.length <= LIST_MAX;
+        if (full) rows.forEach(function (r) { var o = el("option", { value: r.id, text: koUi && r.ko ? r.ko : r.name }); citySel.appendChild(o); });
+        citySel.hidden = !full; city.hidden = full; quickRow.hidden = code !== "KR";
+        citySel._rows = rows;
+      }
+      citySel.addEventListener("change", function () {
+        clearCity(); var id = citySel.value; if (!id) return;
+        var r = (citySel._rows || []).find(function (x) { return x.id === id; }); if (!r) return;
+        pickCity(r.id, koUi && r.ko ? r.ko : r.name, r); city.hidden = true;
+      });
+      countrySel.addEventListener("change", fillCities);
       city.addEventListener("input", function () {
-        cityId = null; cityPlace = null; city.classList.remove("s-picked"); quick.forEach(function (q) { q[2].classList.remove("on"); });
-        var res = []; try { res = NATAL && NATAL.searchPlaces ? NATAL.searchPlaces(city.value, 8) : []; } catch (e) { res = []; }
+        clearCity();
+        var res = []; try { res = NATAL && NATAL.searchPlaces ? NATAL.searchPlaces(city.value, 8, countrySel.value) : []; } catch (e) { res = []; }
         suggest.innerHTML = "";
         res.forEach(function (r) {
-          var b = el("button", { type: "button", class: "s-sug", role: "option", text: r.name + " · " + r.country + " (" + Math.abs(r.lat).toFixed(1) + (r.lat < 0 ? "S " : "N ") + Math.abs(r.lon).toFixed(1) + (r.lon < 0 ? "W" : "E") + ")" });
-          b.addEventListener("click", function (e) { e.stopPropagation(); pickCity(r.id, r.name + " · " + r.country + " (" + r.lat.toFixed(1) + ", " + r.lon.toFixed(1) + ")", r); });
+          var b = el("button", { type: "button", class: "s-sug", role: "option", text: r.name + " (" + Math.abs(r.lat).toFixed(1) + (r.lat < 0 ? "S " : "N ") + Math.abs(r.lon).toFixed(1) + (r.lon < 0 ? "W" : "E") + ")" });
+          b.addEventListener("click", function (e) { e.stopPropagation(); pickCity(r.id, r.name, r); });
           suggest.appendChild(b);
         });
         suggest.hidden = !res.length;
       });
+      fillCities();
       var consent = el("input", { type: "checkbox", class: "s-check-in" });
       var err = el("p", { class: "s-error", role: "alert" });
       var leapRow = el("div", {}, [el("p", { class: "s-label", text: tr("start.leap") }), leap.node]);
@@ -441,7 +473,8 @@
       var fields = el("div", { class: "s-fields" }, [
         el("p", { class: "s-label", text: tr("start.cal") }), cal.node, leapRow,
         el("div", { class: "s-grid2" }, [el("div", {}, [el("label", { class: "s-label", for: "s-date", text: tr("start.date") }), date]), timeRow]),
-        el("label", { class: "s-label", for: "s-city", text: tr("start.city") }), quickRow, city, suggest,
+        el("label", { class: "s-label", for: "s-country", text: tr("start.country") }), countrySel,
+        el("label", { class: "s-label", for: "s-city", text: tr("start.city") }), quickRow, citySel, city, suggest,
         el("p", { class: "s-label", text: tr("start.sex") }), sex.node]);
       function sync() {
         var m = modeOf();
