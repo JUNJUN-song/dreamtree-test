@@ -36,7 +36,41 @@
     "shell.toast.confirm": "SYSTEM · {n}일 확정 — {gains}",
     "shell.toast.noGain": "능력치 변화 없음",
     "shell.toast.fruit": "꿈의 나무에 열매가 {n}개 맺혔습니다. 7일 뒤 익습니다.",
-    "shell.toast.eaten": "익은 열매 {n}개가 떨어져 용사가 먹었습니다. +{n} P (모두 {p} P)",
+    "shell.toast.eaten": "익은 열매 {n}개가 떨어져 오삼이가 먹었습니다. +{n} P (모두 {p} P)",
+    "shell.field": "공명 생태 실험 · 6개체",
+    "shell.part.reso": "오늘의 공명",
+    "shell.toast.gift": "오늘 기록 {n}개의 빛이 나무로 갔습니다. 새벽 4시에 확정되면 성장에 더해집니다 (오늘 예정 +{x} EXP).",
+    "shell.toast.giftDone": "기록 {n}개의 빛이 나무로 갔습니다.",
+    "shell.compare.first": "처음 모습 보기",
+    "shell.compare.now": "지금 모습으로",
+    "shell.compare.note": "같은 자리에서 처음(Lv 1)과 지금(Lv {lv})의 나무를 견줍니다. 기록은 바뀌지 않습니다.",
+    "reso.score": "오늘의 공명",
+    "reso.level.low": "낮음",
+    "reso.level.normal": "중립",
+    "reso.level.high": "높음",
+    "reso.delta.up": "어제보다 +{d}",
+    "reso.delta.down": "어제보다 -{d}",
+    "reso.delta.same": "어제와 같음",
+    "reso.delta.first": "어제 값 없음(첫날)",
+    "reso.need": "타고난 필요한 기운",
+    "reso.needNow": "오늘 필요한 기운",
+    "reso.need.main": "주 {e}",
+    "reso.need.second": "보조 {e}",
+    "reso.need.none": "정해진 판정 없음",
+    "reso.el.0": "목(나무)",
+    "reso.el.1": "화(불)",
+    "reso.el.2": "토(흙)",
+    "reso.el.3": "금(쇠)",
+    "reso.el.4": "수(물)",
+    "reso.note.low": "오늘은 나무가 잎을 조금 내리고 쉬어 갑니다. 나무의 크기와 기록은 그대로입니다.",
+    "reso.note.normal": "오늘의 흐름은 고릅니다. 나무는 평소의 자세로 서 있습니다.",
+    "reso.note.high": "오늘은 나무가 가지를 들고 활짝 펴 있습니다.",
+    "reso.growth": "실제 성장: Lv {lv} · 확정된 날 {days}일 (오늘의 공명과 상관없이 유지됩니다)",
+    "reso.range": "하루 안의 변동 {lo}~{hi}",
+    "reso.basis": "기준 {day} 04:00부터 하루 · 실제 달력 · 해석 {v}",
+    "reso.disclaimer": "사주 흐름의 계산 결과를 보여 줄 뿐입니다. 현실의 건강·사고·성패를 예측하는 값이 아닙니다.",
+    "reso.none": "근원(생년월일시)이 없어 오늘의 공명을 계산하지 않습니다.",
+    "reso.diary": "이날의 공명 {n} ({level}) · 필요한 기운: {need}",
     "shell.loadFail": "데이터를 불러올 수 없습니다",
     "shell.hud.next": "다음 레벨까지 {p}%",
     "shell.hud.today": " · 오늘 +{x}",
@@ -149,7 +183,7 @@
   window.addEventListener("unhandledrejection", function (e) { log("error", "처리되지 않은 오류: " + (e.reason && e.reason.message || e.reason)); });
 
   // ---------------------------------------------------------------- state
-  var G_ = { root: null, tab: "quests", L: null, cfg: null, adapter: null, world: null, origin: null, survey: null, missions: null,
+  var G_ = { root: null, tab: "world", L: null, cfg: null, adapter: null, world: null, origin: null, survey: null, missions: null,   // first screen after the start flow = the world tab (user 2026-12-09); a returning player keeps the last tab
              toast: [], toastBox: null, coreCache: null, body: null, ctx: null };
 
   function el(tag, attrs, kids) {
@@ -178,7 +212,11 @@
     G_.world = load(F.KEYS.world); G_.origin = load(F.KEYS.origin); G_.survey = load(F.KEYS.survey); G_.missions = load(F.KEYS.missions);
     if (!G_.world || !G_.survey) throw new Error("WORLD_MISSING");
     if (!G_.world.route) { G_.world.route = routeOf(G_.survey) || "BOTH"; save(F.KEYS.world, G_.world); }
-    var cfg = DT.build(DEMO, G_.world.route);
+    // basic-mission tiers (candidate tier/c1, user 2026-12-09): they apply from a start day kept on this device. A new world starts with them;
+    // a world that already has records keeps its past days and starts them on the next mission day (no confirmed record changes).
+    var tier = load("dreamtree.v1.tier");
+    if (!tier || !tier.from) { tier = { rule: DT.TIER_RULE, from: load(K.ledger) ? MD.next(today()) : G_.world.startDay }; save("dreamtree.v1.tier", tier); }
+    var cfg = DT.build(DEMO, G_.world.route, { tierFrom: tier.from });
     cfg.registry = REG; cfg.initialStats = G_.world.S0; cfg.startDay = G_.world.startDay;
     G_.cfg = cfg;
     var saved = load(K.ledger);
@@ -307,7 +345,26 @@
       load: load, save: save, log: log,
       toast: function (kind, text) { showToast({ kind: kind, text: text }); },
       render: function () { render(); },
-      level: level, fruit: fruitState, core: coreInfo,
+      level: level, fruit: fruitState, core: coreInfo, tr: tr,
+      // today's resonance (app/resonance_ui.js): the Core's own luck conditions, read-only. Without a full birth there is no source.
+      resonanceSource: function () {
+        if (!G_.adapter || !G_.adapter.realLuck || !G_.origin || !G_.origin.birth || G_.origin.mode !== "eight") return null;
+        var at = ctx.originAtoms ? ctx.originAtoms() : null;
+        return { luckAtReal: function (ms) { return G_.adapter.realLuck(ms); }, neededAt: G_.adapter.neededNow ? function (ms) { return G_.adapter.neededNow(ms); } : null,   // the real calendar (rule resonance-day/2)
+                 worldBirthUtcMs: G_.world.createdUtcMs, offsetMin: offNow(), favorY: at && at.y ? at.y : null };
+      },
+      confirmedDays: function () { var n = 0; G_.L.events.forEach(function (e) { if (e.kind === "confirm") n++; }); return n; },
+      takePetEat: function () { var n = G_.petEat || 0; G_.petEat = 0; return n; },
+      // growth feedback (development note 2026-12-09, section 10): the mission / quest records made since the last look at the world.
+      // The scene lets that many lights fly to the tree. Nothing grows here: growth is added when the day is confirmed (04:00).
+      takeGift: function () {
+        var total = 0, d = today(), todays = 0;
+        G_.L.events.forEach(function (e) { if ((e.kind === "mission" || e.kind === "quest") && e.data && (e.data.status === "complete" || e.data.status === "attempt")) { total++; if (MD.dayKey(e.at, e.off) === d) todays++; } });
+        var seen = G_.world.seenRecords === undefined ? total - todays : G_.world.seenRecords, fresh = Math.max(0, total - seen);
+        if (G_.world.seenRecords !== total) { G_.world.seenRecords = total; save(F.KEYS.world, G_.world); }
+        if (fresh > 0) { var pv = preview(), xp = pv ? fmt(N.parse(pv.xpDay), 1) : null; showToast({ kind: "confirm", text: xp !== null ? tr("shell.toast.gift", { n: fresh, x: nm(xp) }) : tr("shell.toast.giftDone", { n: fresh }) }); log("world", "기록의 빛 " + fresh + "개가 나무로"); }
+        return fresh;
+      },
       saveWorld: function () { save(F.KEYS.world, G_.world); },
       go: function (tab) { setTab(tab); },
     };
@@ -336,6 +393,9 @@
       return G_.atoms;
     };
     ctx.devAdvance = function (days, opts) { return devAdvance(days, opts); };
+    // today's scheduled basic missions and the tier (candidate tier/c1); null tier = before the tier rule's start day
+    ctx.scheduledMissions = function () { var d = today(), st = G_.L.state; return G_.cfg.basicMissions.filter(function (m) { return G_.cfg.schedule(d, m.id, st); }); };
+    ctx.tier = function () { var id = G_.cfg.tierOf ? G_.cfg.tierOf(today(), G_.L.state) : null; if (!id) return null; var T = DT.TIERS, i = T.map(function (t) { return t.id; }).indexOf(id); return { id: id, next: T[i + 1] ? { id: T[i + 1].id, level: T[i + 1].level } : null }; };
     ctx.devOpen = function () { return !!dev.open; };
     ctx.devEnable = function () { if (!dev.open) { dev.open = true; save(K.dev, dev); } };
     // the Core's own readings over the latest settled game day (0.7.0 reads only up to the settled span): the personal
@@ -413,7 +473,7 @@
   function openCount() {
     var pv = preview(); if (!pv) return 0;
     var st = {}; pv.statuses.forEach(function (s) { st[s[0]] = s[1]; });
-    return G_.cfg.basicMissions.filter(function (m) { return !st[m.id] || st[m.id] === "unrecorded"; }).length;
+    return pv.statuses.filter(function (s) { return !s[1] || s[1] === "unrecorded"; }).length;   // only the missions scheduled today (tiers)
   }
   function render() {
     var root = G_.root; root.innerHTML = "";
@@ -438,6 +498,7 @@
     var fsNow = fruitState(), seenP = G_.world.seenP || 0;               // fallen fruit eaten since the last look (decision 140)
     if (fsNow.P > seenP) {
       showToast({ kind: "confirm", text: tr("shell.toast.eaten", { n: fsNow.P - seenP, p: fsNow.P }) });
+      G_.petEat = (G_.petEat || 0) + (fsNow.P - seenP);            // the world scene lets the poodle walk to the tree and eat (display only; P and its rule are unchanged)
       G_.world.seenP = fsNow.P; save(F.KEYS.world, G_.world); log("world", "열매를 먹음: P " + seenP + " → " + fsNow.P);
     }
     var body = el("div", { id: "tabbody" }); root.appendChild(body);
@@ -471,6 +532,7 @@
       add(W.DT_QUEST_UI ? part(tr("shell.part.quests"), function () { return W.DT_QUEST_UI.view(ctx); }) : missing(tr("shell.part.quests")));
       add(part(tr("shell.part.free"), freeQuestWin));
     } else if (G_.tab === "status") {
+      if (W.DT_RESONANCE) add(part(tr("shell.part.reso"), function () { return W.DT_RESONANCE.statusBox(ctx); }));   // today's resonance (development note 2026-12-09)
       add(part(tr("shell.part.status"), statusWin));
       if (W.DT_SAJU_UI && W.DT_SAJU_UI.view) add(part(tr("shell.part.saju"), function () { return W.DT_SAJU_UI.view(ctx); }));   // the origin chart (app/saju_ui.js)
       if (W.DT_PROGRESSION && W.DT_PROGRESSION.view) add(part(tr("shell.part.plan"), function () { return W.DT_PROGRESSION.view(ctx); }));
@@ -659,7 +721,7 @@
   }
   function resetAll() {
     Object.keys(F.KEYS).forEach(function (k) { localStorage.removeItem(F.KEYS[k]); });
-    [K.ledger, K.log, K.ui].concat(MODULE_KEYS).forEach(function (k) { localStorage.removeItem(k); });
+    [K.ledger, K.log, K.ui, "dreamtree.v1.tier", "dreamtree.v1.pets"].concat(MODULE_KEYS).forEach(function (k) { localStorage.removeItem(k); });
     // the block scene keeps its island and build state under dreamtree.build.v1 (and .level, .land, .held, .choice)
     Object.keys(localStorage).filter(function (k) { return k.indexOf("dreamtree.build.v1") === 0; }).forEach(function (k) { localStorage.removeItem(k); });
     try { indexedDB.deleteDatabase("dreamtree-photos"); } catch (e) { /* no IndexedDB */ }   // diary photos (this device only)

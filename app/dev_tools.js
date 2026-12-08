@@ -44,6 +44,26 @@
         location.reload();
       }),
     ]));
+    // admin: look at the world under any day's score (display only, this browser tab only; nothing is recorded)
+    var RS = window.DT_RESONANCE;
+    if (RS && RS.setPreview) {
+      var cur = RS.preview(), EL = ["목(나무)", "화(불)", "토(흙)", "금(쇠)", "수(물)"];
+      box.appendChild(el("p", { class: "sys-cap", text: "관리자 · 사주 점수에 따른 세계 미리보기", style: "margin-top:14px" }));
+      var sl = el("input", { type: "range", min: "0", max: "100", step: "1", value: String(cur ? cur.score : 50), style: "flex:1;min-width:140px", "aria-label": "공명 점수" });
+      var sv = el("span", { class: "sys-muted", text: "" });
+      function sel(v, label) { var s = el("select", { class: "sys-btn", "aria-label": label }, [el("option", { value: "-1", text: label + ": 없음" })].concat(EL.map(function (n, i) { return el("option", { value: String(i), text: label + ": " + n }); }))); s.value = String(v === undefined || v === null ? -1 : v); return s; }
+      var m1 = sel(cur ? cur.main : 0, "주"), m2 = sel(cur ? cur.second : 1, "보조");
+      var st = el("p", { class: "sys-muted", text: "" });
+      function band(s) { return s < 45 ? "낮음" : s > 55 ? "높음" : "중립"; }
+      function show() { sv.textContent = sl.value + " / 100 · " + band(+sl.value); var p = RS.preview(); st.textContent = p ? "미리보기 켜짐: 점수 " + p.score + " (" + band(p.score) + "). 세계 탭에만 적용되고 기록·스테이터스·일기는 실제 값 그대로입니다. 이 탭을 닫으면 꺼집니다." : "미리보기 꺼짐: 세계는 오늘의 실제 점수를 따릅니다."; }
+      function apply(goWorld) { RS.setPreview({ score: +sl.value, main: +m1.value, second: +m2.value, k: 0.5 }); show(); if (goWorld) ctx.go("world"); }
+      sl.addEventListener("input", show);
+      box.appendChild(row([sl, sv]));
+      box.appendChild(row([m1, m2]));
+      box.appendChild(row([10, 30, 45, 50, 55, 70, 90].map(function (s) { return btn(String(s), function () { sl.value = String(s); apply(true); }); })));
+      box.appendChild(row([btn("이 값으로 세계 보기", function () { apply(true); }), btn("미리보기 끄기(실제 값)", function () { RS.setPreview(null); show(); })]));
+      box.appendChild(st); show();
+    }
     box.appendChild(out);
     return box;
   }

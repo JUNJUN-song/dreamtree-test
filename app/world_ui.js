@@ -32,14 +32,18 @@
   // the scene), slimes=0 (ecosystem after the demo), genesis=0 (the scene's own old root-wave effect is off: Core 0.7.0)
   function sceneHash(o) {
     var q = ["embed", "world=" + moodOf(o.mood), "growth=" + growthOf(o.level, o.k).toFixed(4), "level=" + o.level, "season=" + seasonOf(o.ms), "time=real",
-             "character=" + (o.look === "boy" ? "male" : "female"), "action=auto", "fruit=0", "slimes=0", "genesis=0"];
+             "character=none", "action=auto", "fruit=0", "slimes=0", "genesis=0"];
     /* the scene's build and level buttons are for the admin only (user 2026-12-04): hidden unless the admin tab turned them on */
     try { if (!localStorage.getItem("dreamtree.v1.showbuild")) q.push("nobuild"); } catch (e) { q.push("nobuild"); }
+    // the player's pets (chosen at the origin registration, user 2026-12-09): display only. No stored choice = the two default pets
+    try { var pp = JSON.parse(localStorage.getItem("dreamtree.v1.pets") || "null"); if (pp) { q.push("dog=" + (pp.dog && pp.dog.on ? 1 : 0)); q.push("cat=" + (pp.cat && pp.cat.on ? 1 : 0)); if (pp.dog && pp.dog.on) { q.push("dogBreed=" + pp.dog.breed); q.push("dogCoat=" + pp.dog.coat); } if (pp.cat && pp.cat.on) q.push("catCoat=" + pp.cat.coat); } } catch (e) { /* no storage: default pets */ }
     if (o.sleep) q.push("sleep=1");
     // the origin's five-element shares (Core 0.7.0 originElements: 목 화 토 금 수) shape the tree (master handoff 2.4) and the Core's k
     if (o.elements) q.push("el=" + o.elements.map(function (x) { return (+x).toFixed(4); }).join(","));
     if (o.k && o.k !== 1) q.push("corek=" + (+o.k).toFixed(6));
     var at = atomsParam(o.atoms); if (at) q.push("atoms=" + at);
+    // today's resonance (development note 2026-12-09): the tree's posture and aura, and the needed element's colours. Display values only.
+    if (o.reso) { q.push("resonance=" + o.reso.resonance); if (o.reso.need) q.push("need=" + o.reso.need); if (o.reso.needNow) { q.push("needNow=" + o.reso.needNow); q.push("needK=" + o.reso.needK); } if (o.reso.resoScore) q.push("resoScore=" + o.reso.resoScore); }
     return q.join("&");
   }
   // the origin's personal resonance nodes (Core originAtoms) -> the scene's atoms= (each node: branch letter, pillar, element,
@@ -179,7 +183,7 @@
     var L = ctx.level(), mood = moodOf(ctx.world.mood), now = ctx.clock(), fs = ctx.fruit(), W = win();
     var growth = growthOf(L, coreK(ctx)), season = seasonOf(now);
     var fr = ctx.el("iframe", { class: "w-frame", title: tr("world.frame"),
-      src: SCENE + "#" + sceneHash({ mood: mood, level: L, ms: now, look: ctx.world.look, sleep: sleepDone(ctx), elements: ctx.elements ? ctx.elements.shares : null, k: coreK(ctx), atoms: ctx.originAtoms ? ctx.originAtoms() : null }) });
+      src: SCENE + "#" + sceneHash({ mood: mood, level: L, ms: now, look: ctx.world.look, sleep: sleepDone(ctx), elements: ctx.elements ? ctx.elements.shares : null, k: coreK(ctx), atoms: ctx.originAtoms ? ctx.originAtoms() : null, reso: W.DT_RESONANCE && ctx.resonanceSource ? W.DT_RESONANCE.sceneParams(ctx) : null }) });
     // fruit (decision 140): exactly the number on the tree, through the scene's fruit thresholds (aS.y)
     function onMsg(e) {
       if (!fr.isConnected) { W.removeEventListener("message", onMsg); return; }
@@ -196,6 +200,8 @@
         share = places ? Math.min(1, fs.onTree / places) : 0;
       }
       try { fr.contentWindow.postMessage({ dream: { fruit: share } }, "*"); } catch (x) { /* frame gone */ }
+      try { var gift = ctx.takeGift ? ctx.takeGift() : 0; if (gift) fr.contentWindow.postMessage({ dream: { gift: gift } }, "*"); } catch (x) { /* frame gone */ }   // today's records: lights fly to the tree (display only)
+      try { var eat = ctx.takePetEat ? ctx.takePetEat() : 0; if (eat) fr.contentWindow.postMessage({ dream: { petEat: eat } }, "*"); } catch (x) { /* frame gone */ }   // fallen fruit: the poodle goes to the tree and eats
       // the scene copies its fruit value into the drawing uniform only when time or season move: set the uniform now
       try { fr.contentWindow.dreamScene.debug.Foliage.uniforms.uFruit.value = share; } catch (x) { /* not readable */ }
       ctx.log("world", "나무 열매 표시: " + fs.onTree + "개 / 열매 자리 " + places + " → 값 " + share.toFixed(4) + (exact ? " (정확히 " + exact.shown + "개)" : " (비율)"));

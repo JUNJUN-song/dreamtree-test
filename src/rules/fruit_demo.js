@@ -1,7 +1,7 @@
 // Demo fruit (decision 140): one fruit a day. Read from the ledger's confirm events only (nothing stored apart):
 //   a confirmed mission day whose general stats grew (sum of positive increases > 0) gives one fruit at its confirmation
 //   instant; it ripens 7 real days later (spec 05 "현실 7일 성숙") and falls one day after that (spec "1~2일 내 자연 낙과",
-//   the demo takes 1); a fallen fruit is eaten by the hero: +1 P (spec "먹으면 플레이어 1P 적립"; no crows or black
+//   the demo takes 1); a fallen fruit is eaten by the pet (the poodle; the on-screen hero is gone, handoff v2): +1 P (spec "먹으면 플레이어 1P 적립"; no crows or black
 //   slimes in the demo). Real time in ms.
 (function (root, factory) {
   var NODE = typeof module !== "undefined" && module.exports;

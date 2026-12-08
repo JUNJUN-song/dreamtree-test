@@ -294,6 +294,12 @@
       "quest.notDay": "지금은 기록할 수 있는 미션일이 아닙니다.",
       "quest.cannot": "기록할 수 없습니다: {code}",
       "quest.head.exp": "오늘 EXP",
+      "tier.beginner": "초급",
+      "tier.middle": "중급",
+      "tier.advanced": "고급",
+      "quest.tier.line": "기초 수련 {tier} · {n}개",
+      "quest.tier.next": "Lv {lv}부터 {tier}",
+      "quest.tier.max": "모든 기초 수련이 열렸습니다",
       "quest.head.done": "완료",
       "quest.expect": "예상 성장",
       "quest.expectFree": "자유 퀘스트의 보상은 고른 능력치의 성장입니다(경험치 없음).",
@@ -381,7 +387,7 @@
 
     function build(ctx) {
       var el = ctx.el, day = ctx.today(), pv = ctx.preview();
-      var list = arrivals(ctx.cfg.basicMissions, ctx.L.quests);
+      var list = arrivals(ctx.scheduledMissions ? ctx.scheduledMissions() : ctx.cfg.basicMissions, ctx.L.quests);
       var S = { ctx: ctx, el: el, N: ctx.N, day: day, pv: pv, list: list, byKey: {}, states: {}, exMin: exerciseMinutes(ctx), loc: {} };
       list.forEach(function (it) { S.byKey[it.key] = it; S.loc[it.key] = loc(it); });
       if (!pv) return el("div", { class: "q-tab" }, [winClosed(S)]);
@@ -518,7 +524,11 @@
         var p = pctOf(S.ctx, S.pv.synergyN);
         if (p !== null) kids.push(el("span", { class: "q-syn-badge" }, ["SYNERGY ", el("b", { text: "+" + nm(p) + "%" })]));
       }
-      return el("div", { class: "q-head" }, kids);
+      var tier = null; try { tier = S.ctx.tier ? S.ctx.tier() : null; } catch (e) { tier = null; }
+      if (!tier) return el("div", { class: "q-head" }, kids);
+      var n = S.list.filter(function (it) { return it.kind === "mission"; }).length;
+      return el("div", {}, [el("div", { class: "q-head" }, kids),
+        el("p", { class: "q-center q-muted q-small", text: tr("quest.tier.line", { tier: tr("tier." + tier.id), n: n }) + " · " + (tier.next ? tr("quest.tier.next", { lv: tier.next.level, tier: tr("tier." + tier.next.id) }) : tr("quest.tier.max")) })]);
     }
 
     function expected(S, item) {

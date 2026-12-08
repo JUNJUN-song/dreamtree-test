@@ -1,0 +1,28 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>꿈의 나무 · 공명 생태 실험</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0b1325;color:#eef2ff;font:15px system-ui}a{color:#a8d9ff}
+header{padding:14px 22px;display:flex;gap:16px;align-items:center;flex-wrap:wrap}h1{font-size:20px;margin:0}
+#view{height:56vh;min-height:300px;position:relative;background:radial-gradient(ellipse at bottom,#2b3a56,#0b1325)}canvas{display:block;width:100%;height:100%}
+#tip{position:absolute;top:10px;left:14px;color:#c5d4e8;font-size:13px;pointer-events:none}
+section{max-width:1100px;margin:auto;padding:16px}button,select{border:1px solid #7185b4;background:#263859;color:white;padding:9px 14px;border-radius:12px;cursor:pointer;font:inherit}
+button:disabled{opacity:.4}.controls{display:flex;gap:10px;align-items:center;flex-wrap:wrap}label{display:inline-flex;align-items:center;gap:5px}
+#people{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:14px 0}.person{padding:11px;background:#16233a;border-radius:12px}
+.person small{display:block;color:#aabbd1;margin-top:4px;line-height:1.5}.note{color:#aabbd1;line-height:1.7}#log{max-height:170px;overflow:auto;line-height:1.8}
+#status{color:#ffe0ac;margin:10px 0}#check{padding:3px 10px;border-radius:10px;font-size:13px;background:#1d2c47}#check.ok{color:#9fe6b0}#check.no{color:#ffb3a8}
+#four{background:#16233a;border-radius:12px;padding:10px 14px;margin:10px 0;line-height:1.8}#four b{color:#ffe0ac}
+footer{padding:15px 22px;color:#acbdd5;font-size:12px;line-height:1.7}
+</style>
+<header><a href="index.html">← 꿈의 나무</a><h1>공명 생태 실험</h1><span id="time">준비 중</span><span id="check"></span></header>
+<div id="view"><canvas id="map"></canvas><div id="tip">위에서 본 모습 · 한 칸이 1 m · 초록 칸은 먹이터 · 같은 칸에 서 있으면 보기 쉽게 조금 벌려 그립니다</div></div>
+<section>
+<div class="controls"><label>실험 <select id="scenario"><option value="six" selected>여섯 개체 (이슬은 동의하지 않음)</option><option value="six_consent">여섯 개체 (모두 동의)</option><option value="bond8">여덟 명 (기준판과 같은 조건)</option></select></label>
+<button id="play" disabled>시작</button><button id="step" disabled>한 단계</button>
+<label>재생 속도 <select id="speed"><option value="600" selected>1배</option><option value="300">2배</option><option value="150">4배</option><option value="60">10배</option><option value="0">최대</option></select></label>
+<button id="export">기록 내보내기</button><button id="new">새 실험</button><label>기록 불러오기 <input id="import" type="file" accept="application/json" style="max-width:180px"></label></div>
+<p id="status" role="status">원본 Core를 준비하고 있습니다.</p>
+<div id="four"></div>
+<div id="people"></div><div id="log" aria-label="이번 단계의 행동"></div>
+<p class="note">모두 지어낸 시험용 인물입니다. 짝을 미리 정하지 않으며, 짝은 두 사람이 각각 마음을 전하고 각각 받아들여졌을 때만 생깁니다(노란 선). 각자는 상대의 보이는 것(자리, 배고픔과 함께 있고 싶음의 대략, 동의 여부)만 보고 행동을 고르고, 상대의 답은 상대 자신의 상태에서 나옵니다. 먹기·쉬기·먹이 모으기·나누기·가르치기·다가가기·자리 비켜 주기·인사·마음 전하기가 모두 같은 저울에서 겨룹니다. 곁에서 본 사람도 그 일에서 배웁니다. 난수는 쓰지 않습니다.</p>
+</section>
+<footer>사랑 알고리즘 기준판 전체 이식(love-browser/1.0) · 파이썬 기준판(love-causality 0.5.0-rc1, love-resonance 0.6.0 후보, love-bond 0.1.0 후보)의 규칙·계수·순서를 그대로 옮긴 것이며 새 수식은 없습니다. 정수 연산과 사건 원장(해시 사슬)이 기준판과 같아, 위쪽 표시는 지금까지의 실행이 기준판 기록과 같은지를 20틱마다 실제로 대조한 결과입니다. Genesis Core 0.7.0은 읽기만 합니다. 관계 규칙과 계수는 승인 전 후보이며 완성된 사랑 시스템이 아닙니다. 저장은 이 브라우저에만 보관됩니다. · <a href="field.html">이전 실험판(0.2, 비교용 · 기준판과 다름)</a></footer>
+<script src="love_view.js"></script></html>

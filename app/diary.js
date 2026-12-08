@@ -786,6 +786,7 @@
     var el = P.ctx.el, date = P.today;
     var pg = el("article", { class: "d-page d-today", "data-date": date, "data-month": date.slice(0, 7), "aria-label": tr("diary.pageToday", { date: longDate(date) }) });
     pg.appendChild(header(el, date, true));
+    if (root.DT_RESONANCE) { try { root.DT_RESONANCE.today(P.ctx); } catch (e) { /* no source */ } add(pg, root.DT_RESONANCE.diaryLine(P.ctx, date)); }   // the day's resonance as it was shown (stored once per day)
     add(pg, questBlock(P, r, names, !(P.ctx.L && P.ctx.L.isConfirmed && P.ctx.L.isConfirmed(date))));
     dayEvs.forEach(function (ev) { pg.appendChild(eventLine(el, ev)); });
     P.todayPhotos = add(pg, el("div", { class: "d-photos" }));
@@ -818,6 +819,7 @@
     var el = P.ctx.el, e = st.days[date];
     var pg = el("article", { class: "d-page", "data-date": date, "data-month": date.slice(0, 7), "aria-label": tr("diary.page", { date: longDate(date) }) });
     pg.appendChild(header(el, date, false));
+    if (root.DT_RESONANCE) add(pg, root.DT_RESONANCE.diaryLine(P.ctx, date));
     add(pg, questBlock(P, r, names, false));
     dayEvs.forEach(function (ev) { pg.appendChild(eventLine(el, ev)); });
     if (e && e.photos.length) pg.appendChild(el("div", { class: "d-photos" }, e.photos.map(function (id, i) { return polaroid(P, date, id, i, false); })));

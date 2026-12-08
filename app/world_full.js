@@ -30,6 +30,18 @@
       }
       panel.appendChild(el("div", { class: "wf-head" }, [el("span", { class: "sys-cap", text: "DREAM TREE / SYSTEM" }), langSel, close]));
       panel.appendChild(nav);
+      // the resonance field experiment (six fictional test persons; handoff v2) - a separate page, it writes nothing to the game
+      panel.appendChild(el("a", { class: "sys-btn wf-go wf-field", href: "love.html", text: tt("shell.field", "공명 생태 실험 · 6개체") }));
+      // first look vs now (development note 2026-12-09, section 10): the same framing, the tree at Lv 1 and at the player's level. Data unchanged.
+      var cmpOn = false, cmpLv = ctx.level(), cmpBtn = el("button", { type: "button", class: "sys-btn wf-go", text: tt("shell.compare.first", "처음 모습 보기") });
+      cmpBtn.addEventListener("click", function () {
+        var f2 = scene ? scene.querySelector("iframe") : null, kk = 1; try { var ci = ctx.core(); if (ci && !ci.error) kk = ci.k; } catch (e) { /* none */ }
+        if (!f2 || !window.DT_WORLD_LINK) return;
+        cmpOn = !cmpOn; window.DT_WORLD_LINK.preview(f2, cmpOn ? 1 : cmpLv, kk); if (!cmpOn) { try { f2.contentWindow.__dtPreview = 0; } catch (e) { /* frame gone */ } }
+        cmpBtn.textContent = cmpOn ? tt("shell.compare.now", "지금 모습으로") : tt("shell.compare.first", "처음 모습 보기");
+        if (cmpOn) open(false);
+      });
+      if (cmpLv > 1) panel.appendChild(el("div", { class: "wf-nav wf-nav2" }, [cmpBtn, el("span", { class: "sys-muted", text: I && I.has && I.has("shell.compare.note") ? I.t("shell.compare.note", { lv: cmpLv }) : "" })]));
       // admin: the block scene's own build mode (its build tab and tools) and the developer tab
       var fr = scene ? scene.querySelector("iframe") : null, building = false;
       var buildBtn = el("button", { type: "button", class: "sys-btn wf-go", text: "건설 모드 켜기" });
@@ -51,7 +63,25 @@
         lvOut.textContent = "Lv " + L + (r ? " · 성장 " + Math.round(100 * (r.growth - 0.3) / 0.7) + "% · 크기 ×" + r.G.toFixed(3) : "");
       });
       var back = el("button", { type: "button", class: "sys-btn wf-go", text: "내 레벨로", onclick: function () { range.value = String(lvNow); range.dispatchEvent(new Event("change")); try { fr.contentWindow.__dtPreview = 0; } catch (e) { /* frame gone */ } } });
-      panel.appendChild(el("div", { class: "wf-admin" }, [el("span", { class: "sys-cap", text: "관리자" }), el("div", { class: "wf-nav wf-nav2" }, [buildBtn, devBtn]),
+      // admin: look at the world under any day's saju score (user 2026-12-09). Display only: the scene gets the chosen score live; nothing is recorded
+      var RS = window.DT_RESONANCE, rsRow = null;
+      if (RS && RS.setPreview) {
+        var pv0 = RS.preview(), rsOut = el("b", { text: "" }), ELN = ["목", "화", "토", "금", "수"];
+        var rsRange = el("input", { type: "range", min: "0", max: "100", step: "1", value: String(pv0 ? pv0.score : 50), "aria-label": "공명 점수 미리보기", class: "wf-range" });
+        var rsMain = el("select", { class: "sys-btn", "aria-label": "필요한 기운(주)" }, ELN.map(function (n, i) { return el("option", { value: String(i), text: "주 " + n }); })), rsSec = el("select", { class: "sys-btn", "aria-label": "필요한 기운(보조)" }, ELN.map(function (n, i) { return el("option", { value: String(i), text: "보조 " + n }); }));
+        rsMain.value = String(pv0 && pv0.main >= 0 ? pv0.main : 0); rsSec.value = String(pv0 && pv0.second >= 0 ? pv0.second : 1);
+        var rsShow = function () { var v = +rsRange.value; rsOut.textContent = (RS.preview() ? "점수 " : "실제 값 · 고르면 ") + v + (v < 45 ? " 낮음" : v > 55 ? " 높음" : " 중립"); };
+        var rsSend = function () {
+          var p = { score: +rsRange.value, main: +rsMain.value, second: +rsSec.value, k: 0.5 }; RS.setPreview(p);
+          try { if (fr && fr.contentWindow) fr.contentWindow.postMessage({ dream: RS.previewParams(p) }, "*"); } catch (e) { /* frame gone */ }
+          rsShow();
+        };
+        rsRange.addEventListener("input", rsSend); rsMain.addEventListener("change", rsSend); rsSec.addEventListener("change", rsSend);
+        var rsOff = el("button", { type: "button", class: "sys-btn wf-go", text: "실제 점수로", onclick: function () { RS.setPreview(null); ctx.log("world", "관리자: 공명 미리보기 끔"); ctx.render(); } });
+        rsRow = el("div", { class: "wf-prev" }, [el("span", { class: "sys-muted", text: "사주 점수에 따른 세계 미리보기 (기록은 바뀌지 않음)" }), rsOut, rsRange, el("div", { class: "wf-nav wf-nav2" }, [rsMain, rsSec]), rsOff]);
+        rsShow();
+      }
+      panel.appendChild(el("div", { class: "wf-admin" }, [el("span", { class: "sys-cap", text: "관리자" }), el("div", { class: "wf-nav wf-nav2" }, [buildBtn, devBtn]), rsRow,
         el("div", { class: "wf-prev" }, [el("span", { class: "sys-muted", text: "나무 크기 미리보기 (기록은 바뀌지 않음)" }), lvOut, range, back])]));
       panel.appendChild(inner);
       var btn = el("button", { type: "button", class: "wf-menu" + (emergency ? " wf-alert" : ""), "aria-label": "메뉴 열기", "aria-expanded": "false" }, [el("span", { class: "wf-bars", "aria-hidden": "true" })]);

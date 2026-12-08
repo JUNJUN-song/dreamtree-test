@@ -1,0 +1,3 @@
+importScripts('../vendor/genesis_core070/data/core070_data.js','../vendor/genesis_core070/gsm2.js','../vendor/genesis_core070/exact.js','../vendor/genesis_core070/zeta070.js','../vendor/genesis_core070/core070.js','../src/engine/genesis_interface.js','field_sim.js');
+let sim=null;
+onmessage=e=>{try{if(e.data.type==='init')sim=new DT_FIELD_SIM.Simulation(DT_ENGINE,e.data.state);if(!sim)throw Error('초기화가 필요합니다.');if(e.data.type==='step')sim.step();if(e.data.type==='options'){sim.s.short=!!e.data.short;sim.s.longOn=!!e.data.longOn;}postMessage({ok:true,state:sim.snapshot(),wave:e.data.type==='step'&&e.data.wave?sim.wave(5):null});}catch(error){postMessage({ok:false,error:String(error.message||error)});}};

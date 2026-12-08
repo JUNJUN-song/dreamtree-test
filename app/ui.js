@@ -53,6 +53,26 @@
     "start.modeName.none": "미입력 · 5 (목화토금수 1:1:1:1:1)",
     "start.title": "Dream Tree",
     "start.lead": "나의 작은 행동이 세계를 만듭니다.",
+    "start.pet.title": "함께할 반려동물",
+    "start.pet.dog": "강아지",
+    "start.pet.cat": "고양이",
+    "start.pet.yes": "함께",
+    "start.pet.no": "없음",
+    "start.pet.breed": "종류",
+    "start.pet.color": "색",
+    "start.pet.breed.poodle": "푸들",
+    "start.pet.breed.shiba": "시바",
+    "start.pet.breed.corgi": "코기",
+    "start.pet.breed.beagle": "비글",
+    "start.pet.coat.natural": "원래 색",
+    "start.pet.coat.brown": "갈색",
+    "start.pet.coat.gold": "금색",
+    "start.pet.coat.cream": "크림색",
+    "start.pet.coat.white": "흰색",
+    "start.pet.coat.grey": "회색",
+    "start.pet.coat.black": "검정",
+    "start.pet.coat.orange": "주황",
+    "start.pet.note": "세계에 함께 사는 동물입니다. 보이는 모습만 정하며 기록과 능력치에는 영향이 없습니다.",
     "start.try.ask": "일어서기나 미션을 누르면 나무가 자랍니다.",
     "start.try.a1": "일어서기 1회",
     "start.try.a2": "미소 1회",
@@ -111,12 +131,13 @@
     "start.free.ph": "자유 퀘스트 {n} (선택)",
     "start.free.aria": "자유 퀘스트 {n}",
     "start.free.sit": "앉아서 가볍게 · 눌러서 넣기",
+    "start.missions.tier": "처음에는 초급 {a}개로 시작합니다. 레벨이 오르면 중급(Lv {l2}, {b}개) · 고급(Lv {l3}, {c}개)으로 넓어집니다.",
+    "start.missions.t.beginner": "초급",
+    "start.missions.t.middle": "중급",
+    "start.missions.t.advanced": "고급",
     "start.free.s1": "일어서기 1회",
     "start.free.s2": "미소 1회",
     "start.free.s3": "기지개 1회",
-    "start.hero.girl": "소녀 용사",
-    "start.hero.boy": "소년 용사",
-    "start.hero.label": "세계를 걸을 용사의 모습",
     "start.missions.done": "초기 능력치 분석 완료.",
     "start.missions.h1": "성장 목표 등록",
     "start.missions.sub": "세계에 입장하면 아래 기초 수련이 매일 일일 퀘스트로 주어집니다.",
@@ -124,7 +145,6 @@
     "start.missions.same": "기본 미션은 모든 플레이어에게 같습니다.",
     "start.missions.free": "FREE QUEST · 나만의 수련 (선택)",
     "start.missions.freeNote": "직접 정한 활동을 자유 퀘스트로 등록합니다. 비워 두어도 됩니다.",
-    "start.missions.hero": "HERO · 세계를 걸을 용사의 모습",
     "start.missions.submit": "목표 등록",
     "start.world.h1": "세계 생성",
     "start.world.error": "세계를 생성할 수 없습니다: {code}",
@@ -144,8 +164,8 @@
     "start.se.l4": "비정상적인 세계 변화 감지.",
     "start.se.l5": "기존 성장 시스템 재구성 중...",
     "start.se.confirm": "시스템 메시지 확인",
-    "start.mq.doom": "세계의 종말이 예고되었습니다.",
-    "start.mq.weak": "현재 당신의 능력으로는 다가올 종말을 막을 수 없습니다.",
+    "start.mq.doom": "세계의 역행이 예고되었습니다.",
+    "start.mq.weak": "현재 당신의 능력으로는 다가올 혼돈을 막을 수 없습니다.",
     "start.mq.title": "세계의 구원",
     "start.mq.goal": "당신 자신을 성장시켜 세상을 구하십시오.",
     "start.mq.accept": "퀘스트 수락",
@@ -331,11 +351,17 @@
   }
   function shown(v) { return nm(String(S.display(v).shown)); }
 
+  // the player's pets (user 2026-12-09: chosen at the origin registration; display only). No stored choice = the two default pets.
+  var PETS_KEY = "dreamtree.v1.pets", DOG_BREEDS = ["poodle", "shiba", "corgi", "beagle"], DOG_COATS = ["natural", "brown", "gold", "cream", "white", "grey", "black"], CAT_COATS = ["natural", "orange", "grey", "black", "white", "cream"];
+  function petsParam() {
+    var p = load(PETS_KEY); if (!p) return "";
+    return "&dog=" + (p.dog && p.dog.on ? 1 : 0) + "&cat=" + (p.cat && p.cat.on ? 1 : 0) + (p.dog && p.dog.on ? "&dogBreed=" + p.dog.breed + "&dogCoat=" + p.dog.coat : "") + (p.cat && p.cat.on ? "&catCoat=" + p.cat.coat : "");
+  }
   function ownWorld() {
     var w = load(F.KEYS.world) || {}, o = load(F.KEYS.origin) || {}, el5 = null;
     try { if (o.mode === "eight" && o.birth && E && E.originElements) el5 = E.originElements(o.birth).assets.slice(); } catch (e) { el5 = null; }
-    return "scene/dream_block_dt.html#embed&world=pure&growth=0.3000&level=1&time=real&genesis=0&slimes=0&fruit=0&action=auto&character=" + (w.look === "boy" ? "male" : "female") +
-           (el5 ? "&el=" + el5.map(function (x) { return (+x).toFixed(4); }).join(",") : "") + NOBUILD();
+    return "scene/dream_block_dt.html#embed&world=pure&growth=0.3000&level=1&time=real&genesis=0&slimes=0&fruit=0&action=auto&character=none" +
+           (el5 ? "&el=" + el5.map(function (x) { return (+x).toFixed(4); }).join(",") : "") + petsParam() + NOBUILD();
   }
   var RENDER = {
     intro: function () {
@@ -359,6 +385,7 @@
           X.burst(cx, r.top, ["#ffdc95", "#c8a8ff", "#86f0c4", "#ffffff"], 26, 1.2, true);
           X.rise(0, window.innerWidth, window.innerHeight * 0.55, ["#c8a8ff", "#a6c4ff", "#ffdc95"], 18 + 10 * grown); } catch (e) { /* effects are optional */ } }
         done.textContent = tr("start.try.done");
+        if (grown >= 3) setTimeout(function () { begin.style.display = ""; }, 700);   // the start button appears only after the three missions (user 2026-12-09)
       }
       var chips = el("div", { class: "s-try" }, ["start.try.a1", "start.try.a2", "start.try.a3"].map(function (k) {
         var b = el("button", { class: "s-btn s-try-chip", type: "button", text: tr(k) });
@@ -366,16 +393,18 @@
         return b;
       }));
       window.DT_INTRO_RESET = function () {   // tuning panel: the three buttons and the tree back to the first state
-        grown = 0; done.textContent = "";
+        grown = 0; done.textContent = ""; begin.style.display = "none";
         Array.prototype.forEach.call(chips.querySelectorAll("button"), function (b) { b.disabled = false; b.classList.remove("on"); });
         try { var RD = document.querySelector("iframe.s-world").contentWindow.dreamScene; RD.set({ growth: 0.3 }); if (RD.snap) RD.snap(); } catch (e) { /* scene not ready */ }
       };
+      var begin = el("button", { class: "s-btn s-go", type: "button", text: tr("start.begin"), onclick: function () { go(); } });
+      begin.style.display = "none";   // shown after all three missions are done (user 2026-12-09)
       var nodes = [el("h1", { class: "s-title", text: tr("start.title") }), el("p", { class: "s-lead", text: tr("start.lead") }),
                    chips, done,   /* the prompt line above the chips was removed (user 2026-12-04: the panel was cut off at the bottom on a phone) */
-                   el("button", { class: "s-btn s-go", type: "button", text: tr("start.begin"), onclick: function () { go(); } })];
+                   begin];
       var pick = langPicker();
       if (pick) nodes.push(pick);
-      var troot = show({ world: "scene/dream_block_dt.html?v=1204195815#embed&world=pure&growth=0.3&level=1&time=evening&genesis=0&slimes=0&fruit=0" + NOBUILD() }, nodes);   // the app scene (it has the resonance light wave); no build buttons, the view can be turned and zoomed
+      var troot = show({ world: "scene/dream_block_dt.html?r=1209l#embed&world=pure&growth=0.3&level=1&time=evening&genesis=0&slimes=0&fruit=0&pets=0&character=none" + NOBUILD() }, nodes);   /* the title has the tree and the island only (user 2026-12-09); pets come after the registration */   // the app scene (it has the resonance light wave); no build buttons, the view can be turned and zoomed
       if (troot && troot.classList) troot.classList.add("s-touch");   // the title opens at dusk with clouds (user 2026-12-04: "황혼이 더 좋음", "구름이라도")
       var tries = 0, ti = setInterval(function () {
         tries++;
@@ -496,6 +525,19 @@
         timeRow.hidden = m !== "eight";
         leapRow.hidden = cal.get() !== "korean_lunar";
       }
+      // pets (user 2026-12-09): a dog and / or a cat, with kind and colour. Display only.
+      var pv = load(PETS_KEY) || { dog: { on: true, breed: "poodle", coat: "natural" }, cat: { on: true, coat: "natural" } };
+      function pick(id, label, list, prefix, value) { var s = el("select", { id: id, class: "s-field", "aria-label": label }, list.map(function (k) { return el("option", { value: k, text: tr(prefix + k) }); })); s.value = value; return s; }
+      var dogBreed = pick("s-dogbreed", tr("start.pet.dog") + " " + tr("start.pet.breed"), DOG_BREEDS, "start.pet.breed.", pv.dog.breed || "poodle"), dogCoat = pick("s-dogcoat", tr("start.pet.dog") + " " + tr("start.pet.color"), DOG_COATS, "start.pet.coat.", pv.dog.coat || "natural");
+      var catCoat = pick("s-catcoat", tr("start.pet.cat") + " " + tr("start.pet.color"), CAT_COATS, "start.pet.coat.", pv.cat.coat || "natural");
+      var dogRow = el("div", { class: "s-grid2" }, [el("div", {}, [el("label", { class: "s-label", for: "s-dogbreed", text: tr("start.pet.breed") }), dogBreed]), el("div", {}, [el("label", { class: "s-label", for: "s-dogcoat", text: tr("start.pet.color") }), dogCoat])]);
+      var catRow = el("div", {}, [el("label", { class: "s-label", for: "s-catcoat", text: tr("start.pet.color") }), catCoat]);
+      function petSync() { dogRow.hidden = dogOn.get() !== "1"; catRow.hidden = catOn.get() !== "1"; }
+      var dogOn = seg("s-dogon", [["1", tr("start.pet.yes")], ["0", tr("start.pet.no")]], pv.dog.on ? "1" : "0", function () { petSync(); }, tr("start.pet.dog"));
+      var catOn = seg("s-caton", [["1", tr("start.pet.yes")], ["0", tr("start.pet.no")]], pv.cat.on ? "1" : "0", function () { petSync(); }, tr("start.pet.cat"));
+      var petBox = el("div", { class: "s-fields s-pets" }, [el("p", { class: "s-label", text: tr("start.pet.title") }), el("p", { class: "s-label", text: tr("start.pet.dog") }), dogOn.node, dogRow,
+        el("p", { class: "s-label", text: tr("start.pet.cat") }), catOn.node, catRow, el("p", { class: "s-mute", text: tr("start.pet.note") })]);
+      petSync();
       var submit = el("button", { class: "s-btn s-go", type: "button", text: tr("start.origin.submit"), onclick: function () {
         try {
           var mode = modeOf();
@@ -511,6 +553,7 @@
             origin.engine = "ready";
           } else origin.engine = "needs_next_core";
           save(F.KEYS.origin, origin);
+          save(PETS_KEY, { dog: { on: dogOn.get() === "1", breed: dogBreed.value, coat: dogCoat.value }, cat: { on: catOn.get() === "1", coat: catCoat.value } });
           priorCache = undefined;
           go();
         } catch (e) { var c = e.code || e.message; if (c === "SAJU_PROGRAM_UNRESOLVED" && /^(TERM_BOUNDARY_UNCERTAIN|RECORDED_TIME_SPANS_PILLARS|PUBLISHED_TERM_DISAGREEMENT)/.test(String(e.reason || ""))) c = "BOUNDARY"; err.textContent = ORIGIN_MSG[c] ? tr(ORIGIN_MSG[c]) : tr("start.err.other", { code: c }); }
@@ -523,6 +566,7 @@
         el("div", { class: "s-opts", role: "radiogroup", "aria-label": tr("start.origin.modes") }, tiles),
         el("p", { class: "s-mute", text: tr("start.origin.core") }),
         fields,
+        petBox,
         el("label", { class: "s-consent" }, [consent, el("span", { text: tr("start.origin.consent") })]),
         el("p", { class: "s-mute", text: tr("start.origin.privacy") }),
         err, submit]);
@@ -580,11 +624,16 @@
       };
     },
     missions: function () {
+      var TT = window.DT_DEMO_TABLE ? window.DT_DEMO_TABLE.TIERS : null;
+      function tierTag(i) { var id = "M" + (i < 9 ? "0" : "") + (i + 1), t = "advanced"; if (TT) { if (TT[0].missions.indexOf(id) >= 0) t = "beginner"; else if (TT[1].missions.indexOf(id) >= 0) t = "middle"; } return t; }
       var free = [0, 1, 2].map(function (i) { return el("input", { type: "text", class: "s-field", placeholder: tr("start.free.ph", { n: i + 1 }), "aria-label": tr("start.free.aria", { n: i + 1 }) }); });
-      var look = seg("s-look", [["girl", tr("start.hero.girl")], ["boy", tr("start.hero.boy")]], "girl", null, tr("start.hero.label"), "s-heroes");
+      /* the on-screen hero character is gone (handoff v2, 2026-12-09): the tree and the pets are the protagonists, so no look is chosen */
+      var RET = window.DT_DEMO_TABLE ? window.DT_DEMO_TABLE.RETIRED : [], shownNo = 0;
       var quests = el("ol", { class: "s-quests" }, F.BASIC_MISSIONS.map(function (m, i) {
-        var li = el("li", { class: "s-quest" }, [el("span", { class: "s-qno", text: (i < 9 ? "0" : "") + (i + 1) }), el("span", { class: "s-qname", text: missionName(i, m) }),
-                                                 el("span", { class: "s-qtag", text: "DAILY" })]);
+        if (RET.indexOf("M" + (i < 9 ? "0" : "") + (i + 1)) >= 0) return null;   // no longer given (user 2026-12-09: 식사 out, 청소 folded into 침구 정리)
+        shownNo++;
+        var li = el("li", { class: "s-quest" }, [el("span", { class: "s-qno", text: (shownNo < 10 ? "0" : "") + shownNo }), el("span", { class: "s-qname", text: missionName(i, m) }),
+                                                 el("span", { class: "s-qtag", text: TT ? tr("start.missions.t." + tierTag(i)) : "DAILY" })]);
         li.style.setProperty("--s-i", String(i));
         return li;
       }));
@@ -592,14 +641,15 @@
         sysBox([tr("start.missions.done")], "s-good"),
         el("h1", { class: "s-h1", text: tr("start.missions.h1") }),
         el("p", { class: "s-sub", text: tr("start.missions.sub") }),
-        el("p", { class: "s-label", text: tr("start.missions.daily", { n: F.BASIC_MISSIONS.length }) }),
+        el("p", { class: "s-label", text: tr("start.missions.daily", { n: F.BASIC_MISSIONS.length - RET.length }) }),
         quests,
+        TT ? el("p", { class: "s-mute", text: tr("start.missions.tier", { a: TT[0].missions.length, l2: TT[1].level, b: TT[1].missions.length, l3: TT[2].level, c: F.BASIC_MISSIONS.length - RET.length }) }) : null,
         el("p", { class: "s-mute", text: tr("start.missions.same") }),
         el("p", { class: "s-label", text: tr("start.missions.free") }),
         el("p", { class: "s-mute s-tight", text: tr("start.missions.freeNote") }),
-        el("div", { class: "s-frees" }, free),
-        el("p", { class: "s-mute s-tight", text: tr("start.free.sit") }),
-        el("div", { class: "s-quick s-sitq" }, ["s1", "s2", "s3"].map(function (k) {
+        el("div", { class: "s-frees" }, free)].concat([["sit", ["s1", "s2", "s3"]]].reduce(function (acc, grp) { return acc.concat([
+        el("p", { class: "s-mute s-tight", text: tr("start.free." + grp[0]) }),
+        el("div", { class: "s-quick s-sitq" }, grp[1].map(function (k) {
           /* seated, effortless, fixed-count suggestions (user 2026-12-04; demo rule: a tap fills the first empty free-quest field) */
           var txt = tr("start.free." + k), b = el("button", { type: "button", class: "s-btn s-small s-chip", text: txt });
           b.addEventListener("click", function (e) {
@@ -608,13 +658,11 @@
             var slot = free.find(function (i) { return !i.value.trim(); }); if (slot) { slot.value = txt; b.classList.add("on"); }
           });
           return b;
-        })),
-        el("p", { class: "s-label", text: tr("start.missions.hero") }),
-        look.node,
+        }))]); }, []), [
         el("button", { class: "s-btn s-go", type: "button", text: tr("start.missions.submit"), onclick: function () {
-          save(F.KEYS.missions, { basic: F.BASIC_MISSIONS.slice(), free: free.map(function (i) { return i.value.trim(); }).filter(Boolean), look: look.get() });
+          save(F.KEYS.missions, { basic: F.BASIC_MISSIONS.slice(), free: free.map(function (i) { return i.value.trim(); }).filter(Boolean) });
           go();
-        } })]);
+        } })]));
     },
     worldgen: function () {
       var made;
@@ -633,8 +681,8 @@
       // the player's own world: their start island by the origin's elements (the game's scene copy), free to look around
       var el5 = null;
       try { if (o.mode === "eight" && o.birth && E && E.originElements) el5 = E.originElements(o.birth).assets.slice(); } catch (e) { el5 = null; }
-      var OWN = "scene/dream_block_dt.html#embed&world=pure&growth=0.3000&level=1&time=real&genesis=0&slimes=0&fruit=0&action=auto&character=" + (w.look === "boy" ? "male" : "female") +
-                (el5 ? "&el=" + el5.map(function (x) { return (+x).toFixed(4); }).join(",") : "") + NOBUILD();
+      var OWN = "scene/dream_block_dt.html#embed&world=pure&growth=0.3000&level=1&time=real&genesis=0&slimes=0&fruit=0&action=auto&character=none" +
+                (el5 ? "&el=" + el5.map(function (x) { return (+x).toFixed(4); }).join(",") : "") + petsParam() + NOBUILD();
       var enter = el("button", { class: "s-btn s-go", type: "button", text: tr("start.ready.enter"), onclick: function () {
         enter.disabled = true;
         // entering: the window goes away and the world is the player's for about 7 seconds (2026-12-04: "5~10 보고 바로") (user: "세계를 구경할 시간도
@@ -643,8 +691,8 @@
         root.classList.add("s-explore");
         var frame = root.querySelector("iframe");
         if (frame) { frame.removeAttribute("aria-hidden"); frame.removeAttribute("tabindex"); frame.style.pointerEvents = "auto"; }
-        if (reduced()) { later(function () { go(); }, 7000); return; }
-        later(function () { root.classList.add("s-break"); later(function () { go(); }, 650); }, 7000);   // 7 s look, then the error breaks in (user 2026-12-04: "5~10 보고 바로")
+        if (reduced()) { later(function () { go(); }, 5000); return; }
+        later(function () { root.classList.add("s-break"); later(function () { go(); }, 650); }, 5000);   // 5 s look (user 2026-12-09: a little sooner; it was 7 s), then the error breaks in (user 2026-12-04: "5~10 보고 바로")
       } });
       var nodes = [el("p", { class: "s-cap", text: "DREAM TREE" }), el("p", { class: "s-lead", text: tr("start.ready.lead") }), enter];
       root = show({ world: OWN }, nodes);
@@ -709,7 +757,7 @@
     }).slice(0, 3).map(function (id) { return statName(id) + " " + shown(w.S0[id]); }).join(" · ");
     var core = "Genesis Core" + (E.info && E.info.coreVersion ? " " + E.info.coreVersion : "");
     var rows = [[tr("start.world.origin"), modeName(o.mode)], [tr("start.world.top"), top], [tr("start.world.day"), dy(w.startDay)],
-                [tr("start.world.hero"), (o.name ? o.name + " · " : "") + (w.look === "boy" ? tr("start.hero.boy") : tr("start.hero.girl"))],
+                [tr("start.world.hero"), o.name || "-"],
                 [core, w.engine === "ready" ? tr("start.world.ready") : tr("start.world.next")]].map(function (r) {
       return el("li", { class: "s-logline" }, [el("span", { class: "s-logk", text: r[0] }), el("span", { class: "s-logv", text: r[1] })]);
     });

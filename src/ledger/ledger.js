@@ -20,7 +20,7 @@
   var MISSION_STATUS = { complete: true, attempt: true, rest: true, miss: true };
   var VERSION = "dreamtree-ledger/1";
 
-  // cfg: {registry, table, basicMissions: [{id, exercise}], schedule(dayKey, missionId) -> bool, initialStats {id: decimal},
+  // cfg: {registry, table, basicMissions: [{id, exercise}], schedule(dayKey, missionId, stateBeforeTheDay) -> bool, tierOf(dayKey, state) -> id | null (optional), initialStats {id: decimal},
   //       startDay (dayKey of the first mission day),
   //       ruleVersion (string),
   //       optional (demo, decisions 137, 138):
@@ -79,7 +79,7 @@
       var m = this.cfg.basicMissions.filter(function (b) { return b.id === e.data.mission; })[0];
       if (!m) throw new Error("LEDGER_UNKNOWN_MISSION");
       if (!MISSION_STATUS[e.data.status]) throw new Error("LEDGER_BAD_STATUS");
-      if (!this.cfg.schedule(day, m.id)) throw new Error("LEDGER_MISSION_NOT_SCHEDULED");
+      if (!this.cfg.schedule(day, m.id, this.state)) throw new Error("LEDGER_MISSION_NOT_SCHEDULED");
     }
     if (e.kind === "activity") {
       if (!this.cfg.table[e.data.activity]) throw new Error("LEDGER_UNKNOWN_ACTIVITY");
@@ -172,7 +172,7 @@
   // The results of confirming one day from the current state (pure: does not change the ledger).
   Ledger.prototype._compute = function (day) {
     var cfg = this.cfg, st = this.state, inp = this._dayInput(day);
-    var entries = cfg.basicMissions.filter(function (b) { return cfg.schedule(day, b.id); }).map(function (b) {
+    var entries = cfg.basicMissions.filter(function (b) { return cfg.schedule(day, b.id, st); }).map(function (b) {
       return { mission: b.id, status: inp.missions[b.id] || "unrecorded", exercise: !!b.exercise };
     });
     var r = XP.day(entries, st.streaks);
@@ -196,6 +196,7 @@
                 streaks: r.streaks, stats: outStats, exercise: exercised, synergyN: n,
                 statuses: entries.map(function (e) { return [e.mission, e.status]; }),
                 records: records.map(function (x) { return x.id; }), offers: inp.offers, rejects: inp.rejects };
+    if (cfg.tierOf) { var tier = cfg.tierOf(day, st); if (tier) res.tier = tier; }   // basic-mission tier of the day (only from the tier rule's start day on)
     if (Object.keys(inp.quests).length) res.quests = Object.keys(inp.quests).sort().map(function (q) { return [q, inp.quests[q]]; });
     return res;
   };
