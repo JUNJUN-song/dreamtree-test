@@ -400,7 +400,7 @@
     var canvas = Wn.document.getElementById("view");
     function px() { try { return canvas && canvas.clientWidth ? canvas.width / canvas.clientWidth : (Wn.devicePixelRatio || 1); } catch (e) { return 1; } }
     function refresh() {
-      var ms = ctx.clock(), c = sky(ms, -new Date(ms).getTimezoneOffset());     // the sun: sky_link's formula at Seoul (same lines)
+      var ms = (ctx.skyClock || ctx.clock)(), c = sky(ms, -new Date(ms).getTimezoneOffset());     // the sun: sky_link's formula at Seoul (same lines)
       lastEl = c.sunEl * RAD; cur = c;
       U.uMlim.value = c.mLim; U.uGate.value = c.gate; U.uPx.value = HU.uPx.value = px(); MU.uMW.value = 0.22 * c.mw;
       mw.visible = c.mw > 0.01;

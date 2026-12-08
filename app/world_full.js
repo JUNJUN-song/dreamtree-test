@@ -81,7 +81,21 @@
         rsRow = el("div", { class: "wf-prev" }, [el("span", { class: "sys-muted", text: "사주 점수에 따른 세계 미리보기 (기록은 바뀌지 않음)" }), rsOut, rsRange, el("div", { class: "wf-nav wf-nav2" }, [rsMain, rsSec]), rsOff]);
         rsShow();
       }
-      panel.appendChild(el("div", { class: "wf-admin" }, [el("span", { class: "sys-cap", text: "관리자" }), el("div", { class: "wf-nav wf-nav2" }, [buildBtn, devBtn]), rsRow,
+      // admin: the sky at any hour of today (user 2026-12-09 "시각 바꾸기"). Display only: dot sky, sun, stars and satellites read ctx.skyClock; records keep the real clock
+      var skRow = null;
+      if (ctx.setSkyHour) {
+        var hh = function (h) { var m = Math.round(h * 60); return ("0" + Math.floor(m / 60) % 24).slice(-2) + ":" + ("0" + m % 60).slice(-2); };
+        var sk0 = ctx.skyHour(), skOut = el("b", { text: "" }), nowD = new Date(ctx.clock());
+        var skRange = el("input", { type: "range", min: "0", max: "23.75", step: "0.25", value: String(sk0 !== null ? sk0 : nowD.getHours() + nowD.getMinutes() / 60), "aria-label": "하늘 시각 미리보기", class: "wf-range" });
+        var skShow = function () { skOut.textContent = ctx.skyHour() === null ? "실제 시각 · 움직이면 " + hh(+skRange.value) : "오늘 " + hh(+skRange.value); };
+        skRange.addEventListener("input", function () { ctx.setSkyHour(+skRange.value); skShow(); });
+        skRange.addEventListener("change", function () { ctx.log("world", "관리자: 하늘 시각 미리보기 " + hh(+skRange.value)); });
+        var skQuick = [["저녁 18:00", 18], ["밤 21:00", 21], ["새벽 4:00", 4]].map(function (q) { return el("button", { type: "button", class: "sys-btn", text: q[0], onclick: function () { skRange.value = String(q[1]); ctx.setSkyHour(q[1]); skShow(); open(false); } }); });
+        var skOff = el("button", { type: "button", class: "sys-btn wf-go", text: "실제 시각으로", onclick: function () { ctx.setSkyHour(null); var d = new Date(ctx.clock()); skRange.value = String(d.getHours() + d.getMinutes() / 60); skShow(); ctx.log("world", "관리자: 하늘 시각 미리보기 끔"); } });
+        skRow = el("div", { class: "wf-prev" }, [el("span", { class: "sys-muted", text: "하늘 시각 미리보기 (기록은 바뀌지 않음)" }), skOut, skRange, el("div", { class: "wf-nav wf-nav2" }, skQuick), skOff]);
+        skShow();
+      }
+      panel.appendChild(el("div", { class: "wf-admin" }, [el("span", { class: "sys-cap", text: "관리자" }), el("div", { class: "wf-nav wf-nav2" }, [buildBtn, devBtn]), rsRow, skRow,
         el("div", { class: "wf-prev" }, [el("span", { class: "sys-muted", text: "나무 크기 미리보기 (기록은 바뀌지 않음)" }), lvOut, range, back])]));
       panel.appendChild(inner);
       var btn = el("button", { type: "button", class: "wf-menu" + (emergency ? " wf-alert" : ""), "aria-label": "메뉴 열기", "aria-expanded": "false" }, [el("span", { class: "wf-bars", "aria-hidden": "true" })]);

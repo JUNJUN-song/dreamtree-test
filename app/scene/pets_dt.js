@@ -98,7 +98,7 @@
       body: [[4.6, 4.3, 10, 0, 7.4, 0, "fur"], [4.8, 1.2, 1.1, 0, 9.2, 2.6, "furD"], [4.8, 1.2, 1.1, 0, 9.2, 0, "furD"], [4.8, 1.2, 1.1, 0, 9.2, -2.6, "furD"],   // slim body, three back stripes
              [3.6, 1, 6, 0, 5.5, 0.5, "white"], [3.2, 2.6, 0.8, 0, 6.6, 4.9, "white"]],                                                                    // cream belly and chest
       headAt: [0, 9.6, 5],
-      head: [[6, 5, 4.8, 0, 2.5, 1.5, "fur"], [4.6, 1.2, 4.4, 0, 0.1, 1.5, "fur"],                                                                         // skull and a narrower chin: the face tapers downward
+      head: [[6, 5, 6.4, 0, 2.5, 0.7, "fur"], [4.6, 1.2, 5.2, 0, 0.1, 1.1, "fur"],                                                                         // skull and a narrower chin: the face tapers downward
              [2, 1.5, 1.2, 1.9, 5.6, 1.3, "fur"], [1.1, 1.3, 1, 1.9, 6.9, 1.3, "fur"], [1.1, 1.2, 0.3, 1.9, 5.8, 2, "earIn"],                              // ears, pink inside
              [2, 1.5, 1.2, -1.9, 5.6, 1.3, "fur"], [1.1, 1.3, 1, -1.9, 6.9, 1.3, "fur"], [1.1, 1.2, 0.3, -1.9, 5.8, 2, "earIn"],
              [2.6, 1.9, 1.2, 0, 1.1, 4.4, "white"], [0.9, 0.6, 0.5, 0, 1.85, 5.1, "nose"], [1.1, 0.25, 0.25, 0, 0.75, 5, "mouth"],                         // cream muzzle standing out of the face by one block (user 2026-12-09: one block shorter), pink nose

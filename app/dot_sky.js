@@ -60,7 +60,7 @@
     var W = fr.contentWindow, D = W.dreamScene && W.dreamScene.debug;
     if (!D || !D.CLOCK || D.CLOCK.__dtDot) return null;
     D.CLOCK.__dtDot = true; D.CLOCK.every = 10;
-    D.CLOCK.now = function () { return new Date(ctx.clock()); };
+    D.CLOCK.now = function () { return new Date((ctx.skyClock || ctx.clock)()); };
     D.CLOCK.ext = function (date, TIMES) {
       var p = sunPosition(date.getTime(), SEOUL.lat, SEOUL.lon), e = Math.round(p.el / RAD * 4) / 4;   // quarter-degree steps: the scene eases between them
       var x = timeSet(TIMES, e, p.rising, Math.PI - p.az, p.el);

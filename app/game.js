@@ -170,6 +170,11 @@
   var dev = load(K.dev) || { offsetMs: 0, open: false };
   var logs = load(K.log) || [];
   function clock() { return Date.now() + (dev.offsetMs || 0); }
+  // admin sky preview (user 2026-12-09 "시각 바꾸기"): the sky alone shows today's date at the chosen hour; records keep clock()
+  var SKY_KEY = "dreamtree.admin.sky_hour";
+  function skyHour() { try { var v = sessionStorage.getItem(SKY_KEY); return v === null || v === "" ? null : +v; } catch (e) { return null; } }
+  function setSkyHour(h) { try { if (h === null) sessionStorage.removeItem(SKY_KEY); else sessionStorage.setItem(SKY_KEY, String(h)); } catch (e) { /* private mode */ } }
+  function skyClock() { var h = skyHour(), t = clock(); if (h === null || !isFinite(h)) return t; var d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime() + Math.round(h * 3600000); }
   function offNow() { return -new Date(clock()).getTimezoneOffset(); }
   function log(type, msg, data) {
     logs.push({ t: new Date().toISOString(), clock: new Date(clock()).toISOString(), type: type, msg: msg, data: data === undefined ? null : data });
@@ -340,7 +345,7 @@
   // ---------------------------------------------------------------- ctx: the one object every screen module receives
   function makeCtx() {
     var ctx = {
-      el: el, today: today, clock: clock, preview: preview, record: record, defineQuest: defineQuest, retireQuest: retireQuest,
+      el: el, today: today, clock: clock, skyClock: skyClock, skyHour: skyHour, setSkyHour: setSkyHour, preview: preview, record: record, defineQuest: defineQuest, retireQuest: retireQuest,
       REG: REG, N: N, S: S, XP: XP, G: G, DEMO: DEMO,
       load: load, save: save, log: log,
       toast: function (kind, text) { showToast({ kind: kind, text: text }); },

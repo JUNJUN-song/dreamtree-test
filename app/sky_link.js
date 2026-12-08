@@ -67,7 +67,7 @@
     try { Wn = fr.contentWindow; D = Wn.dreamScene.debug; T = Wn.THREE; } catch (e) { return null; }
     if (!S6 || !D || !D.Sky || !D.Sky.dome || !D.Post || !T || D.Sky.__dtSky) return null;
     var Sky = D.Sky, P = D.Post, place = SEOUL;
-    try { if (D.CLOCK) D.CLOCK.now = function () { return new Date(ctx.clock()); }; } catch (e) { /* older scene */ }
+    try { if (D.CLOCK) D.CLOCK.now = function () { return new Date((ctx.skyClock || ctx.clock)()); }; } catch (e) { /* older scene */ }
     var R = ATM_FACTOR * ISLAND_R_BENCH, HR = R / 2, HM = R / 4, kR = HR * (1 - Math.exp(-R / HR)), kM = HM * (1 - Math.exp(-R / HM));
     var sun = new T.Vector3(0, 1, 0);
     // ---- scene 6 atmosphere uniforms (setAtmosphere(40), CDENS 4, thresholds as scene 6) ----
@@ -120,7 +120,7 @@
     var last = null;
     function update() {
       if (!fr.isConnected) return;
-      var p = sunPosition(ctx.clock(), place.lat, place.lon), ce = Math.cos(p.el);
+      var p = sunPosition((ctx.skyClock || ctx.clock)(), place.lat, place.lon), ce = Math.cos(p.el);
       sun.set(Math.sin(p.az) * ce, Math.sin(p.el), -Math.cos(p.az) * ce).normalize();   // scene axes: north = -z, east = +x
       DU.uDay.value = Math.max(0, Math.min(1, (p.el / RAD + 8) / 8));                  // from civil twilight up the computed sky covers the night sky
       if (last && Math.abs(last.el - p.el) > 0.0005) panoFull = true;
