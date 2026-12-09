@@ -264,7 +264,33 @@
     return out;
   }
 
+  // ---- shooting stars (user 2026-12-10 "밤하늘에 별똥별이 떨어지는거"). No random numbers: the real clock is cut into 5 s slots
+  // and each slot's integer hash decides whether one meteor falls in it, when, where on the screen and how. The rate follows
+  // the real sky's yearly calendar: a sporadic base plus the three strong annual showers (peaks by solar longitude, as days
+  // of the year: Quadrantids 3 Jan, Perseids 12-13 Aug, Geminids 14 Dec; widths from their activity profiles). 메인 결정: the
+  // base rate (about one a minute) is a game rate, the real sporadic rate (a few an hour) would almost never be seen.
+  var MET_SLOT = 10000, MET_BASE = 0.45;   // brave-maker village: one every 14-30 s (about 22 s): here a 10 s slot holds one with 0.45   // a long slow meteor about once a minute (user 2026-12-10: long and slow, from many directions, "소원을 빌 수 있게")
+  var SHOWERS = [{ name: "Quadrantids", doy: 3.5, w: 0.6, k: 4.0 }, { name: "Perseids", doy: 224.5, w: 2.5, k: 3.0 }, { name: "Geminids", doy: 347.5, w: 2.0, k: 4.0 }];
+  function dayOfYear(ms) { var d = new Date(ms + KST_H * 3600000), y0 = Date.UTC(d.getUTCFullYear(), 0, 1); return (ms + KST_H * 3600000 - y0) / DAY_MS; }
+  function meteorRate(ms) {
+    var doy = dayOfYear(ms), r = 1;
+    SHOWERS.forEach(function (sh) { var x = Math.abs(doy - sh.doy); x = Math.min(x, Y - x); r += sh.k * Math.exp(-0.5 * (x / sh.w) * (x / sh.w)); });
+    return Math.min(0.9, MET_BASE * r);
+  }
+  // the meteor of one slot, or null. Screen coordinates: x -1..1 (left..right), y 0..1 (middle..top of the frame)
+  function meteorOf(slot) {
+    var t0 = slot * MET_SLOT, h = function (k) { return u01(slot >>> 0, 300 + k); };
+    if (h(0) >= meteorRate(t0)) return null;
+    // the brave-maker village meteor (user 2026-12-10 "용사키우기 버전에 별똥별은 그냥 잘 만들었으면서"; .site/village.html drawSky), its random
+    // numbers replaced by this slot's hash: 3.6 s, across the upper part of the sky being looked at, to the left or right (sgn),
+    // sloping gently down (-0.3), a long tail
+    var dur = 3600, sgn = h(3) < 0.5 ? 1 : -1;
+    return { slot: slot, start: t0 + Math.floor((MET_SLOT - dur) * h(5)), dur: dur, sgn: sgn, side: (h(6) - 0.5) * 1600 - sgn * 2700, up: 1300 + h(7) * 900 };
+  }
+  function meteorsAt(ms) { var k = Math.floor(ms / MET_SLOT), m = meteorOf(k); return m && ms >= m.start && ms < m.start + m.dur ? [m] : []; }
+
   var LOGIC = {
+    MET_SLOT: MET_SLOT, SHOWERS: SHOWERS, dayOfYear: dayOfYear, meteorRate: meteorRate, meteorOf: meteorOf, meteorsAt: meteorsAt,
     BIRTH_MS: BIRTH_MS, T0C: T0C, Y: Y, P_A: P_A, N_A: N_A, N_Y: N_Y, SEOUL: SEOUL, POLE_ALT: POLE_ALT, SAT: SAT, CONST: CONST, MW_G: MW_G, MW_C: MW_C,
     kepler: kepler, stateA: stateA, stateB: stateB, state: state, vecStar: vecStar, rotH: rotH, vecSiteV2: vecSiteV2, thetaV2: thetaV2,
     skyDays: skyDays, tauOf: tauOf, psiOf: psiOf, overlapMs: overlapMs, anchor: anchor, toScene: toScene, skyMatrix: skyMatrix, mul3: mul3,
@@ -308,6 +334,7 @@
     " float n = 0.66 * cF5(pw) + 0.22 * (1.0 - cB4(pw * 1.3)) + 0.34 * (big - 0.5), cov = mix(0.72, uCloudCov - 0.1, pow(uCloudAmt, 0.6)) + (1.0 - up) * 0.04, dn = smoothstep(cov, cov + 0.11, n) * smoothstep(0.0, 0.07, uCloudAmt);",
     " float fade = smoothstep(0.02, 0.16, ay) * mix(0.72, 1.0, up);",
     " return dn * fade * 0.94 * uNightCl; }"].join("\n");
+  // the shooting star: bright head, a tail that thins and fades; warm white like a real meteor's sodium/iron glow; night clouds hide it
   var STAR_V = [
     CLOUD,
     "attribute float aMag; attribute vec3 aCol; attribute vec2 aTw;",
@@ -449,7 +476,12 @@
     var satB = satMesh("B", 0.37), satA = satMesh("A", 0.71);
     var CRU = Object.assign({ uK: { value: COR_K }, uE: { value: 0 }, uPx: U.uPx, uT: U.uT }, CU);
     var corona = new T.Mesh(new T.PlaneGeometry(2, 2), addMat(CRU, COR_V, COR_F, { extensions: { derivatives: true } }));
-    var objs = [mw, stars, hero, corona, satA, satB], order = [-8.96, -8.9, -8.85, -8.83, -8.81, -8.8];   // B over A (B nearer): at the yearly triple B shows on A's face
+    // the shooting star: one camera-facing ribbon (tail -> head), its four corners set every frame
+    var meteor = new T.Line(new T.BufferGeometry().setAttribute("position", new T.BufferAttribute(new Float32Array(6), 3)), new T.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, blending: T.AdditiveBlending, depthWrite: false }));
+    var mhg = new T.BufferGeometry(); mhg.setAttribute("position", new T.BufferAttribute(new Float32Array(3), 3));
+    var meteorHead = new T.Points(mhg, new T.PointsMaterial({ color: 0xffffff, size: 2, sizeAttenuation: false, transparent: true, opacity: 0, depthWrite: false })); meteor.visible = meteorHead.visible = false;
+    meteorHead.renderOrder = -8.839; meteorHead.frustumCulled = false; meteorHead.matrixAutoUpdate = false; scene.add(meteorHead);
+    var objs = [mw, stars, hero, meteor, corona, satA, satB], order = [-8.96, -8.9, -8.85, -8.84, -8.83, -8.81, -8.8];   // B over A (B nearer): at the yearly triple B shows on A's face
     objs.forEach(function (o, j) { o.renderOrder = order[j]; o.frustumCulled = false; o.matrixAutoUpdate = false; scene.add(o); });
     // the scene's own square stars and its painted night moon give way to this sky (Sky.apply runs every frame)
     var lastEl = 0;
@@ -532,13 +564,34 @@
         ce[0] = vR.x * cs; ce[1] = vR.y * cs; ce[2] = vR.z * cs; ce[3] = 0; ce[4] = vU.x * cs; ce[5] = vU.y * cs; ce[6] = vU.z * cs; ce[7] = 0;
         ce[8] = -vD.x * cs; ce[9] = -vD.y * cs; ce[10] = -vD.z * cs; ce[11] = 0; ce[12] = p.x + vD.x * R_SAT * 1.001; ce[13] = p.y + vD.y * R_SAT * 1.001; ce[14] = p.z + vD.z * R_SAT * 1.001; ce[15] = 1; corona.matrix.copy(corona.matrixWorld); }
     }
+    // the shooting star of this moment (meteorsAt: the real clock, also while the admin holds the sky at a fixed hour), placed on the screen where the camera looked when it began
+    var mShift = 0, mCache = { slot: -1 }, mS = new T.Vector3(), mE = new T.Vector3(), mH = new T.Vector3(), mT = new T.Vector3(), mW = new T.Vector3(), mF = new T.Vector3();
+    function meteorFrame(cam) {
+      var ms = ctx.clock() + mShift, list = meteorsAt(ms), vis = cur ? cur.gate * (1 - Math.max(0, Math.min(1, (cur.sunEl + 8) / 8))) : 0;
+      vis *= 1 - 0.9 * Math.max(0, Math.min(1, CU.uCloudAmt.value || 0));
+      if (!list.length || vis < 0.02) { meteor.visible = meteorHead.visible = false; return; }
+      var m = list[0];
+      if (mCache.slot !== m.slot) {   // brave-maker: from = camera + forward 9000 + right (side) + up (up); dir = right * sgn + up * -0.3
+        cam.getWorldDirection(mF); vR.crossVectors(mF, ups).normalize(); vU.crossVectors(vR, mF);
+        mCache.slot = m.slot; mCache.F = mF.clone().multiplyScalar(9000).addScaledVector(vR, m.side).addScaledVector(vU, m.up).toArray();
+        mCache.D = vR.clone().multiplyScalar(m.sgn).addScaledVector(vU, -0.3).normalize().toArray();
+      }
+      mS.fromArray(mCache.F); mE.fromArray(mCache.D);
+      var q = (ms - m.start) / m.dur, R = 650 / 9000, p = cam.position, arr = meteor.geometry.attributes.position.array;
+      mH.copy(mS).addScaledVector(mE, q * 5600).multiplyScalar(R); mT.copy(mS).addScaledVector(mE, Math.max(0, q * 5600 - 2600 * Math.min(1, q * 2.5))).multiplyScalar(R);   // a long tail, slowly across the sky
+      arr[0] = mH.x + p.x; arr[1] = mH.y + p.y; arr[2] = mH.z + p.z; arr[3] = mT.x + p.x; arr[4] = mT.y + p.y; arr[5] = mT.z + p.z; meteor.geometry.attributes.position.needsUpdate = true;
+      var op = vis * Math.min(1, Math.sin(Math.PI * q) * 2.2); meteor.material.opacity = op;
+      var ha = mhg.attributes.position.array; ha[0] = arr[0]; ha[1] = arr[1]; ha[2] = arr[2]; mhg.attributes.position.needsUpdate = true; meteorHead.material.opacity = op; meteorHead.material.size = 2 * px();
+      meteor.visible = meteorHead.visible = true;
+    }
     objs.forEach(function (o) { o.onBeforeRender = frame; });
+    stars.onBeforeRender = function (r, s, cam) { frame(r, s, cam); try { meteorFrame(cam); } catch (er) { meteor.visible = meteorHead.visible = false; meteor.userData.err = String(er && er.message || er); } };
     refresh();
     var A = cur.A, B = cur.B, aa = altAz(A.v), ba = altAz(B.v), nx = new Date(cur.nextOverlap.ms);
     ctx.log("world", "밤하늘 연결: 별 " + n + "개(별자리 " + CONST.length + "종), 용사의 별 = 하늘의 극(고도 " + POLE_ALT.toFixed(1) + "°, 북), 하늘 24시간 1회전 · 위성 A(CA3, 최대 " + SAT.A.D + "°) 고도 " + aa.alt.toFixed(1) + "° 지름 " + A.diameterDeg.toFixed(3) + "° 밝은 몫 " + A.lit.toFixed(2) +
       " · 위성 B(B1_30, " + SAT.B.D + "°) 고도 " + ba.alt.toFixed(1) + "° · 다음 겹침 " + nx.toISOString() + " · 태양 " + cur.sunEl.toFixed(1) + "° 한계 등급 " + (cur.gate > 0 ? cur.mLim.toFixed(1) : "낮"));
     root.DT_NIGHT_LINK.current = function () { return cur; };
-    root.DT_NIGHT_LINK.debug = { objects: { mw: mw, stars: stars, hero: hero, corona: corona, satA: satA, satB: satB }, camera: function () { return camLast; } };
+    root.DT_NIGHT_LINK.debug = { meteorShift: function (v) { mShift = +v || 0; }, objects: { meteor: meteor, mw: mw, stars: stars, hero: hero, corona: corona, satA: satA, satB: satB }, camera: function () { return camLast; } };
     return { stars: n, hero: altAz(cur.hero), A: { altAz: aa, diameterDeg: A.diameterDeg, lit: A.lit, sepDeg: A.sepDeg }, B: { altAz: ba, diameterDeg: B.diameterDeg, lit: B.lit, sepDeg: B.sepDeg }, nextOverlapMs: cur.nextOverlap.ms, sunEl: cur.sunEl };
   }
 

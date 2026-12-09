@@ -79,7 +79,19 @@
     update: [[659, 0, .1, "triangle", .06], [988, .1, .2, "triangle", .06]],
     tap: [[1200, 0, .04, "sine", .03]],
   };
-  function play(name) { var a = ac(), s = SOUNDS[name]; if (!a || !s) return; s.forEach(function (n) { tone(a, n[0], n[1], n[2], n[3], n[4]); }); }
+  /* the light coming down at the opening (user 2026-12-10 "위이이이이잉"): a long humming sweep rising in pitch, two voices a few hertz apart
+     so it beats ("wing"), a slow vibrato, a soft breathy shimmer above; it swells for 1.5 s while the beam comes down and fades as it lands */
+  function descend(a) {
+    var t = a.currentTime, out = a.createGain(); out.gain.setValueAtTime(0.0001, t); out.gain.exponentialRampToValueAtTime(0.09, t + 0.6);
+    out.gain.setValueAtTime(0.09, t + 1.4); out.gain.exponentialRampToValueAtTime(0.0001, t + 2.6); out.connect(a.destination);
+    var lfo = a.createOscillator(), lg = a.createGain(); lfo.frequency.value = 5.5; lg.gain.value = 7; lfo.connect(lg); lfo.start(t); lfo.stop(t + 2.7);
+    [[0, "sine", 1], [3.5, "sine", 0.8], [0, "triangle", 0.18, 2]].forEach(function (v) {
+      var o = a.createOscillator(), g = a.createGain(), m = v[3] || 1; o.type = v[1];
+      o.frequency.setValueAtTime((240 + v[0]) * m, t); o.frequency.exponentialRampToValueAtTime((620 + v[0]) * m, t + 1.5); o.frequency.exponentialRampToValueAtTime((560 + v[0]) * m, t + 2.6);
+      lg.connect(o.frequency); g.gain.value = v[2]; o.connect(g); g.connect(out); o.start(t); o.stop(t + 2.7);
+    });
+  }
+  function play(name) { var a = ac(), s = SOUNDS[name]; if (a && name === "descend") { try { descend(a); } catch (e) { /* sound is optional */ } return; } if (!a || !s) return; s.forEach(function (n) { tone(a, n[0], n[1], n[2], n[3], n[4]); }); }
 
   // ---------------------------------------------------------------- particles (voxel squares, one canvas over the page)
   var cv = null, ctx2 = null, parts = [], raf = 0;
