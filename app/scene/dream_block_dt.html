@@ -8274,7 +8274,7 @@ float dtShadow( sampler2D map, vec2 size, float bias, float radius, vec4 coord )
      보이는 모습만 바꾼다: 나무 자체(성장 값 · 뼈대 · 코어)는 그대로 지어 두고, 1 · 2단계는 작은 블록 묘목을 세우고 3단계에서 진짜 나무가 묘목 크기에서 제 크기로 자라며 잎이 차오른다.
      intro(0) 나무 없음 · intro('seed') 씨앗 빛 · intro(1 | 2 | 3) 다음 단계로 자란다(바로 다음 단계가 아니면 그 모습으로 바로 바뀐다) · intro('off') 평소대로. 3단계가 끝나면 스스로 평소로 돌아간다 */
   const Intro = {
-    on: false, stage: 3, from: 3, t: 1, dur: 1, seedT: -1, leaves0: 1, g: null, moving: false, DUR: [0, 1.8, 2.2, 3.6], S0: 0.25,
+    on: false, stage: 3, from: 3, t: 1, dur: 1, seedT: -1, leaves0: 1, g: null, moving: false, DUR: [0, 1.8, 2.2, 4.0], S0: 0.25,
     make() {
       if (this.g) return; const g = this.g = new THREE.Group(), box = new THREE.BoxGeometry(1, 1, 1);
       const solid = (col, par) => { const m = new THREE.Mesh(box, new THREE.MeshStandardMaterial({ color: col, roughness: 0.9, emissive: col, emissiveIntensity: 0.22 })); m.castShadow = true; (par || g).add(m); return m; };
@@ -8293,7 +8293,6 @@ float dtShadow( sampler2D map, vec2 size, float bias, float radius, vec4 coord )
       if (v === 'off') { this.finish(); return; }
       if (v === 'seed') { if (!this.on || this.stage !== 0) this.jump(0); this.seedT = 0; return; }
       v = +v; if (!isFinite(v)) return; v = clamp(Math.round(v), 0, 3);
-      if (v >= 3) { this.finish(); return; }   /* 3단계는 컷으로 바로 기본 나무(사용자 2026-12-10 "자라는 모습이 이상한데 그냥 마지막은 컷으로 전환") */
       if (this.on && v === this.stage + 1 && this.t >= 1) { this.from = this.stage; this.stage = v; this.t = 0; this.dur = this.DUR[v]; return; }
       if (this.on && v === this.stage) return;
       this.jump(v);
@@ -8324,11 +8323,11 @@ float dtShadow( sampler2D map, vec2 size, float bias, float radius, vec4 coord )
       const H1 = 3 * U, W1 = 0.6 * U, H2 = S0 * trunkH, W2 = Math.max(W1, S0 * bR * 1.4), L1 = 0.8 * U, L2 = 1.2 * U;
       let sc = S0;
       if (tg) {
-        const p0 = tg.userData.ip0 || (tg.userData.ip0 = tg.position.clone()); sc = lerp(S0, 1, smooth(0, 1, q)); const py = gy - p0.y;
+        const p0 = tg.userData.ip0 || (tg.userData.ip0 = tg.position.clone()); sc = lerp(S0, 1, q); const py = gy - p0.y;
         tg.visible = q > 0.001; tg.scale.setScalar(sc); tg.position.set(p0.x, p0.y + py * (1 - sc), p0.z);
       }
-      TREE.leaves = this.leaves0 * smooth(0.2, 1, q);
-      const a = clamp(ph, 0, 1), b = clamp(ph - 1, 0, 1), fade = 1 - smooth(0, 0.45, q), sap = ph > 0.001 && fade > 0.001;
+      TREE.leaves = this.leaves0;   /* 잎은 처음부터 다 달린 채 자란다(사용자 2026-12-10: 가지만 보이다 잎이 한꺼번에 생기는 것이 어색함) */
+      const a = clamp(ph, 0, 1), b = clamp(ph - 1, 0, 1), fade = 1 - smooth(0, 0.2, q), sap = ph > 0.001 && fade > 0.001;
       const h = (b > 0 ? lerp(H1, H2, smooth(0, 1, b)) : H1 * smooth(0, 0.8, a)) * (q > 0 ? sc / S0 : 1), w = (b > 0 ? lerp(W1, W2, b) : W1 * smooth(0, 0.3, a)) * (q > 0 ? 0.9 : 1);
       const ls = (b > 0 ? lerp(L1, L2, b) : L1 * smooth(0.4, 1, a)) * fade * (1 + 0.04 * Math.sin(tt * 2.1)), fold = lerp(1.3, 0.25, smooth(0.5, 1, a)) + 0.05 * Math.sin(tt * 1.7) + 1.1 * (1 - fade);
       this.stem.visible = sap; this.stem.scale.set(w, Math.max(h, 0.001), w); this.stem.position.set(0, gy + h / 2, 0); this.stem.material.color.copy(this.cA).lerp(this.cB, smooth(0.3, 1, b)); this.stem.material.emissive.copy(this.stem.material.color);
