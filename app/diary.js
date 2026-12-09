@@ -66,8 +66,56 @@
         stickers: Array.isArray(e.stickers) ? e.stickers.filter(function (p) { return p && typeof p.s === "string" && num01(p.x) && num01(p.y); })
           .map(function (p) { return { s: p.s, x: p.x, y: p.y }; }) : []
       };
-      return hasContent(out) ? out : null;
+      var ob = cleanObs(e.obs); if (ob) out.obs = ob;
+      return hasContent(out) || ob ? out : null;
     }
+    /* First-look template (diary final handoff 2026-12-03, section 4 "Genesis Observation"): the design of a day's page is not
+       decided until the page is first shown; then one of four templates is fixed and stored, and never drawn again.
+         01 neat diary · 03 crossing diary · 07 free collage · 09 quiet margins  (the last digit of a prime above 5)
+       Candidate rule "diary-obs/c1" (the handoff's adapter is itself a proposal to be verified, and the app has no root-wave
+       channel for the diary): the day's resonance score at the first look picks the place in a fixed prime table
+       (4096 primes above 5), shifted by the page's own day number so that pages first seen together still differ.
+         i = (min(N - 1, floor(score / 100 * N)) + dayNumber(date)) mod N,  template = P[i] mod 10
+       No random number is used. Without a resonance score (no birth data) the score counts as 50. */
+    var OBS_V = "diary-obs/c1", TEMPLATES = ["01", "03", "07", "09"];
+    var PRIMES = (function () { var out = [], n = 7; while (out.length < 4096) { var p = true; for (var k = 3; k * k <= n; k += 2) if (n % k === 0) { p = false; break; } if (p) out.push(n); n += 2; } return out; })();
+    function dayNumber(date) { var m = DAY_RE.exec(date); return m ? Math.round(Date.UTC(+m[1], +m[2] - 1, +m[3]) / 86400000) : 0; }
+    function cleanObs(o) {
+      if (!o || typeof o !== "object" || TEMPLATES.indexOf(o.tpl) < 0) return null;
+      return { v: typeof o.v === "string" ? o.v : OBS_V, tpl: o.tpl, prime: +o.prime || 0, index: +o.index || 0, score: typeof o.score === "number" && isFinite(o.score) ? o.score : null, at: typeof o.at === "number" && isFinite(o.at) ? o.at : 0 };
+    }
+    function observe(score, date, at) {
+      var n = PRIMES.length, has = typeof score === "number" && isFinite(score), u = Math.min(1, Math.max(0, (has ? score : 50) / 100));
+      var i = (Math.min(n - 1, Math.floor(u * n)) + dayNumber(date)) % n, p = PRIMES[i];
+      return { v: OBS_V, tpl: ("0" + (p % 10)).slice(-2), prime: p, index: i, score: has ? score : null, at: typeof at === "number" && isFinite(at) ? at : 0 };
+    }
+    // The first look is kept; a later one returns what is stored (kept: true).
+    function commitObs(store, date, obs) {
+      var st = normalize(store);
+      if (!isDay(date)) return fail("BAD_DATE");
+      var e = entryOf(st, date);
+      if (e.obs) return { ok: true, store: st, obs: e.obs, kept: true };
+      var o = cleanObs(obs); if (!o) return fail("BAD_OBS");
+      e.obs = o; st.days[date] = e;
+      return { ok: true, store: st, obs: o, kept: false };
+    }
+    /* Mission notes of a day (quest_ui.js, "dreamtree.v1.qnotes" {day: {key: {memo, photos}}}) as the diary shows them:
+       [{key, memo, photos}] in the stored order; an entry with neither a memo nor a photo is left out. */
+    function missionNotes(notes, date) {
+      var dd = notes && typeof notes === "object" ? notes[date] : null, out = [];
+      if (!dd || typeof dd !== "object") return out;
+      Object.keys(dd).forEach(function (k) {
+        var e = dd[k]; if (!e || typeof e !== "object") return;
+        var memo = typeof e.memo === "string" ? e.memo : "", ph = Array.isArray(e.photos) ? e.photos.filter(function (p) { return typeof p === "string" && p; }) : [];
+        if (memo.trim() || ph.length) out.push({ key: k, memo: memo, photos: ph });
+      });
+      return out;
+    }
+    function noteDays(notes) {
+      return Object.keys(notes && typeof notes === "object" ? notes : {}).filter(function (dt) { return isDay(dt) && missionNotes(notes, dt).length > 0; });
+    }
+    // Tilt of the k-th photo of a page in degrees (-7 .. +7), from the stored prime: fixed with the observation.
+    function tiltOf(obs, k) { return obs ? ((obs.prime * (k + 3)) % 15) - 7 : 0; }
     // A fresh, valid copy of a stored diary (anything malformed is left out; empty days are dropped).
     function normalize(raw) {
       var out = { days: {}, seen: 0 };
@@ -79,7 +127,7 @@
       return out;
     }
     function entryOf(st, date) { return st.days[date] || { memo: "", photos: [], stickers: [] }; }
-    function put(st, date, e) { if (hasContent(e)) st.days[date] = e; else delete st.days[date]; }
+    function put(st, date, e) { if (hasContent(e) || e.obs) st.days[date] = e; else delete st.days[date]; }
     function fail(reason) { return { ok: false, reason: reason }; }
 
     // ---- special events (J5 subset of the demo), from the ledger's confirm events and the fruit list.
@@ -219,7 +267,7 @@
     function recordDays(res, store, events) {
       var set = {}, st = normalize(store);
       Object.keys(res || {}).forEach(function (d) { if (isDay(d)) set[d] = true; });
-      Object.keys(st.days).forEach(function (d) { set[d] = true; });
+      Object.keys(st.days).forEach(function (d) { if (hasContent(st.days[d])) set[d] = true; });   // a stored template alone makes no page
       (events || []).forEach(function (ev) { if (ev && isDay(ev.day)) set[ev.day] = true; });
       return Object.keys(set).sort(byDay).reverse();
     }
@@ -254,7 +302,8 @@
       specialEvents: specialEvents, nextSticker: nextSticker, inventory: inventory, place: place, remove: remove,
       setMemo: setMemo, addPhoto: addPhoto, removePhoto: removePhoto, photoIds: photoIds,
       results: results, dayResults: dayResults, tally: tally, tallyText: tallyText, recordDays: recordDays,
-      months: months, years: years, weekday: weekday
+      months: months, years: years, weekday: weekday,
+      OBS_V: OBS_V, TEMPLATES: TEMPLATES, PRIMES: PRIMES, dayNumber: dayNumber, observe: observe, commitObs: commitObs, missionNotes: missionNotes, noteDays: noteDays, tiltOf: tiltOf
     };
   })();
 
@@ -308,6 +357,9 @@
     "diary.ev.level": "레벨 {from} → {to}",
     "diary.photoAlt": "{date} 사진 {n}",
     "diary.photoDel": "사진 지우기",
+    "diary.mission.title": "오늘의 미션 기록",
+    "diary.mission.photoAlt": "{name} 사진",
+    "diary.own": "내가 덧붙이는 글과 사진",
     "diary.photoDelConfirm": "이 사진을 지울까요? 지운 사진은 되돌릴 수 없어요.",
     "diary.photoDelFail": "사진을 지우지 못했어요.",
     "diary.placeFail": "스티커를 붙이지 못했어요.",
@@ -478,7 +530,8 @@
     var st = readStore(ctx), evs = events(ctx);
     var res = L.dayResults(ctx.L && ctx.L.events);
     var tRes = res[today] || L.results(safePreview(ctx));
-    var all = L.recordDays(res, st, evs);
+    var all = L.recordDays(res, st, evs), qnotes = readNotes(ctx);
+    L.noteDays(qnotes).forEach(function (nd) { if (all.indexOf(nd) < 0) all.push(nd); }); all.sort(); all.reverse();   // a day with a mission note has a page
     if (tRes && all.indexOf(today) < 0) { all.push(today); all.sort(); all.reverse(); }
     var yrs = L.years(all, today);
     if (!ui.year || yrs.indexOf(ui.year) < 0) ui.year = ty;
@@ -493,7 +546,7 @@
 
     var rootEl = el("section", { class: "sys-win d-root" + (ui.turn ? " d-turning" : ""), "aria-label": tr("diary.title") });
     ui.turn = false;
-    var P = { ctx: ctx, root: rootEl, evs: evs, today: today, freshSet: freshSet, msgs: [], msgTimer: 0, focusables: {} };
+    var P = { ctx: ctx, root: rootEl, evs: evs, today: today, freshSet: freshSet, msgs: [], msgTimer: 0, focusables: {}, qnotes: qnotes, names: names };
 
     add(rootEl, el("p", { class: "sys-cap", text: "SYSTEM · MEMORY" }));
     add(rootEl, el("h2", { class: "sys-title", text: tr("diary.title") }));
@@ -658,6 +711,36 @@
       el("ul", { class: "d-qlist" }, rows)
     ]);
   }
+  // ---- mission notes of the day, laid out by the page's first-look template
+  var NOTES_KEY = "dreamtree.v1.qnotes";
+  var TPL_CLASS = { "01": "d-tpl-01", "03": "d-tpl-03", "07": "d-tpl-07", "09": "d-tpl-09" };
+  function readNotes(ctx) { var n = null; try { n = ctx.load ? ctx.load(NOTES_KEY) : JSON.parse(localStorage.getItem(NOTES_KEY) || "null"); } catch (e) { n = null; } return n && typeof n === "object" ? n : {}; }
+  function obsOf(P, date) {            // the page is observed when it is first drawn in the diary; afterwards the stored one is used
+    var st = readStore(P.ctx), e = st.days[date];
+    if (e && e.obs) return e.obs;
+    var score = null;
+    try { var rv = root.DT_RESONANCE ? root.DT_RESONANCE.today(P.ctx) : null; if (rv && rv.reading && typeof rv.reading.score === "number") score = rv.reading.score; } catch (er) { score = null; }
+    var out = L.commitObs(st, date, L.observe(score, date, P.ctx.clock ? Math.floor(P.ctx.clock()) : 0));
+    if (out.ok && !out.kept && writeStore(P.ctx, out.store)) logTo(P.ctx, "diary", "일기장 틀 확정: " + date + " 틀 " + out.obs.tpl + " (소수 " + out.obs.prime + ")");
+    return out.ok ? out.obs : null;
+  }
+  function missionBlock(P, date, obs) {
+    var el = P.ctx.el, list = L.missionNotes(P.qnotes, date), k = 0;
+    if (!list.length) return null;
+    var cards = list.map(function (n, i) {
+      var name = n.key.slice(0, 2) === "Q:" ? questName(P.ctx, n.key.slice(2)) : (P.names[n.key] || n.key);
+      var photos = n.photos.map(function (id) {
+        var fig = el("figure", { class: "d-pola d-mpola", style: "--d-tilt:" + L.tiltOf(obs, k++) + "deg" }, [
+          el("img", { "data-pid": id, alt: tr("diary.mission.photoAlt", { name: name }) }), el("figcaption", { text: name })]);
+        return fig;
+      });
+      return el("div", { class: "d-mcard" + (i % 2 ? " d-alt" : "") }, only([
+        el("p", { class: "d-mname", text: name }),
+        photos.length ? el("div", { class: "d-mphotos" }, photos) : null,
+        n.memo.trim() ? el("p", { class: "d-mmemo", text: n.memo }) : null]));
+    });
+    return el("section", { class: "d-missions" }, [el("p", { class: "d-sub", text: tr("diary.mission.title") })].concat(cards));
+  }
   function eventLine(el, ev) {           // §5: one factual auto line and its one sticker
     var name = stName(ev.sticker);
     return el("div", { class: "d-event d-ev-" + ev.type }, [
@@ -788,6 +871,8 @@
     pg.appendChild(header(el, date, true));
     if (root.DT_RESONANCE) { try { root.DT_RESONANCE.today(P.ctx); } catch (e) { /* no source */ } add(pg, root.DT_RESONANCE.diaryLine(P.ctx, date)); }   // the day's resonance as it was shown (stored once per day)
     add(pg, questBlock(P, r, names, !(P.ctx.L && P.ctx.L.isConfirmed && P.ctx.L.isConfirmed(date))));
+    { var ob = obsOf(P, date); if (ob) pg.classList.add(TPL_CLASS[ob.tpl]); add(pg, missionBlock(P, date, ob)); }
+    add(pg, el("p", { class: "d-sub d-own", text: tr("diary.own") }));
     dayEvs.forEach(function (ev) { pg.appendChild(eventLine(el, ev)); });
     P.todayPhotos = add(pg, el("div", { class: "d-photos" }));
     P.file = add(pg, el("input", { type: "file", accept: "image/*", multiple: "", class: "d-hide", tabindex: "-1", "aria-hidden": "true",
@@ -821,6 +906,7 @@
     pg.appendChild(header(el, date, false));
     if (root.DT_RESONANCE) add(pg, root.DT_RESONANCE.diaryLine(P.ctx, date));
     add(pg, questBlock(P, r, names, false));
+    { var ob = obsOf(P, date); if (ob) pg.classList.add(TPL_CLASS[ob.tpl]); add(pg, missionBlock(P, date, ob)); }
     dayEvs.forEach(function (ev) { pg.appendChild(eventLine(el, ev)); });
     if (e && e.photos.length) pg.appendChild(el("div", { class: "d-photos" }, e.photos.map(function (id, i) { return polaroid(P, date, id, i, false); })));
     pg.appendChild(pastMemo(P, date));
@@ -843,5 +929,5 @@
     });
   }
 
-  root.DT_DIARY = { view: view, events: events, unseen: unseen, clearAll: clearAll, KEY: KEY, stickerUrl: stickerUrl };
+  root.DT_DIARY = { view: view, events: events, unseen: unseen, clearAll: clearAll, KEY: KEY, stickerUrl: stickerUrl, photos: { url: photoUrl, store: storePhoto, del: delPhoto } };   // photos: the same photo store for the per-mission notes (quest_ui.js)
 })(typeof window !== "undefined" ? window : this);

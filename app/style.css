@@ -144,7 +144,11 @@ details.sys-win[open] > summary { margin-bottom: var(--sp-2); }
 .gembox { display: flex; align-items: center; gap: var(--sp-4); margin: var(--sp-4) 0 var(--sp-2); padding: var(--sp-3); border: 1px solid var(--dt-line-2);
   border-radius: var(--r-md); background: var(--dt-tile); }
 .gembox .sys-muted { margin: 0; }
-.gem { flex: none; width: 72px; height: 72px; }
+.gem { flex: none; width: 112px; height: 112px; filter: drop-shadow(0 0 10px rgba(180, 210, 255, .45)) drop-shadow(0 3px 6px rgba(0, 0, 0, .45)); animation: gemBreath 5s ease-in-out infinite; }
+.gem-star { transform-origin: 84px 37px; animation: gemStar 3.2s ease-in-out infinite; }
+@keyframes gemBreath { 0%, 100% { filter: drop-shadow(0 0 7px rgba(180, 210, 255, .3)) drop-shadow(0 3px 6px rgba(0, 0, 0, .45)); } 50% { filter: drop-shadow(0 0 16px rgba(200, 225, 255, .7)) drop-shadow(0 3px 6px rgba(0, 0, 0, .45)); } }
+@keyframes gemStar { 0%, 100% { opacity: .15; transform: scale(.6); } 50% { opacity: 1; transform: scale(1.1); } }
+@media (prefers-reduced-motion: reduce) { .gem, .gem-star { animation: none; } }
 
 /* ---- developer panel (game.js, dev_tools.js) */
 .dev .devt { width: 100%; border-collapse: collapse; font-size: var(--fs-12); line-height: var(--lh-ui); }

@@ -140,3 +140,16 @@ details.q-why[open] > summary .q-nm::after { content: "▾"; }
   .q-in, .q-grow, .q-exp, .q-clear .q-cap { animation: none; }
   .q-bar > i { transition: none; }
 }
+
+/* per-mission note (memo + photos), 2026-12-09 */
+.q-note { margin: var(--sp-4) 0 0; padding: var(--sp-3); border: 1px solid rgba(120, 170, 220, .35); border-radius: var(--r-md); background: rgba(10, 22, 40, .55); text-align: left; }
+.q-note-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--sp-2); margin: 0 0 var(--sp-2); }
+.q-note-in { display: block; width: 100%; min-height: 84px; box-sizing: border-box; padding: var(--sp-2); resize: vertical; font: inherit; font-size: var(--fs-15); line-height: 1.5; color: inherit; background: rgba(0, 0, 0, .28); border: 1px solid rgba(120, 170, 220, .4); border-radius: var(--r-sm, 6px); }
+.q-note-in:focus { outline: 2px solid rgba(120, 190, 255, .6); outline-offset: 1px; }
+.q-note-photos { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin: var(--sp-2) 0 0; }
+.q-note-fig { position: relative; margin: 0; width: 84px; height: 84px; border-radius: 6px; overflow: hidden; background: rgba(255, 255, 255, .08); }
+.q-note-fig img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.q-note-x { position: absolute; top: 2px; right: 2px; width: 26px; height: 26px; border: 0; border-radius: 50%; background: rgba(0, 0, 0, .6); color: #fff; font-size: 16px; line-height: 1; cursor: pointer; }
+.q-note-add { position: relative; margin: var(--sp-2) 0 0; cursor: pointer; }
+.q-note-file { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.q-note-msg { min-height: 1.2em; margin: var(--sp-1) 0 0; font-size: var(--fs-13, 13px); }

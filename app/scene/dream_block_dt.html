@@ -1113,7 +1113,7 @@ const Terrain = {
   _mods: [], _subs: [], _tiles: new Map(), _nH: 0, _nM: 0, _ext: null, _built: false,
   get revision() { return this.S.revision; },
 
-  outline(th) { return WORLD.R * (1 + 0.045 * Math.sin(2 * th + 0.6) + 0.035 * Math.sin(3 * th + 2.1) + 0.018 * Math.sin(5 * th + 4.0)); },   // 원이 아닌 유기적인 외곽선
+  outline(th) { return WORLD.R * (1 + 0.085 * Math.sin(2 * th + 0.6) + 0.06 * Math.sin(3 * th + 2.1) + 0.03 * Math.sin(5 * th + 4.0) + 0.015 * Math.sin(8 * th + 1.3)); },   /* 사용자 2026-12-09 "섬의 모양도 너무 동그래서 예쁘지 않고": 굴곡을 약 두 배로(반지름 0.81 ~ 1.19 배. 전 0.90 ~ 1.10) */   // 원이 아닌 유기적인 외곽선
   /* 본섬의 매끈한 땅 높이(바탕 모양 2판: 평지가 섞인 땅. 수치는 TERRA_CFG.shape). 가운데는 나무가 선 둔덕 그대로,
      그 둘레에 높이가 서로 다른 너른 단(flats)이 나무를 감싸듯 놓이고, 단과 단 사이에는 낮은 언덕(knolls)과 완만한 굴곡이 있다.
      가장자리(shoulder 부터)는 둥글게 내려가 말리는 가장자리로 이어진다.
@@ -1895,8 +1895,10 @@ const ELEM = {
     this.shares = s.slice(); this.x = x; this.k = kk; this.sig = sig;
     // 메인 결정(결정 141 보충 2, 사용자 "나무의 디자인이 똑같음"): 차이를 크게. 고른 몫(x = 1)에서 1(오늘의 나무 그대로),
     // 없으면 0.45, 많을수록 x^1.6(비중 0.4 → 1.74, 0.6 → 2.4, 한도 2.6). 금은 굽음을 1/x^1.4로(많을수록 곧게, 0.35~1.6)
-    const f = v => Math.max(0.45, Math.min(2.6, Math.pow(v, 1.6)));
-    this.wood = f(x[0]); this.fire = f(x[1]); this.earth = f(x[2]); this.metal = Math.max(0.35, Math.min(1.6, Math.pow(Math.max(x[3], 0.2), -1.4))); this.water = f(x[4]);
+    /* 2026-12-09 사용자: "예쁘다는 틀 안에서 변화", "밝은 세계 나무 모양이면 아님"(목이 약한 사주에서 잎 덩어리가 절반으로 줄어 밝은 세계의 우산 나무가 앙상했다).
+       세계의 나무 모양이 먼저다: 오행이 모양을 바꾸는 폭을 0.45 ~ 2.6 에서 0.8 ~ 1.4 로, 금의 굽음은 0.35 ~ 1.6 에서 0.75 ~ 1.3 으로 좁혔다(메인 결정: 폭의 수) */
+    const f = v => Math.max(0.8, Math.min(1.4, Math.pow(v, 1.6)));
+    this.wood = f(x[0]); this.fire = f(x[1]); this.earth = f(x[2]); this.metal = Math.max(0.75, Math.min(1.3, Math.pow(Math.max(x[3], 0.2), -1.4))); this.water = f(x[4]);
     this.waterOn = x[4] >= 1.3;                                           // 메인 결정(결정 141 보충): 수가 고른 몫의 1.3배(비중 약 0.34) 이상이면 어느 분위기에서도 물줄기
     this.fireGlow = 0.12 * Math.max(0, x[1] - 1);                         // 메인 결정(결정 141 보충): 화가 많은 나무는 낮에도 꽃이 빛난다
     this.fireTint = clamp(0.6 * (x[1] - 1), 0, 0.75);                    // 메인 결정(결정 141 보충): 화가 많으면 꽃빛이 붉은 쪽(결정 14 화 = 붉은)으로 물든다. 고른 몫 이하면 0
@@ -2214,7 +2216,7 @@ const ATOMS = {
   /* 잎 셰이더에 넣을 오행 색(선형 색 공간의 상수 다섯) */
   /* 잎에 섞는 오행 색은 잎다운 색으로 옮긴다(2026-12-09 사용자: "나뭇잎 색상이 이상해" — 금 하양 · 수 하늘이 섞이면 눈 덮인 듯 하얗고 파란 잎이 됐다. 메인 결정):
      목 초록 · 화 단풍 빨강 · 토 은행 노랑 · 금 은녹(올리브·은사시 잎) · 수 청록. 가지와 섬의 오행 색(COL)은 그대로 */
-  LEAF: [0x4caf50, 0xd65a3a, 0xe2b440, 0xa9bf9a, 0x2f9e8f],
+  LEAF: [0x58c060, 0xd8e85a, 0x8fbf6a, 0xdcf2e2, 0x2fbf96],   /* 잎의 오행 색은 모두 초록 계열 안에서(사용자 2026-12-09 "녹색 계열에서도 예쁜 색이 많은데 약간 노란빛도 있고 에메랄드도 있고", "금은 흰색"): 목 싱그러운 초록 · 화 노란빛 연두 · 토 차분한 세이지 초록 · 금 흰빛 민트 · 수 에메랄드. 전: 초록 · 주홍 · 누런 황토 · 잿빛 · 청록 */
   glsl() { return this.LEAF.map((h, i) => 'vec3 atE' + i + ' = vec3(' + hex3(h).map(v => Math.pow(v, 2.2).toFixed(4)).join(', ') + ');').join(' '); },
   info() { return this.list ? { nodes: this.list.length, hidden: this.list.reduce((s, a) => s + a.hidden.length, 0), water: this.water } : null; }
 };
@@ -2231,7 +2233,10 @@ function treeSkeleton(growth, seed, disp, exag) {
   let rng = rng0, live = true, curEl = -1, wAz;                          // curEl: 지금 만드는 잎 덩어리의 오행(개인 공명 노드가 있을 때만 0~4) · wAz: 수 가지의 방위
   const AT = ATOMS.list, tag = a => { if (curEl >= 0) a[4] = curEl; return a; };   // 3-0c: 노드가 없으면(AT = null) 아래의 모든 갈래가 오늘의 길로만 간다
   const withX = fn => { const r0 = rng; rng = rngX; try { return fn(); } finally { rng = r0; } };
-  const EW = ELEM.wood, EF = ELEM.earth, KM = ELEM.metal, CW = AT ? Math.sqrt(EW) : EW;      // 목 · 토 · 금(굽음 배율) · 수관의 풍성함(메인 결정: 목 배율 그대로. 노드가 가지를 내는 나무(3-0c)는 √배율: 가지의 짜임이 잎에 묻히지도, 앙상해지지도 않게 — 메인 결정(결정 141 보충 2))
+  /* 사용자 2026-12-09: "잎사귀는 결실인데 결실이 사주의 영향을 받아서 안 자란다고 하면 말이 안 된다. 잎의 양과 색은 기본으로, 사주는 줄기의 방향 · 굵기 · 색 정도만".
+     목(ELEM.wood)이 굵은 가지 수 · 잔가지 수 · 수관 크기 · 잎 덩어리 크기를 바꾸던 것을 껐다(EW = CW = 1). 잎의 양은 성장과 세계가 정한다 */
+  const EW = 1, EF = ELEM.earth, KM = ELEM.metal, CW = 1;
+  const WL = 1 + (ELEM.wood - 1) * 0.6, WT = 1 + (ELEM.wood - 1) * 0.5;   /* 목은 줄기와 가지에 나타난다(사용자 2026-12-09 "줄기나 가지는 영향을 받아야 된다"): 굵은 가지의 길이 WL(0.88 ~ 1.24) · 굵기 WT(0.9 ~ 1.2). 잎의 양과 색은 그대로. 메인 결정: 몫 0.6 · 0.5 */      // 목 · 토 · 금(굽음 배율) · 수관의 풍성함(메인 결정: 목 배율 그대로. 노드가 가지를 내는 나무(3-0c)는 √배율: 가지의 짜임이 잎에 묻히지도, 앙상해지지도 않게 — 메인 결정(결정 141 보충 2))
   const B = Math.max(0, disp || 0), K = Math.max(0, -(disp || 0));
   const E = (clamp(+exag || 1, 1, 1.4) - 1) * smooth(0.5, 1, g);
   const baseY = Terrain.height(0, 0) - 0.35, crownY = baseY + (8.7 + 0.3 * B + 0.9 * K) * Sg, crownR = (7.1 + 3.0 * B + 0.6 * K) * Sg * (1 + E) * CW, crownH = (2.7 + 1.5 * B) * Sg * (1 + 0.4 * E);
@@ -2298,27 +2303,30 @@ function treeSkeleton(growth, seed, disp, exag) {
   const top = trunk[trunk.length - 1], nLimb = g > 0.85 ? 5 : g > 0.55 ? 4 : 3, nLimbK = Math.max(2, Math.round(nLimb * EW)), mains = [], tipR = lerp(0.13 * gr + 0.02, 0.15 * gr, K), XS = 1 + 0.65 * E, XR = 1 + 0.5 * E;
   const limb = (aBase, atF) => {
     const ra = rng(), a = aBase + (ra - 0.5) * 0.45 * KM, re = rng(), e = 0.38 + re * 0.26 - 0.05 * B + 0.1 * K - 0.3 * E + (KM - 1) * (re - 0.5) * 0.26, at = trunk[Math.round((trunk.length - 1) * atF)], tilt = (rng() - 0.5) * 1.3, cv = rng();
-    return grow([at[0] + Math.cos(a) * at[3] * rho * 0.8, at[1], at[2] + Math.sin(a) * at[3] * rho * 0.8], [Math.cos(a) * Math.cos(e), Math.sin(e), Math.sin(a) * Math.cos(e)], (4.1 + rng() * 1.2) * S * (1 + 0.65 * B) * (1 + 0.7 * E), (0.42 + rng() * 0.06) * gr * (1 - 0.18 * K) * (1 + 0.2 * B) * (1 + 0.3 * E), tipR, { wiggle: 0.07 + 0.03 * B, taper: 0.9, crown: true, lift: t => (0.6 - t) * 0.012 + 0.005 * B,
+    return grow([at[0] + Math.cos(a) * at[3] * rho * 0.8, at[1], at[2] + Math.sin(a) * at[3] * rho * 0.8], [Math.cos(a) * Math.cos(e), Math.sin(e), Math.sin(a) * Math.cos(e)], (4.1 + rng() * 1.2) * S * (1 + 0.65 * B) * (1 + 0.7 * E) * WL, (0.42 + rng() * 0.06) * gr * (1 - 0.18 * K) * (1 + 0.2 * B) * (1 + 0.3 * E) * WT, tipR, { wiggle: 0.07 + 0.03 * B, taper: 0.9, crown: true, lift: t => (0.6 - t) * 0.012 + 0.005 * B,
       spiral: { len: K * (3.6 + 1.2 * cv) * S * XS, R0: (1.05 + 0.4 * cv) * S * XR, R1: 0.2 * S, tip: 0.055, tilt } });
   };
   if (AT) {                                                             // 3-0c 메인 결정(결정 141 보충 2): 굵은 가지 = 개인 공명 노드(천간 · 지지)
-    const n = AT.length, mean = AT.reduce((q, a) => q + a.mass, 0) / n, az = AT.map(a => ((a.phase % TAU) + TAU) % TAU), gap = 0.6 * TAU / n;
-    for (let it = 0; it < 16 && n > 1; it++) {                         // 겹친 방위만 조금 밀어 벌린다
-      const o = az.map((a, i) => i).sort((p, q) => az[p] - az[q] || p - q);
-      for (let q = 0; q < n; q++) { const a = o[q], b = o[(q + 1) % n]; let d = az[b] - az[a]; if (q === n - 1) d += TAU; if (d < gap) { const h = (gap - d) / 2; az[a] -= h; az[b] += h; } }
+    /* 사용자 2026-12-09: "밝은 세계 나무 모양이면 아님" → 나무의 모양은 그 세계의 기본 나무를 따른다. 사주의 노드는 굵은 가지의 방위와 굵기만 정한다.
+       가지 수 = 기본 나무와 같다(가운데 1 + 둘레 nLimb. 무거운 노드부터) · 들림 각과 붙는 높이는 기본 나무의 범위 안 · 처지거나 솟는 가지 없음 · 길이 차이는 0.4 배만 */
+    const n = AT.length, mean = AT.reduce((q, a) => q + a.mass, 0) / n, az = AT.map(a => ((a.phase % TAU) + TAU) % TAU);
+    let lead = AT.findIndex(a => a.kind === 's' && a.pillar === 2); if (lead < 0) { lead = 0; AT.forEach((a, i) => { if (a.mass > AT[lead].mass) lead = i; }); }   // 일간 = 가운데 가지
+    const ord = AT.map((a, i) => i).sort((p, q) => (q === lead) - (p === lead) || AT[q].mass - AT[p].mass || p - q), nBorn = Math.min(n, nLimb + 1);
+    const ring = ord.slice(1, nBorn), nb = ring.length, gap = 0.75 * TAU / Math.max(1, nb);
+    for (let it = 0; it < 24 && nb > 1; it++) {                        // 둘레 가지끼리 방위를 벌린다(우산이 한쪽으로 쏠리지 않게)
+      const o = ring.slice().sort((p, q) => az[p] - az[q] || p - q);
+      for (let q = 0; q < nb; q++) { const a = o[q], b = o[(q + 1) % nb]; let d = az[b] - az[a]; if (q === nb - 1) d += TAU; if (d < gap) { const h = (gap - d) / 2; az[a] -= h; az[b] += h; } }
       for (let i = 0; i < n; i++) az[i] = ((az[i] % TAU) + TAU) % TAU;
     }
-    let lead = AT.findIndex(a => a.kind === 's' && a.pillar === 2); if (lead < 0) { lead = 0; AT.forEach((a, i) => { if (a.mass > AT[lead].mass) lead = i; }); }   // 일간 = 가운데 가지
-    const ord = AT.map((a, i) => i).sort((p, q) => (q === lead) - (p === lead) || AT[q].mass - AT[p].mass || p - q), nBorn = Math.min(n, Math.max(Math.min(3, n), Math.round(n * nLimb / 5)));
-    const SF = [0.97, 0.9, 0.94, 0.87], BF = [0.8, 0.7, 0.76, 0.66]; let si = 0, bi = 0;   // 천간은 위쪽 단, 지지는 아래쪽 단
+    const SF = [0.97, 0.9, 0.94, 0.87], BF = [0.84, 0.8, 0.82, 0.8]; let si = 0, bi = 0;   // 천간은 위쪽 단, 지지는 아래쪽 단(기본 나무의 0.8 ~ 0.97 안)
     AT.forEach((a, i) => {
       const c = ATOMS.EL[a.el], mr = a.mass / mean, mk = clamp(Math.sqrt(mr), 0.62, 1.3), fq = clamp((a.freq - 1) / 1.33, 0, 1), isL = i === lead;
-      let e = 0.16 + 0.66 * fq + c.rise - 0.3 * E + 0.1 * K - 0.05 * B; if (isL) e = lerp(e, 1.3, 0.7);
-      const atF = isL ? 1 : clamp((a.kind === 's' ? SF[si++ % 4] : BF[bi++ % 4]) + c.at, 0.5, 0.97), at = trunk[Math.round((trunk.length - 1) * atF)], tilt = (rng() - 0.5) * 1.3, cv = rng(), rl = rng(), rr = rng(), A = az[i];
-      const len = (isL ? (3.0 + 0.6 * K + 1.0 * B) * (1 + 0.5 * E) * 1.15 : (4.1 + rl * 1.2) * (1 + 0.65 * B) * (1 + 0.7 * E) * 0.94) * S * c.len * mk;
-      const r0 = (isL ? 0.5 : (0.42 + rr * 0.06) * 0.92) * gr * (1 - 0.18 * K) * (1 + 0.2 * B) * (1 + 0.3 * E) * c.thick * clamp(Math.sqrt(mr), 0.72, 1.3);
+      let e = 0.38 + 0.26 * fq + 0.3 * c.rise - 0.3 * E + 0.1 * K - 0.05 * B; if (isL) e = lerp(e, 1.3, 0.7);   // 기본 나무의 들림 각 범위(0.38 ~ 0.64)
+      const atF = isL ? 1 : clamp((a.kind === 's' ? SF[si++ % 4] : BF[bi++ % 4]) + 0.3 * c.at, 0.78, 0.97), at = trunk[Math.round((trunk.length - 1) * atF)], tilt = (rng() - 0.5) * 1.3, cv = rng(), rl = rng(), rr = rng(), A = az[i];
+      const len = (isL ? (3.0 + 0.6 * K + 1.0 * B) * (1 + 0.5 * E) * 1.15 : (4.1 + rl * 1.2) * (1 + 0.65 * B) * (1 + 0.7 * E) * 0.94) * S * (1 + (c.len * mk - 1) * 0.4) * WL;
+      const r0 = (isL ? 0.5 : (0.42 + rr * 0.06) * 0.92) * gr * (1 - 0.18 * K) * (1 + 0.2 * B) * (1 + 0.3 * E) * c.thick * clamp(Math.sqrt(mr), 0.72, 1.3) * WT;
       const m = grow([at[0] + Math.cos(A) * at[3] * rho * 0.8, at[1] - (isL ? 0.1 : 0), at[2] + Math.sin(A) * at[3] * rho * 0.8], [Math.cos(A) * Math.cos(e), Math.sin(e), Math.sin(A) * Math.cos(e)], len, r0, tipR, { wiggle: (0.07 + 0.03 * B) * c.wig, taper: 0.9, crown: true,
-        lift: c.droop ? t => 0.012 - 0.05 * t : c.up ? t => 0.004 + 0.016 * t : t => (0.6 - t) * 0.012 + 0.005 * B,
+        lift: t => (0.6 - t) * 0.012 + 0.005 * B,
         spiral: { len: K * (3.6 + 1.2 * cv) * S * XS * (isL ? 1.4 : 1), R0: (1.05 + 0.4 * cv) * S * XR, R1: 0.2 * S, tip: 0.055, tilt } });
       m.el = a.el; m.cfg = c; m.atom = a; m.az = A; m.rise = e; m.lead = isL; m.mk = mk; m.mean = mean; m.dead = ord.indexOf(i) >= nBorn; mains.push(m);
     });
@@ -2828,9 +2836,9 @@ const Foliage = {
     /* 잎 재질: 색 단계 셋(아래·안쪽 어둡고 차게, 위·바깥 밝고 따뜻하게).
        밤의 빛(uGlow): 낮에는 원본과 같은 식(lday). 밤이 깊을수록(lnt: uTreeGlow = 0.025 + 0.055 × 밤 에서 되읽는다) 블록에 맞춘 식(lngt)으로 넘어간다.
        원본은 작은 낱장 잎이 반짝였지만 블록은 면이 커서 같은 식이면 수관이 흰 점으로 뒤덮인다. 그래서 잎은 제 색으로 살짝만 밝아지고(블록마다 다른 박자로 아주 조금 일렁인다), 블록 스물다섯에 하나(4%)만 잎 색이나 꽃 색으로 천천히 반짝인다 */
-    const leafMat = voxMaterial('tree_leaf', Object.assign({ uTreeGlow: DreamTree.uniforms.uTreeGlow, uElemTint: Foliage.elemTint, uElShA: Foliage.elemShA, uElShB: Foliage.elemShB }, TWU, Uni), {
+    const leafMat = voxMaterial('tree_leaf', Object.assign({ uTreeGlow: DreamTree.uniforms.uTreeGlow, uHeart: DreamTree.uniforms.uHeart, uElemTint: Foliage.elemTint, uElShA: Foliage.elemShA, uElShB: Foliage.elemShB }, TWU, Uni), {
       vHead: TREE_WIND_GLSL, vBegin: 'transformed += treeWind(position, aM.z);',                             // 잎 블록은 제자리의 유연성(aM.z)만큼 그 자리의 바람을 따라간다
-      fHead: 'uniform vec3 uLeafA, uLeafB, uLeafC, uBlossom; uniform float uGlow, uTreeGlow, uTime, uLvGlow, uElemTint, uElShB; uniform vec4 uElShA, uPose;',
+      fHead: 'uniform vec3 uLeafA, uLeafB, uLeafC, uBlossom, uHeart; uniform float uGlow, uTreeGlow, uTime, uLvGlow, uElemTint, uElShB; uniform vec4 uElShA, uPose;',
       fColor: 'diffuseColor.rgb *= vM.y < 0.25 ? uLeafA * vec3(0.7, 0.82, 0.9) : vM.y < 0.75 ? mix(uLeafA, uLeafB, 0.82) : mix(uLeafB, uLeafC, 0.45) * vec3(1.1, 1.06, 0.9);'
         + ' { float atL = floor(vM.x * 5.0 + 0.5); if (atL > 0.5) { ' + ATOMS.glsl() + ' float atP = fract(vV.y * 61.3 + 0.11), atU = fract(vV.y * 17.7 + 0.53), atS = 0.5 + 0.5 * fract(vV.y * 23.9 + 0.29); float atI = atL - 1.0; if (atP > 0.04) { float c1 = uElShA.x, c2 = c1 + uElShA.y, c3 = c2 + uElShA.z, c4 = c3 + uElShA.w; atI = atU < c1 ? 0.0 : atU < c2 ? 1.0 : atU < c3 ? 2.0 : atU < c4 ? 3.0 : 4.0; } vec3 atC = atI < 0.5 ? atE0 : atI < 1.5 ? atE1 : atI < 2.5 ? atE2 : atI < 3.5 ? atE3 : atE4; vec3 atW = vec3(0.3, 0.55, 0.15); atC = max(mix(vec3(dot(atC, atW)), atC, 1.3), 0.0); float atY = dot(diffuseColor.rgb, atW), atK = (atI < 0.5 ? 0.45 : atI < 1.5 ? 0.7 : atI < 2.5 ? 0.62 : atI < 3.5 ? 0.68 : 0.55) * atS;'
         + ' diffuseColor.rgb = mix(diffuseColor.rgb, atC * mix(atY / max(dot(atC, atW), 0.05), 1.0, 0.25) * (0.8 + 0.3 * vM.y), atK * uElemTint * 0.8); } }'   // 밝기는 잎빛을 더 따른다(0.6 → 0.25), 섞는 몫 0.8배
@@ -2842,6 +2850,7 @@ const Foliage = {
         vec3 lsp = lh > 0.98 ? mix(uBlossom, lgc, 0.45) : mix(lown, lgc, 0.35);
         vec3 lngt = diffuseColor.rgb * NIGHT_LEAF_OWN * (0.5 + lsh) + lown * 0.03 + lsp * NIGHT_LEAF_SPARK * lsh * lsh * lsh * step(0.96, lh);
         totalEmissiveRadiance += mix(lday, lngt, lnt) * uGlow * (0.3 + 0.7 * vM.y);
+        totalEmissiveRadiance += mix(uHeart, lown * dot(uHeart, vec3(0.333)), 0.7) * (1.0 - 0.8 * vM.y) * (0.75 + 0.25 * lsh);   // 속불빛(2026-12-09): 수관 안쪽 · 아래쪽 잎일수록 나무 속의 빛을 받아 밝다
         totalEmissiveRadiance += (diffuseColor.rgb * 0.6 + vec3(0.42, 0.34, 0.16)) * uLvGlow * (0.55 + 0.45 * vM.y); }`.replace('NIGHT_LEAF_OWN', NIGHT.leafOwn.toFixed(3)).replace('NIGHT_LEAF_SPARK', NIGHT.leafSpark.toFixed(3))
     });
     const blobs = new THREE.Mesh(leafGeo(lvOf(Uni.uDensity.value)), leafMat); blobs.castShadow = true; blobs.receiveShadow = true; blobs.frustumCulled = false; group.add(blobs);
@@ -2900,7 +2909,7 @@ Foliage.uniforms = Foliage.makeUniforms();
 Foliage.windU = { uPose: { value: new THREE.Vector4(0, 0, 0, 0) }, uTw: { value: new THREE.Vector4(TREE_SWAY.amp[1], TREE_SWAY.sat, TREE_SWAY.back, TREE_SWAY.dip) }, uTf: { value: new THREE.Vector4(0.0625, 0.125, TREE_SWAY.lag, TREE_SWAY.tilt) }, uTx: { value: new THREE.Vector2(TREE_SWAY.lean, TREE_SWAY.tap) } };   // 나무의 바람 값(DreamTree.build가 나무에 맞춰 채운다)
 
 const DreamTree = {
-  uniforms: { uMoss: { value: C(0x6f9a4a) }, uBarkTone: { value: C(0x8a6a50) }, uBarkMix: { value: 0 }, uPearl: { value: 0 }, uTreeGlow: { value: 0.06 } }, group: null, info: null, grid: null, skeleton: null,
+  uniforms: { uMoss: { value: C(0x6f9a4a) }, uBarkTone: { value: C(0x8a6a50) }, uBarkMix: { value: 0 }, uPearl: { value: 0 }, uTreeGlow: { value: 0.06 }, uHeart: { value: new THREE.Color(0, 0, 0) } }, group: null, info: null, grid: null, skeleton: null,
   /* 과장: 1.0 원본 그대로 · 기본 1.2 · 최대 1.4 (build 때 읽는다). DreamTree.exag에 값을 넣었으면(앱의 "나무 과장" 메뉴) 그 값을 쓴다.
      넣은 적이 없을 때만 window.__treeExag(앱 없이 시험할 때 쓰는 손잡이)를 보고, 그것도 없으면 1.2 */
   _exag: undefined,
@@ -2924,7 +2933,7 @@ const DreamTree = {
     const wv = voxWood(sk, U, fx), t1 = performance.now();
     const woodMat = voxMaterial('tree_wood', Object.assign({}, TW, this.uniforms), {
       vHead: TREE_WIND_GLSL + 'attribute float aFx;', vBegin: 'transformed += treeWind(position, aFx);',     // 줄기·뿌리는 aFx = 0이라 그대로 서 있고 가지 끝으로 갈수록 휜다
-      fHead: 'uniform vec3 uMoss, uBarkTone; uniform float uBarkMix, uPearl, uTreeGlow, uTime, uLvGlow;',
+      fHead: 'uniform vec3 uMoss, uBarkTone, uHeart; uniform float uBarkMix, uPearl, uTreeGlow, uTime, uLvGlow;',
       fColor: `diffuseColor.rgb = mix(diffuseColor.rgb, dot(diffuseColor.rgb, vec3(0.333)) * uBarkTone * 3.0, uBarkMix);
         vec3 wIr = mix(vec3(1.0, 0.92, 0.86), vec3(0.88, 0.88, 1.0), vM.w);                                 // 진주빛: 따뜻한 상아색과 옅은 연보라 사이를 블록 띠로 오간다
         diffuseColor.rgb *= 1.0 - 0.3 * vM.z;
@@ -2932,6 +2941,7 @@ const DreamTree = {
         diffuseColor.rgb = mix(diffuseColor.rgb, uMoss * (0.84 + 0.3 * step(0.5, vV.y)), vM.x * (1.0 - uPearl));`,
       fEmissive: `float breath = 0.82 + 0.18 * sin(uTime * 0.7 - vOP.y * 0.55);                            // 밑동에서 위로 천천히 번지는 숨결 같은 빛
         totalEmissiveRadiance += wIr * uTreeGlow * breath * (0.55 + 0.45 * vM.y) * (1.0 - 0.4 * vM.z) * uPearl;
+        totalEmissiveRadiance += uHeart * breath * (0.12 + 0.7 * vM.z);                                     // 속불빛(2026-12-09): 나무 안에서 나오는 빛이 가닥 사이 홈에서 가장 밝게 새어 나온다
         totalEmissiveRadiance += (diffuseColor.rgb * 0.7 + vec3(0.26, 0.21, 0.11)) * uLvGlow * 0.7;`
     }, { roughness: 0.95 });
     const wood = new THREE.Mesh(wv.geo, woodMat); wood.castShadow = true; wood.receiveShadow = true; wood.frustumCulled = false; group.add(wood);
@@ -7993,7 +8003,7 @@ const QUALITY = {
 };
 const BLOCKS = [0.125, 0.1875, 0.25];                                    // 고를 수 있는 세계 블록 크기(곱게 · 보통 · 굵게)
 const VOXKEYS = [['edge', 'uVoxEdge'], ['jit', 'uVoxJit'], ['ao', 'uVoxAO']];
-const KEYS = ['islandScale', 'snowday', 'level', 'world', 'season', 'time', 'quality', 'fps', 'spin', 'hud', 'growth', 'disposition', 'leaves', 'fruit', 'character', 'action', 'follow', 'hair', 'slimes', 'block', 'exag', 'tilt', 'genesis', 'depth', 'edge', 'jit', 'ao', 'shadowfit', 'sleep', 'islandAuto', 'islandManual', 'levelMax', 'landChoice', 'landChoose', 'treeRadius', 'landBase', 'landBudget', 'resonance', 'need', 'needNow', 'needK', 'resoScore'];   /* landChoice = ask | world | keep | external(섬이 커지는 것은 선택. 건설 모듈) · treeRadius = 나무 줄기·뿌리 둘레(금지 원의 반지름)를 바깥에서 줄 때 */   // 주소 뒤에 적을 수 있는 이름(건설 모듈 연결: islandAuto=0 이면 새 땅이 스스로 붙지 않고 건설 창의 「섬 넓히기」로 붙인다 · levelMax = 만렙 숫자)
+const KEYS = ['intro', 'islandScale', 'snowday', 'level', 'world', 'season', 'time', 'quality', 'fps', 'spin', 'hud', 'growth', 'disposition', 'leaves', 'fruit', 'character', 'action', 'follow', 'hair', 'slimes', 'block', 'exag', 'tilt', 'genesis', 'depth', 'edge', 'jit', 'ao', 'shadowfit', 'sleep', 'islandAuto', 'islandManual', 'levelMax', 'landChoice', 'landChoose', 'treeRadius', 'landBase', 'landBudget', 'resonance', 'need', 'needNow', 'needK', 'resoScore'];   /* landChoice = ask | world | keep | external(섬이 커지는 것은 선택. 건설 모듈) · treeRadius = 나무 줄기·뿌리 둘레(금지 원의 반지름)를 바깥에서 줄 때 */   // 주소 뒤에 적을 수 있는 이름(건설 모듈 연결: islandAuto=0 이면 새 땅이 스스로 붙지 않고 건설 창의 「섬 넓히기」로 붙인다 · levelMax = 만렙 숫자)
 /* 성향의 세 기준점: 어두운(고딕) -1 · 순수 0 · 밝은 +1. 사이 값은 이어서 섞는다 */
 const MOOD = {
   dark:   { tLeafA: 0x1f2c74, tLeafB: 0x4b47b8, tLeafC: 0xa98ff0, blossomC: 0xb9c6ff, blossomIn: 0x8f86ff, blossomSize: 1.15, tBlossom: 0.85, selfGlow: 0.45, pearl: 0, water: 0, barkTone: 0x4e5490, barkMix: 0.72, petalW: 0.72, petalCup: 1.7, petalOpen: 0.7, grassCurl: 1, soilTint: 0x6a6a9c, soilMix: 0.55, flowerA: 0x4f8dff, flowerB: 0x9a66ff, flowerMix: 0.95, flowerGlow: 0.2, stone: 0xa9aee0, dust: 0x9fb4ff, fly: 0x8fd4ff },
@@ -8046,6 +8056,7 @@ const warm = (c, r, g, b) => c.multiply(new THREE.Color(1, 1, 1).lerp(new THREE.
   o.sun.lerp(C(0xbfc6ff), 0.55 * K); warm(o.sun, 1.06, 0.97, 0.8); o.sunI *= 1 - 0.3 * K + 0.1 * B; o.hemiSky.lerp(C(0x7f78e0), 0.6 * K); warm(o.hemiSky, 1.08, 1.0, 0.86); o.hemiGnd.lerp(C(0x2a2a5a), 0.6 * K); o.hemiI *= 1 - 0.1 * K;
   o.top.lerp(C(0x241c5e), 0.7 * K); o.hor.lerp(C(0x6a5fc0), 0.52 * K); warm(o.hor, 1.07, 1.0, 0.88); o.bot.lerp(C(0x191646), 0.7 * K); o.cloudA.lerp(o.hor.clone().lerp(new THREE.Color(1, 1, 1), 0.2), 0.6 * K); warm(o.cloudA, 1.0, 0.97, 0.9); o.cloudB.lerp(o.hor.clone().multiplyScalar(0.6), 0.6 * K);
   warm(o.cloudB, 1.1, 0.97, 1.08); o.stars = Math.max(o.stars, 0.4 * K); o.glow = Math.max(o.glow, 0.5 * K, 0.12 * B); o.flies = Math.max(o.flies, 0.45 * K); o.bloom += 0.14 * K;
+  { const gl = 0.4 * (1 - K); o.grassA.lerp(o.tLeafA, gl); o.grassB.lerp(o.tLeafB, gl); o.tip.lerp(o.tLeafC, gl * 0.8); }   /* 바닥과 잎의 색 차이를 줄인다(사용자 2026-12-09 "바닥이랑 나뭇잎의 색이 너무 차이가 많이 나"): 풀빛을 그 세계의 잎빛 쪽으로 0.4. 고딕은 이미 제 색으로 물든다 */
   StartWorld.keepGrass(o, season, K);
   if (StartWorld.t[1] > 0.02) { const FT = StartWorld.t[1];             // 혼합(2026-12-09): 화의 세기 FT 만큼만. FT = 1 이면 예전 「꽃불의 섬」 그대로
     // 시작의 세계(3-0b) 화: 해 질 녘의 따뜻한 빛 · 꽃이 은은히 빛난다 · 따뜻한 가루 · 고딕에서도 꽃은 붉다 · 겨울에도 붉은 꽃 일부(메인 결정)
@@ -8207,6 +8218,18 @@ float dtShadow( sampler2D map, vec2 size, float bias, float radius, vec4 coord )
   const cur = targetOf(st.season, clockTime(st), st.disposition), mid = targetOf(st.season, clockTime(st), st.disposition); let tgt = cur, clockWait = CLOCK.every;   /* 현실 시각 연결 */   // mid: 목표와 지금 값 사이의 한 단(두 단으로 따라가야 움직임이 서서히 시작된다)
   function applyState() {                                               // 모듈마다 있는 uniform에만 넣는다(곡면 원본 모듈과 블록 모듈이 섞여도 돌아가게)
     Sky.apply(cur);
+    /* 나무의 속불빛(사용자 2026-12-09 "나무 안쪽에서 발광이 나야 되는데", "나무의 빛이 캐릭터나 주변에 광원 효과를 미쳐야"): 수관 속과 줄기 속에 빛이 하나씩 있다.
+       세 가지가 이 빛에서 만난다(보이기만. 새 식은 없다): 색 = 내 사주의 가장 큰 오행(나) + 오늘 필요한 기운의 색이 천천히 오간다(오늘) · 숨결의 빠르기와 깊이 = 오늘의 공명(Reso.cur) · 세기 = 밤의 깊이(하늘) */
+    { const sk = DreamTree.skeleton, tg = DreamTree.group; if (sk && tg && Sky.heart) {
+      const nt = clamp(cur.night, 0, 1), h = Reso.on ? (Reso.cur + 1) / 2 : 0.5, tt = SHARED.uTime.value, pulse = 0.5 + 0.5 * (0.5 + 0.5 * Math.sin(tt * 6.2832 / (8 - 2.5 * h)));   /* 숨 쉬듯 천천히 밝아졌다 줄어든다(사용자 2026-12-09): 한 숨 8초(공명이 낮은 날) ~ 5.5초(높은 날), 밝기는 절반 ~ 전부 사이 */
+      const sh = ELEM.shares; let bm = -1; if (sh) { const mx = Math.max.apply(null, sh); if (mx - Math.min.apply(null, sh) > 1e-9) bm = sh.indexOf(mx); }
+      const hc = Sky._hc || (Sky._hc = new THREE.Color()), h2 = Sky._hc2 || (Sky._hc2 = new THREE.Color()), hv = Sky._hv || (Sky._hv = new THREE.Vector3());
+      hc.set(0xffe9b8); if (bm >= 0) hc.lerp(h2.set(Reso.COL[bm][0]), 0.4); if (Reso.on && Reso.main >= 0) hc.lerp(Reso.rawA, 0.3 * (0.5 + 0.5 * Math.sin(tt * 0.35)));
+      const k = (0.25 * cur.glow + 0.85 * nt) * pulse, G = tg.scale.x;
+      DreamTree.uniforms.uHeart.value.copy(hc).convertSRGBToLinear().multiplyScalar(0.27 * k);
+      Sky.heart.color.copy(hc); Sky.heart.position.copy(tg.localToWorld(hv.set(0, sk.crownY + 0.5, 0))); Sky.heart.distance = 12 + 8 * G; Sky.heart.intensity = Math.max(Sky.heart.intensity, 1.3 * k);
+      if (!Sky.trunkL) { Sky.trunkL = new THREE.PointLight(0xffdca0, 0, 10, 1.5); scene.add(Sky.trunkL); }
+      Sky.trunkL.color.copy(hc); Sky.trunkL.position.copy(tg.localToWorld(hv.set(0, sk.baseY + 0.3 * (sk.crownY - sk.baseY), 0))); Sky.trunkL.distance = 7 + 4 * G; Sky.trunkL.intensity = 1.2 * k; } }
     const F = Foliage.uniforms, LG = LevelWave.glow; uN(F.uDensity, TREE.leaves); uN(F.uBloom, Math.min(1, cur.tBlossom * ELEM.fire)); uN(F.uGlow, cur.glow * 0.55 * ELEM.fire); uN(F.uSelfGlow, cur.selfGlow * ELEM.fire + ELEM.fireGlow + ELEM.coreGlow + 1.2 * LG); SHARED.uLvGlow.value = LG;   // 화: 꽃의 양과 빛 · Core: 수관의 스스로 빛 · 레벨업 방출파의 나무 빛(3-0, 6-9) uN(F.uFruit, TREE.fruit); if (F.uPetal) F.uPetal.value.set(cur.petalW, cur.petalCup, cur.petalOpen); uN(F.uBlossomSize, cur.blossomSize); uC(F.uBlossomIn, cur.blossomIn);
     uC(F.uLeafA, cur.tLeafA); uC(F.uLeafB, cur.tLeafB); uC(F.uLeafC, cur.tLeafC); uC(F.uBlossom, cur.blossomC);
     if (ELEM.fireTint > 0) { const fc = ELEM.FIRE_C || (ELEM.FIRE_C = C(0xff7a5c)); if (F.uBlossom) F.uBlossom.value.lerp(fc, ELEM.fireTint); if (F.uBlossomIn) F.uBlossomIn.value.lerp(fc, ELEM.fireTint * 0.8); }   // 화: 꽃빛(3-0)                                         // 나무는 계절을 타지 않고 성향만 따른다
@@ -8214,7 +8237,10 @@ float dtShadow( sampler2D map, vec2 size, float bias, float radius, vec4 coord )
     const G = Flora.uniforms; uC(G.uGrassA, cur.grassA); uC(G.uGrassB, cur.grassB); uC(G.uGrassTip, cur.tip); uN(G.uGrassScale, cur.grassScale); uN(G.uGrassCurl, cur.grassCurl); uN(G.uFlower, cur.flower); uN(G.uLitter, cur.litter); uC(G.uMossC, cur.moss);
     if (G.uPetal) G.uPetal.value.set(cur.petalW, cur.petalCup, cur.petalOpen); uC(G.uFlowerTintA, cur.flowerA); uC(G.uFlowerTintB, cur.flowerB); uN(G.uFlowerMix, cur.flowerMix); uN(G.uFlowerGlow, cur.flowerGlow * (0.45 + 0.55 * cur.glow)); uC(G.uStoneTint, cur.stone);
     const TU = Terrain.uniforms; if (TU.uGrassA) TU.uGrassA.value.copy(cur.grassA).multiplyScalar(0.62); if (TU.uGrassB) TU.uGrassB.value.copy(cur.grassB).multiplyScalar(0.74); uC(TU.uSoilTint, cur.soilTint); uN(TU.uSoilMix, cur.soilMix * (StartWorld.main >= 0 ? 0.55 : 1)); StartWorld.apply(cur);   // 시작의 세계(3-0b): 성향이 흙을 덜 물들여 오행의 흙빛이 남는다
-    const W = DreamTree.uniforms, au = DreamTree.aura; uC(W.uBarkTone, cur.barkTone); uN(W.uBarkMix, cur.barkMix); uC(W.uMoss, cur.moss); uN(W.uPearl, cur.pearl); uN(W.uTreeGlow, 0.025 + 0.055 * cur.night);
+    const W = DreamTree.uniforms, au = DreamTree.aura; { /* 줄기 색: 사주의 가장 큰 오행 쪽으로 조금(사용자 2026-12-09 "줄기의 방향 · 굵기 · 색상 정도만 변화"). 메인 결정: 색 다섯과 몫 0.3. 다섯 비중이 같으면 그대로 */
+      const sh = ELEM.shares; let bm = -1; if (sh) { let mx = Math.max.apply(null, sh), mn = Math.min.apply(null, sh); if (mx - mn > 1e-9) bm = sh.indexOf(mx); }
+      if (bm >= 0) { W.uBarkTone.value.copy(cur.barkTone).lerp(C([0x7a5a3a, 0xa8674a, 0xb0895a, 0xb8b4ac, 0x5a6a80][bm]), 0.6); uN(W.uBarkMix, Math.max(cur.barkMix, 0.3)); }
+      else { uC(W.uBarkTone, cur.barkTone); uN(W.uBarkMix, cur.barkMix); } } uC(W.uMoss, cur.moss); uN(W.uPearl, cur.pearl); uN(W.uTreeGlow, 0.025 + 0.055 * cur.night);
     if (au && au.material) { au.material.opacity = cur.pearl * (0.03 + 0.07 * cur.night) + 0.5 * LG; au.visible = cur.pearl > 0.01 || LG > 0.002; }
     /* 물의 양은 나무 크기를 따른다(사용자 2026-12-09 "나무 크기에 맞춰서 물이 나와야지"): 어린 나무 0.3배 ~ 다 자란 나무 1배. 고딕 나무는 가늘게 졸졸(0.18 ~ 0.3. "미세하게 졸졸졸 나오는 건 괜찮아") */
     const watG = clamp((gShown - 0.3) / 0.7, 0, 1), watB = ELEM.waterOn || ATOMS.water ? Math.max(cur.water, 1) : cur.water, wat = (st.disposition || 0) < -0.02 ? (watB > 0 || ELEM.waterOn || ATOMS.water ? 0.18 + 0.12 * watG : 0) : watB * (0.3 + 0.7 * watG);      // 수가 많은 근원이면 어느 분위기에서도 물이 흐른다(3-0)
@@ -8244,6 +8270,85 @@ float dtShadow( sampler2D map, vec2 size, float bias, float radius, vec4 coord )
     const bc = document.body.classList; bc.remove('dawn', 'day', 'dusk', 'night'); bc.add({ dawn: 'dawn', day: 'day', evening: 'dusk', night: 'night' }[st.time]);   // body에 다른 class가 있어도 건드리지 않는다
   }
   let PETS = null;                                                      /* 반려동물(갈색 푸들 · 고양이). 화면 속 용사 대신 나무와 반려동물이 주인공이다(인계서 v2, 2026-12-09) */
+  /* 오프닝(사용자 명세 2026-12-10): 나무가 없는 섬 → 하늘에서 빛이 내려와 씨앗이 심긴다 → 새싹(1) → 줄기(2) → 가지와 잎이 펼쳐진 기본 나무(3).
+     보이는 모습만 바꾼다: 나무 자체(성장 값 · 뼈대 · 코어)는 그대로 지어 두고, 1 · 2단계는 작은 블록 묘목을 세우고 3단계에서 진짜 나무가 묘목 크기에서 제 크기로 자라며 잎이 차오른다.
+     intro(0) 나무 없음 · intro('seed') 씨앗 빛 · intro(1 | 2 | 3) 다음 단계로 자란다(바로 다음 단계가 아니면 그 모습으로 바로 바뀐다) · intro('off') 평소대로. 3단계가 끝나면 스스로 평소로 돌아간다 */
+  const Intro = {
+    on: false, stage: 3, from: 3, t: 1, dur: 1, seedT: -1, seedOn: 0, leaves0: 1, g: null, moving: false, DUR: [0, 1.4, 1.6, 2.4],
+    make() {
+      if (this.g) return; const g = this.g = new THREE.Group(), box = new THREE.BoxGeometry(1, 1, 1);
+      const solid = (col, par) => { const m = new THREE.Mesh(box, new THREE.MeshStandardMaterial({ color: col, roughness: 0.9, emissive: col, emissiveIntensity: 0.22 })); m.castShadow = true; (par || g).add(m); return m; };
+      const glow = (geo, col) => { const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, side: THREE.DoubleSide })); m.visible = false; m.frustumCulled = false; g.add(m); return m; };
+      this.stem = solid(0x6fc04e); this.bud = solid(0xbdf06a);
+      this.lf = [-1, 1].map(sg => { const p = new THREE.Group(); g.add(p); solid(0x5fc24a, p).position.set(sg * 0.5, 0, 0); solid(0x9be05a, p).position.set(sg * 1.5, 0.5, 0); p.userData.sg = sg; return p; });
+      this.orb = glow(new THREE.SphereGeometry(0.17, 16, 12), 0xfff3cf); this.orb.material.blending = THREE.NormalBlending;
+      this.halo = glow(new THREE.SphereGeometry(0.6, 16, 12), 0xffe2a0);
+      this.beam = glow(new THREE.CylinderGeometry(0.02, 0.13, 1, 12, 1, true), 0xffeec0);
+      this.ring = glow(new THREE.RingGeometry(0.42, 0.5, 48), 0xffe9b8); this.ring.rotation.x = -Math.PI / 2;
+      this.spot = glow(new THREE.CircleGeometry(0.5, 24), 0xffdf9a); this.spot.rotation.x = -Math.PI / 2;
+      this.light = new THREE.PointLight(0xffe2a8, 0, 9, 1.6); g.add(this.light);
+      this.cA = new THREE.Color(0x6fc04e); this.cB = new THREE.Color(0x8a6a50);
+    },
+    go(v) {
+      if (v === 'off') { this.finish(); return; }
+      if (v === 'seed') { if (!this.on || this.stage !== 0) this.jump(0); this.seedT = 0; this.seedOn = 0; return; }
+      v = +v; if (!isFinite(v)) return; v = clamp(Math.round(v), 0, 3);
+      if (this.on && v === this.stage + 1 && this.t >= 1) { this.from = this.stage; this.stage = v; this.t = 0; this.dur = this.DUR[v]; if (this.seedT >= 0) { this.seedT = -1; this.seedOn = 1; } return; }
+      if (this.on && v === this.stage) return;
+      this.jump(v);
+    },
+    jump(v) { if (!this.on) { this.on = true; this.leaves0 = TREE.leaves; } this.from = this.stage = v; this.t = 1; this.seedT = -1; this.seedOn = 0; if (v >= 3) this.finish(); },
+    finish() {
+      if (!this.on) return; this.on = false; this.moving = false; this.stage = this.from = 3; this.t = 1; this.seedT = -1; this.seedOn = 0; TREE.leaves = this.leaves0;
+      const tg = DreamTree.group; if (tg) { tg.visible = true; tg.scale.setScalar(1); if (tg.userData.ip0) tg.position.copy(tg.userData.ip0); }
+      if (this.g) { for (const c of this.g.children) if (c !== this.light) c.visible = false; this.light.intensity = 0; } shadowDirty = 3;
+    },
+    /* 씨앗 빛이 출발하는 높이: 지금 화면에서 심을 자리(0, y, 0)가 위쪽 12 % 안에 보이는 가장 높은 곳(사용자 2026-12-10: 프레임 밖에서 내려오지 않게) */
+    frameTop(gy) {
+      const v = new THREE.Vector3(), ndc = (h) => { v.set(0, h, 0).project(camera); return v.y; }; camera.updateMatrixWorld(); let lo = gy + 0.5, hi = gy + 40;
+      if (ndc(lo) >= 0.76) return lo; if (ndc(hi) <= 0.76) return hi;
+      for (let i = 0; i < 24; i++) { const m = (lo + hi) / 2; if (ndc(m) < 0.76) lo = m; else hi = m; }
+      return lo;
+    },
+    update(dt, tt) {
+      if (!this.on) return 1;
+      this.make(); if (this.g.parent !== scene) scene.add(this.g);
+      const tg = DreamTree.group, sk = DreamTree.skeleton, U = VOX.U, gy = Terrain.height(0, 0), was = this.t;
+      if (this.t < 1) this.t = Math.min(1, this.t + dt / this.dur);
+      const p = this.t * this.t * (3 - 2 * this.t), ph = this.from + (this.stage - this.from) * p, q = clamp(ph - 2, 0, 1);
+      const trunkH = sk ? Math.max(1, sk.crownY - sk.baseY) : 3, bR = (DreamTree.info && DreamTree.info.baseRadius) || 0.5, S0 = 0.42;
+      const H1 = Math.max(4 * U, 0.5), W1 = Math.max(U, 0.12), H2 = Math.max(H1 * 2.5, S0 * trunkH), W2 = Math.max(W1 * 1.8, S0 * bR * 1.5), L1 = Math.max(U * 1.6, 0.2), L2 = L1 * 1.6;
+      /* 진짜 나무: 3단계에서 묘목 크기(S0)에서 제 크기로, 잎은 뒤따라 차오른다 */
+      if (tg) {
+        const p0 = tg.userData.ip0 || (tg.userData.ip0 = tg.position.clone()), sc = lerp(S0, 1, 1 - Math.pow(1 - q, 2.2)), py = gy - p0.y;
+        tg.visible = q > 0.02; tg.scale.setScalar(sc); tg.position.set(p0.x, p0.y + py * (1 - sc), p0.z);
+      }
+      TREE.leaves = this.leaves0 * smooth(0.25, 1, q);
+      /* 묘목: 새싹(0 → 1) → 줄기(1 → 2). 떡잎 두 장은 접혀 올라왔다가 펴지고, 줄기가 자라면 그 끝에 실려 올라간다 */
+      const a = clamp(ph, 0, 1), b = clamp(ph - 1, 0, 1), sap = ph > 0.001 && q <= 0.02, h = b > 0 ? lerp(H1, H2, b) : H1 * smooth(0, 0.7, a), w = b > 0 ? lerp(W1, W2, b) : W1 * smooth(0, 0.3, a);
+      const ls = (b > 0 ? lerp(L1, L2, b) : L1 * smooth(0.45, 1, a)) * (1 + 0.04 * Math.sin(tt * 2.1)), fold = lerp(1.3, 0.22, smooth(0.55, 1, a)) + 0.05 * Math.sin(tt * 1.7);
+      this.stem.visible = this.bud.visible = sap; this.stem.scale.set(w, Math.max(h, 0.001), w); this.stem.position.set(0, gy + h / 2, 0); this.stem.material.color.copy(this.cA).lerp(this.cB, smooth(0.15, 0.9, b)); this.stem.material.emissive.copy(this.stem.material.color);
+      this.bud.scale.setScalar(ls * 0.8); this.bud.position.set(0, gy + h + ls * 0.3, 0);
+      for (const l of this.lf) { l.visible = sap && a > 0.45; l.position.set(l.userData.sg * w * 0.5, gy + h - ls * 0.2, 0); l.scale.setScalar(ls); l.rotation.z = l.userData.sg * fold; }
+      /* 씨앗: 하늘에서 빛이 내려와(1.3초) 땅속으로 스며들고(0.45초) 고리가 퍼진다. 그 뒤 심긴 자리가 숨 쉬듯 빛나다가 새싹이 나면 사라진다 */
+      const sT = this.seedT, fall = sT >= 0; let lI = 0, ly = gy + 0.35;
+      if (fall) {
+        if (sT === 0 || !(this.top > gy)) this.top = this.frameTop(gy); this.seedT += dt; const fa = clamp(sT / 1.3, 0, 1), fb = clamp((sT - 1.3) / 0.45, 0, 1), fc = clamp((sT - 1.3) / 1.0, 0, 1), y = gy + 0.2 + (this.top - gy - 0.2) * Math.pow(1 - fa, 1.8) - 0.55 * fb, fin = Math.min(1, sT / 0.35);
+        this.orb.visible = this.halo.visible = fb < 1; this.orb.position.set(0, y, 0); this.orb.scale.setScalar(1 - 0.85 * fb); this.orb.material.opacity = fin;
+        this.halo.position.copy(this.orb.position); this.halo.scale.setScalar((1 + 0.15 * Math.sin(tt * 9)) * (1 - 0.7 * fb)); this.halo.material.opacity = 0.42 * fin * (1 - fb);
+        const bl = Math.max(0.001, Math.min(2 + 7 * fa * (1 - fa) * 4 * 0.5 + 2.5 * fa, this.top - y)); this.beam.visible = fb < 1; this.beam.scale.set(1, bl, 1); this.beam.position.set(0, y + bl / 2, 0); this.beam.rotation.x = Math.PI; this.beam.material.opacity = 0.5 * fin * (1 - fb);
+        this.ring.visible = sT > 1.3 && fc < 1; this.ring.position.set(0, gy + 0.09, 0); this.ring.scale.setScalar(0.4 + 7 * (1 - Math.pow(1 - fc, 2))); this.ring.material.opacity = 0.8 * (1 - fc);
+        this.seedOn = clamp((sT - 1.3) / 0.6, 0, 1); lI = 2.4 * fin * (1 - 0.7 * fb) + 1.2 * (fb > 0 ? 1 - fc : 0); ly = fb < 1 ? Math.max(y, gy + 0.3) : ly;
+        if (sT > 2.4) { this.seedT = -1; this.orb.visible = this.halo.visible = this.beam.visible = this.ring.visible = false; }
+      } else this.orb.visible = this.halo.visible = this.beam.visible = this.ring.visible = false;
+      const gl = this.seedOn * (1 - a), br = 0.6 + 0.4 * Math.sin(tt * 2.2);
+      this.spot.visible = gl > 0.01; this.spot.position.set(0, gy + 0.07, 0); this.spot.scale.setScalar(0.8 + 0.25 * br); this.spot.material.opacity = 0.55 * gl * br;
+      this.light.position.set(0, ly, 0.01); this.light.intensity = lI + 1.1 * gl * br;
+      this.moving = this.t < 1 || was < 1 || fall;
+      if (this.stage >= 3 && this.t >= 1) this.finish();
+      return q;
+    }
+  };
   function set(o) {                                                     // 바깥(게임)에서 부르는 창구
     if (!o || typeof o !== 'object') return;
     if (PETS) PETS.set(o);                                               /* 반려동물 모듈 연결(pets_dt.js): pets · petMood · petEat. 보이기와 몸짓만 바꾼다 */
@@ -8264,6 +8369,7 @@ float dtShadow( sampler2D map, vec2 size, float bias, float radius, vec4 coord )
     if (o.spin !== undefined) { st.spin = isOn(o.spin); lastTouch = -1e9; }
     if (o.hud !== undefined) st.hud = isOn(o.hud);
     if (o.paused !== undefined) st.paused = isOn(o.paused);
+    if (o.intro !== undefined) Intro.go(o.intro);
     if (o.leaves !== undefined && isFinite(+o.leaves)) TREE.leaves = clamp(+o.leaves, 0, 1);
     if (o.fruit !== undefined && isFinite(+o.fruit)) TREE.fruit = clamp(+o.fruit, 0, 1);
     if (o.quality !== undefined && QUALITY[o.quality] && o.quality !== st.quality) { st.quality = o.quality; applyQuality(true); }
@@ -8510,6 +8616,8 @@ float dtShadow( sampler2D map, vec2 size, float bias, float radius, vec4 coord )
     lookAt(th, ph, z, ty) { theta = camG.th = camP.th = th; phi = camG.ph = camP.ph = ph; zoom = z; lz = camG.lz = camP.lz = Math.log(z); camV.th = camV.ph = camV.lz = flickT = flickP = spinV = 0; if (ty !== undefined) { target.y = HOME.y = camP.ty = ty; camV.ty = 0; } st.spin = false; showState(); },   // 시점을 바로 옮긴다(시험·바깥 연출용. 관성 없이)
     snap() { CLOUDS.now = CLOUDS.want(st.time, tgt.night); if (Sky.setCloud) Sky.setCloud(CLOUDS.now); rebuildWorld(); rebuildTree(); for (const k of NUM) cur[k] = mid[k] = tgt[k]; for (const k of COL) { cur[k].copy(tgt[k]); mid[k].copy(tgt[k]); } gShown = camP.g = st.growth; fit = camP.fit = fitGoal; camV.fit = camV.g = 0; moveT = 0; shadowDirty = 3; FX.warm = true; SH.partsSnap = true; },   // 기다리지 않고 지금 값으로 바로 맞춘다
     groundHeight: (x, z) => Terrain.height(x, z), walkable,
+    zoomTo: (z, T) => { camG.lz = clamp(Math.log(+z || 1), LZ0, LZ1); camST = T || 0.6; camJump(); },   /* 천천히 다가가거나 물러난다(오프닝) */
+    intro: v => Intro.go(v), introState: () => ({ on: Intro.on, stage: Intro.stage, t: Intro.t, seed: Intro.seedT, moving: Intro.moving }),
     levelUp: (from, to, grow) => LevelWave.start(from, to, typeof grow === 'number' ? grow : st.growth), tune: { wave: LevelWave.CFG, fx: TUNE },                   // 레벨업 방출파(연출만. 6-9)
     /* 시험용 손잡이. step: 멈춘 상태에서 정한 시간만큼 한 프레임 진행 · sim: 그리지 않고 n프레임 진행(수치 검사용) · cam: 시점의 지금 값·목표·빠르기 · camCtl: 손 대신 시점을 민다 */
     debug: { CLOCK, CLOUDS, get Genesis() { return GEN; }, get ENV() { return ENV; }, Wind, ATOMS, Build: typeof Build !== 'undefined' ? Build : null, Actor, ActorBrain, ActorSleep: typeof ActorSleep !== 'undefined' ? ActorSleep : null, Slimes, HOME, slimeOk, SOLID, CLIMB, surfaceAt, woodTop, eachSolid, solidNear, walkable: (x, z) => walkable(x, z), walkableBuild, walkTight, Terrain, DreamTree, Foliage, Flora, Sky, FX, Post, Water, VOX, SH, ELEM, LevelWave, StartWorld, WEATHER,
@@ -8569,13 +8677,15 @@ float dtShadow( sampler2D map, vec2 size, float bias, float radius, vec4 coord )
       shadowDirty = Math.max(shadowDirty, 1);
     }
     gShown = sd(gShown, st.growth, camV, 'g', 0.45, dt);
-    Foliage.elemTint.value = 0.05 + 0.10 * clamp((gShown - 0.3) / 0.7, 0, 1);   /* 잎의 오행 색 섞임을 크게 줄였다(사용자 2026-12-09 "나뭇잎 색도 알록달록하니까 역겨움", "예쁜 방향을 기준으로 조금만"): 다 자란 나무에서 1.0 → 0.15, 어린 나무 0.22 → 0.05 */     /* the element colours show little on a young tree and come out as it grows (user 2026-12-04) */                // 성장 값(새 땅 조각이 떠오르는 연출)도 가속·감속으로 따라간다
+    Foliage.elemTint.value = 0;   /* 잎의 색은 세계의 기본 색 그대로(사용자 2026-12-09 "잎사귀의 색은 그냥 기본적으로 가져가고"). 전: 0.10 + 0.35 * 성장 */   /* 초록 계열 팔레트라 다시 조금 올렸다(0.15 → 0.45) */   /* 잎의 오행 색 섞임을 크게 줄였다(사용자 2026-12-09 "나뭇잎 색도 알록달록하니까 역겨움", "예쁜 방향을 기준으로 조금만"): 다 자란 나무에서 1.0 → 0.15, 어린 나무 0.22 → 0.05 */     /* the element colours show little on a young tree and come out as it grows (user 2026-12-04) */                // 성장 값(새 땅 조각이 떠오르는 연출)도 가속·감속으로 따라간다
     fit = sd(fit, fitGoal, camV, 'fit', 0.6, dt);                       // 나무가 바뀌어 틀이 달라지면 천천히 물러나거나 다가간다
     /* 근원 파동은 환경 값으로만 쓴다: 바람의 세기·방향·돌풍 정도는 Wind.update가, 구름·빛가루·꽃잎의 배율은 여기서 시상수로 고른다. 좌표를 직접 흔드는 데는 쓰지 않는다. 값이 없거나 숫자가 아니면 1로 본다 */
     SHARED.uTime.value = t; try { GEN.update(dt, t, cur); } catch (e) { console.warn('근원 파동 연결부 오류: ' + e.message); GEN = GEN_OFF; }
     const aE = 1 - Math.exp(-dt / 1.5); ENV.cloud += (clamp(gv(GEN.cloud, 1), 0, 3) - ENV.cloud) * aE; ENV.dust += (clamp(gv(GEN.dust, 1), 0, 3) - ENV.dust) * aE; ENV.petal += (clamp(gv(GEN.petal, 1), 0, 3) - ENV.petal) * aE;
     Wind.update(dt, t, cur.wind * clamp(gv(GEN.wind, 1), 0, 3), gv(GEN.windDir, 0), GEN.gust === undefined ? undefined : gv(GEN.gust, 0.85));
-    Reso.update(dt, t, cur.night); LevelWave.update(dt); applyState(); fxCur.fallN = cur.fallN * ENV.petal; uN(FX.U.uGlitter, ENV.dust); FX.far = smooth(1.0, 1.45, zoom); FX.update(dt, t, fxCur); Terrain.updateParts(gShown, t, SH.partsSnap ? 0 : dt); SH.partsSnap = false;
+    Reso.update(dt, t, cur.night); LevelWave.update(dt); const iK = Intro.update(dt, t); applyState(); fxCur.fallN = cur.fallN * ENV.petal * iK;
+    if (Intro.on) { if (Sky.heart) Sky.heart.intensity *= iK; if (Sky.trunkL) Sky.trunkL.intensity *= iK; DreamTree.uniforms.uHeart.value.multiplyScalar(iK); if (Intro.moving) shadowDirty = Math.max(shadowDirty, 2); }
+    fxCur.flies = cur.flies * iK; fxCur.glow = cur.glow * iK; uN(FX.U.uGlitter, ENV.dust * iK); FX.far = smooth(1.0, 1.45, zoom); FX.update(dt, t, fxCur); Terrain.updateParts(gShown, t, SH.partsSnap ? 0 : dt); SH.partsSnap = false;
     if (Flora.actorU) { const on = actorChar && !Actor.hidden; Flora.actorU.value.set(on ? Actor.pos.x : 999, on ? Actor.pos.z : 999, on ? 0.3 : 0); }   /* 주인공이 걷는 자리의 풀·꽃이 반응한다 */
     if (Sky.setCloud) { CLOUDS.now += (CLOUDS.want(st.time, cur.night) - CLOUDS.now) * (1 - Math.exp(-dt / CLOUDS.tau)); Sky.setCloud(CLOUDS.now); }   /* 구름의 양: 날마다 · 시간대마다 · 밤에는 줄여서 */
     if (Sky.update) Sky.update(dt, ENV.cloud); else if (Sky.clouds) Sky.clouds.rotation.y += dt * 0.006 * ENV.cloud;

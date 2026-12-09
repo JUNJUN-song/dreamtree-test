@@ -18,7 +18,7 @@
   function fruitState() { return FRU.fruits(G_.L.events, G_.world.S0, REG.general, clock()); }   // decision 140 (demo)
   var K = { ledger: "dreamtree.v1.ledger", dev: "dreamtree.v1.dev", log: "dreamtree.v1.devlog", ui: "dreamtree.v1.ui" };
   // the screen modules' own keys (cleared with the demo data)
-  var MODULE_KEYS = ["dreamtree.v1.qstate", "dreamtree.v1.progress", "dreamtree.v1.emergency", "dreamtree.v1.diary"];
+  var MODULE_KEYS = ["dreamtree.v1.qstate", "dreamtree.v1.progress", "dreamtree.v1.emergency", "dreamtree.v1.diary", "dreamtree.v1.qnotes"];
   var DAY_US = 86400000000;
   var TABS = ["world", "quests", "status", "diary"];
 
@@ -657,15 +657,33 @@
     var ratios = [50 / 105, 35 / 105, 15 / 105, 5 / 105], svgNS = "http://www.w3.org/2000/svg";
     var svg = document.createElementNS(svgNS, "svg"); svg.setAttribute("viewBox", "0 0 120 120"); svg.setAttribute("class", "gem"); svg.setAttribute("role", "img");
     svg.setAttribute("aria-label", tr("shell.gem.aria", { list: top.map(statName).join(", ") }));
-    var a0 = -Math.PI / 2, acc = 0;
-    top.forEach(function (s, i) {
-      var a1 = a0 + acc * 2 * Math.PI, a2 = a0 + (acc + ratios[i]) * 2 * Math.PI; acc += ratios[i];
-      var path = "M60 60 L" + (60 + 44 * Math.cos(a1)).toFixed(2) + " " + (60 + 44 * Math.sin(a1)).toFixed(2) + " A44 44 0 " + (ratios[i] > .5 ? 1 : 0) + " 1 " + (60 + 44 * Math.cos(a2)).toFixed(2) + " " + (60 + 44 * Math.sin(a2)).toFixed(2) + " Z";
-      var p = document.createElementNS(svgNS, "path"); p.setAttribute("d", path); p.setAttribute("fill", statHex(s)); svg.appendChild(p);
-    });
-    var hexPts = []; for (var i = 0; i < 6; i++) { var a = Math.PI / 6 + i * Math.PI / 3; hexPts.push((60 + 50 * Math.cos(a)).toFixed(1) + "," + (60 + 50 * Math.sin(a)).toFixed(1)); }
-    var frame = document.createElementNS(svgNS, "polygon"); frame.setAttribute("points", hexPts.join(" ")); frame.setAttribute("fill", "none"); frame.setAttribute("stroke", "#E5BC55"); frame.setAttribute("stroke-width", "3"); svg.appendChild(frame);
-    var shine = document.createElementNS(svgNS, "path"); shine.setAttribute("d", "M40 38 L60 30 L56 44 Z"); shine.setAttribute("fill", "rgba(255,255,255,.55)"); svg.appendChild(shine);
+    // a cut gem seen from above (user 2026-12-09: the gem must be drawn as a gem, not a plain chart): a six-sided table and
+    // twelve crown facets = 18 facets, shared out by the fixed ratios 50:35:15:5 (9, 6, 2, 1 facets: the largest stat holds the
+    // table). Each facet is shaded by where it faces (light from the upper left).
+    function shadeHex(h, k) { function c(i) { var v = Math.round(parseInt(h.slice(i, i + 2), 16) * k + (k > 1 ? 255 * (k - 1) * 0.6 : 0)); return ("0" + Math.max(0, Math.min(255, v)).toString(16)).slice(-2); } return "#" + c(1) + c(3) + c(5); }
+    function mk(tag, at) { var n = document.createElementNS(svgNS, tag); Object.keys(at).forEach(function (k) { n.setAttribute(k, at[k]); }); svg.appendChild(n); return n; }
+    function pt(r, a) { return (60 + r * Math.cos(a)).toFixed(2) + "," + (60 + r * Math.sin(a)).toFixed(2); }
+    var cols = []; [9, 6, 2, 1].forEach(function (n, k) { for (var q = 0; q < n; q++) cols.push(statHex(top[k] || top[0])); });
+    var RO = 52, RI = 25, A0 = -Math.PI / 2, ST = Math.PI / 3, LIGHT = -Math.PI * 3 / 4, f = 0, crown = [];
+    function lit(a, base, amp) { return base + amp * Math.cos(a - LIGHT); }
+    for (var t = 0; t < 6; t++) {                                              // the table: six triangles round the centre
+      var ta = A0 + t * ST, tb = ta + ST;
+      mk("polygon", { points: "60,60 " + pt(RI, ta) + " " + pt(RI, tb), fill: shadeHex(cols[f++], lit((ta + tb) / 2, 1.12, 0.14)) });
+    }
+    for (var c = 0; c < 6; c++) {                                              // the crown: two facets on each side
+      var ca = A0 + c * ST, cb = ca + ST, cm = (ca + cb) / 2;
+      crown.push({ pts: pt(RI, ca) + " " + pt(RO, ca) + " " + pt(RO * 0.93, cm), a: ca + ST * 0.25 }, { pts: pt(RI, ca) + " " + pt(RO * 0.93, cm) + " " + pt(RI, cb) + " " + pt(RI, cb), a: cm },
+        { pts: pt(RI, cb) + " " + pt(RO * 0.93, cm) + " " + pt(RO, cb), a: cb - ST * 0.25 });
+    }
+    // 18 crown pieces drawn, 12 colour slots: the middle piece of a side shares the colour of the piece before it
+    crown.forEach(function (p, k) { var slot = 6 + Math.floor(k / 3) * 2 + (k % 3 === 2 ? 1 : 0); mk("polygon", { points: p.pts, fill: shadeHex(cols[slot], lit(p.a, 0.92, 0.34)), stroke: "rgba(255,255,255,.22)", "stroke-width": "0.5" }); });
+    var rim = []; for (var h = 0; h < 6; h++) rim.push(pt(RO, A0 + h * ST));
+    mk("polygon", { points: rim.join(" "), fill: "none", stroke: "#F2D27A", "stroke-width": "2.2", "stroke-linejoin": "round" });
+    var tab = []; for (var h2 = 0; h2 < 6; h2++) tab.push(pt(RI, A0 + h2 * ST));
+    mk("polygon", { points: tab.join(" "), fill: "none", stroke: "rgba(255,255,255,.5)", "stroke-width": "0.8" });
+    mk("path", { d: "M38 30 L58 24 L50 40 Z", fill: "rgba(255,255,255,.6)" });
+    mk("path", { d: "M36 44 L44 41 L40 50 Z", fill: "rgba(255,255,255,.35)" });
+    mk("path", { class: "gem-star", d: "M84 28 L86 35 L93 37 L86 39 L84 46 L82 39 L75 37 L82 35 Z", fill: "#FFFFFF" });
     return el("div", { class: "gembox" }, [svg, el("p", { class: "sys-muted", text: tr("shell.gem.note", { list: top.map(statName).join(" · ") }) })]);
   }
 

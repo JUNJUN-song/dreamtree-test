@@ -74,11 +74,14 @@
     "start.pet.coat.orange": "주황",
     "start.pet.note": "세계에 함께 사는 동물입니다. 보이는 모습만 정하며 기록과 능력치에는 영향이 없습니다.",
     "start.try.ask": "일어서기나 미션을 누르면 나무가 자랍니다.",
-    "start.try.a1": "일어서기 1회",
-    "start.try.a2": "미소 1회",
-    "start.try.a3": "기지개 1회",
+    "start.try.a1": "발 딛기",
+    "start.try.a2": "허리 펴기",
+    "start.try.a3": "구름 보기",
     "start.try.done": "나무가 자랐습니다.",
-    "start.begin": "시작하기",
+    "start.try.d1": "새싹이 돋았습니다.",
+    "start.try.d2": "줄기가 자랐습니다.",
+    "start.try.d3": "가지가 뻗고 잎이 펼쳐졌습니다.",
+    "start.begin": "게임 시작",
     "start.mode.eight": "사주팔자",
     "start.mode.eight.line": "생년월일과 출생 시각을 압니다.",
     "start.mode.eight.desc": "연·월·일·시 네 기둥, 여덟 글자로 개인 근원을 계산합니다.",
@@ -197,7 +200,9 @@
   function load(k) { try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : null; } catch (e) { return null; } }
   function save(k, v) { localStorage.setItem(k, JSON.stringify(v)); }
   function saved() { var o = {}; Object.keys(F.KEYS).forEach(function (n) { o[n] = load(F.KEYS[n]); }); return o; }
-  var state = F.resume(saved());
+  // opening preview link (index.html?opening): the first screen every time, nothing is written to storage
+  var OPENING_DEMO = /[?&]opening(&|=|$)/.test(location.search);
+  var state = OPENING_DEMO ? F.initial() : F.resume(saved());
 
   // ---- screen helpers. Timers, the survey's number keys and the "show the rest" click belong to the screen on show.
   var timers = [], keyHandler = null, skipper = null, screenId = 0;
@@ -217,7 +222,7 @@
     (kids || []).forEach(function (c) { if (c) e.appendChild(c); });
     return e;
   }
-  function go(event) { state = F.next(state, event || "continue"); save(F.KEYS.flow, state); render(); }
+  function go(event) { if (OPENING_DEMO) { location.reload(); return; } state = F.next(state, event || "continue"); save(F.KEYS.flow, state); render(); }
 
   // the language picker of the first screen (master spec 17: language only, never the birth place or time zone)
   /* the scene's build and level buttons are for the admin only: the admin tab can turn them back on ("dreamtree.v1.showbuild") */
@@ -374,8 +379,13 @@
         var fr = document.querySelector("iframe.s-world"), from = 0.3 + 0.2 * (grown - 1), to = 0.3 + 0.2 * grown, n = 0;
         // the tree grows at the same moment the resonance light starts (user 2026-12-04: "공명이 나오면서 바로 나무가 성장")
         var D = null; try { D = fr.contentWindow.dreamScene; } catch (e) { /* the scene is still loading */ }
-        if (D) { try { if (D.levelUp) D.levelUp(grown, grown + 1, to); } catch (e) { /* the light is optional: a fault in it must never stop the growth */ }
-          try { D.set({ growth: to }); if (D.snap) D.snap(); } catch (e) { /* scene not ready */ } }
+        /* Opening (user spec 2026-12-10): the three first missions raise the tree step by step - sprout, stem, then branches and leaves
+           (the basic tree; the full-grown tree is not shown here). The step follows how many missions are done. The earlier way
+           (growth 0.3 -> 0.9 by scene switch) is kept below for a scene without the opening steps. */
+        var staged = !!(D && typeof D.intro === "function");
+        if (D) { try { if (D.levelUp) D.levelUp(grown, grown + 1, staged ? 0.3 : to); } catch (e) { /* the light is optional: a fault in it must never stop the growth */ }
+          if (staged) { try { D.intro(grown); if (D.zoomTo) D.zoomTo(grown >= 3 ? 1 : grown === 2 ? 0.55 : 0.42, grown >= 3 ? 1.1 : 0.7); } catch (e) { /* scene not ready */ } }
+          else { try { D.set({ growth: to }); if (D.snap) D.snap(); } catch (e) { /* scene not ready */ } } }
         var X = window.DT_FX;
         if (X) { try { var r = btn.getBoundingClientRect(), cx = r.left + r.width / 2;
           X.play("ting" + Math.min(grown, 3)); X.floatText(btn, "+EXP", "gold");
@@ -384,8 +394,12 @@
             setTimeout(function () { try { X.rise(0, window.innerWidth, window.innerHeight * 0.7, ["#ffdc95", "#fff3c4", "#c8a8ff", "#8acaff"], 70); X.burst(window.innerWidth / 2, window.innerHeight * 0.4, ["#ffdc95", "#ffffff"], 80, 2.6, true); } catch (e) { /* optional */ } }, 450); }
           X.burst(cx, r.top, ["#ffdc95", "#c8a8ff", "#86f0c4", "#ffffff"], 26, 1.2, true);
           X.rise(0, window.innerWidth, window.innerHeight * 0.55, ["#c8a8ff", "#a6c4ff", "#ffdc95"], 18 + 10 * grown); } catch (e) { /* effects are optional */ } }
-        done.textContent = tr("start.try.done");
-        if (grown >= 3) setTimeout(function () { begin.style.display = ""; }, 700);   // the start button appears only after the three missions (user 2026-12-09)
+        done.textContent = staged ? tr("start.try.d" + Math.min(grown, 3)) : tr("start.try.done");
+        if (grown >= 3) {   // the start button comes after the last growth has finished (the scene's own clock; 9 s at most)
+          if (!staged) setTimeout(function () { begin.style.display = ""; }, 700);
+          else { var b0 = Date.now(); (function wait3() { var st = null; try { st = D.introState(); } catch (e) { st = null; }
+            if (!st || !st.on || Date.now() - b0 > 9000) { setTimeout(function () { begin.style.display = ""; }, 400); return; } setTimeout(wait3, 150); })(); }
+        }   // the start button appears only after the three missions (user 2026-12-09)
       }
       var chips = el("div", { class: "s-try" }, ["start.try.a1", "start.try.a2", "start.try.a3"].map(function (k) {
         var b = el("button", { class: "s-btn s-try-chip", type: "button", text: tr(k) });
@@ -395,7 +409,8 @@
       window.DT_INTRO_RESET = function () {   // tuning panel: the three buttons and the tree back to the first state
         grown = 0; done.textContent = ""; begin.style.display = "none";
         Array.prototype.forEach.call(chips.querySelectorAll("button"), function (b) { b.disabled = false; b.classList.remove("on"); });
-        try { var RD = document.querySelector("iframe.s-world").contentWindow.dreamScene; RD.set({ growth: 0.3 }); if (RD.snap) RD.snap(); } catch (e) { /* scene not ready */ }
+        try { var RD = document.querySelector("iframe.s-world").contentWindow.dreamScene; RD.set({ growth: 0.3 }); if (RD.snap) RD.snap(); if (RD.intro) { RD.intro(0); if (RD.zoomTo) RD.zoomTo(1, 0.6); } } catch (e) { /* scene not ready */ }
+        tOpened = false; tTitle.classList.add("s-call"); if (tPanel) tPanel.classList.add("s-collapsed"); tRest.forEach(function (n) { n.classList.add("s-fold"); });
       };
       var begin = el("button", { class: "s-btn s-go", type: "button", text: tr("start.begin"), onclick: function () { go(); } });
       begin.style.display = "none";   // shown after all three missions are done (user 2026-12-09)
@@ -404,7 +419,7 @@
                    begin];
       var pick = langPicker();
       if (pick) nodes.push(pick);
-      var troot = show({ world: "scene/dream_block_dt.html?r=1209r#embed&world=pure&growth=0.3&level=1&time=evening&genesis=0&slimes=0&fruit=0&pets=0&character=none" + NOBUILD() }, nodes);   /* the title has the tree and the island only (user 2026-12-09); pets come after the registration */   // the app scene (it has the resonance light wave); no build buttons, the view can be turned and zoomed
+      var troot = show({ world: "scene/dream_block_dt.html?r=1210s#embed&world=pure&growth=0.3&level=1&time=evening&genesis=0&slimes=0&fruit=0&pets=0&character=none&intro=0" + NOBUILD() }, nodes);   /* the title has the tree and the island only (user 2026-12-09); pets come after the registration */   // the app scene (it has the resonance light wave); no build buttons, the view can be turned and zoomed
       if (troot && troot.classList) troot.classList.add("s-touch");   // the title opens at dusk with clouds (user 2026-12-04: "황혼이 더 좋음", "구름이라도")
       var tries = 0, ti = setInterval(function () {
         tries++;
@@ -430,9 +445,27 @@
       function tOpen(e) {
         if (e) { e.stopPropagation(); if (e.preventDefault && e.type === "keydown") e.preventDefault(); }
         if (tOpened) return; tOpened = true;
-        tTitle.classList.remove("s-call"); if (tPanel) tPanel.classList.remove("s-collapsed"); tRest.forEach(function (n) { n.classList.remove("s-fold"); });
+        tTitle.classList.remove("s-call");
         try { if (window.DT_FX) window.DT_FX.play("open"); } catch (er) { /* sound is optional */ }
-        reveal(tRest, 140); tFit(); setTimeout(tFit, 200);
+        /* Opening (user spec 2026-12-10): a light comes down from the sky into the ground and the seed is planted; the three missions appear after it. */
+        var SD = null, wait = 140; try { SD = document.querySelector("iframe.s-world").contentWindow.dreamScene; } catch (er) { SD = null; }
+        if (SD && typeof SD.intro === "function") { try { SD.intro("seed"); wait = 2300; } catch (er) { wait = 140; } }
+        /* the missions come when the seed is in the ground: the scene's own clock is asked (a slow device draws the light more slowly), 6 s at most */
+        var t0 = Date.now(), shown = false;
+        var zoomed = false;
+        function zoomIn() { if (zoomed || !tOpened) return; zoomed = true; try { if (SD && SD.zoomTo) SD.zoomTo(0.42, 0.9); } catch (er) { /* optional */ } }   // after the light is in the ground, so the light falls inside one still frame
+        function openRest() {
+          zoomIn(); if (shown || !tOpened) return; shown = true;
+          if (tPanel) tPanel.classList.remove("s-collapsed"); tRest.forEach(function (n) { n.classList.remove("s-fold"); });
+          reveal(tRest, 140); tFit(); setTimeout(tFit, 200);
+        }
+        if (wait <= 140) openRest();
+        else (function poll() {
+          var st = null; try { st = SD.introState(); } catch (er) { st = null; }
+          if (!st || st.seed < 0 || st.seed > 1.85 || Date.now() - t0 > 6000) { if (Date.now() - t0 < 600 && st && st.seed < 0) { setTimeout(poll, 120); return; } openRest(); return; }
+          if (st && st.seed > 1.5) zoomIn();
+          setTimeout(poll, 120);
+        })();
       }
       tTitle.addEventListener("click", tOpen);
       tTitle.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") tOpen(e); });

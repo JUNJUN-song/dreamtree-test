@@ -11,12 +11,12 @@
 (function () {
   "use strict";
   var ELEMENT_KO = ["목", "화", "토", "금", "수"];
-  var LEAF = ["#4F9D57", "#D9733B", "#C9A64A", "#DDE1E6", "#3F8FCF"];
+  var LEAF = ["#58C060", "#D8E85A", "#8FBF6A", "#DCF2E2", "#2FBF96"];   // green family only (user 2026-12-09): fresh green, yellowish lime, sage, white mint, emerald
   var GROUND = ["#6E9B5A", "#B8614A", "#C9A64A", "#D9DCE0", "#6FA9C9"];
   var SEEN_KEY = "dreamtree.v1.worldseen";
-  var LEAF_W = 0.2, GROUND_W = 0.55;   // pretty first, variation small (user 2026-12-09 "원래 예뻤던 방향을 기준으로 삼고 조금만 바꾸자"): the scene's own leaf colours stay, 20 % toward the main element (70 % toward three different elements before)
+  var LEAF_W = 0, GROUND_W = 0.55;   // leaves keep the world's own colour (user 2026-12-09: the leaves are the fruit of growth; the chart shows in the stem, not in the leaves)   // pretty first, variation small (user 2026-12-09 "원래 예뻤던 방향을 기준으로 삼고 조금만 바꾸자"): the scene's own leaf colours stay, 20 % toward the main element (70 % toward three different elements before)
 
-  function hex(h) { return [parseInt(h.slice(1, 3), 16) / 255, parseInt(h.slice(3, 5), 16) / 255, parseInt(h.slice(5, 7), 16) / 255]; }
+  function hex(h) { function c(i) { return Math.pow(parseInt(h.slice(i, i + 2), 16) / 255, 2.2); } return [c(1), c(3), c(5)]; }   // the scene's colour uniforms are in linear light: the screen colour is converted before mixing (it was mixed unconverted, which paled the leaves)
   function ranked(shares) {
     return [0, 1, 2, 3, 4].sort(function (a, b) { return shares[b] - shares[a] || a - b; });
   }

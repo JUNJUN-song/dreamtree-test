@@ -286,6 +286,18 @@
     // Korean comes from TEXTS / CHIP / the stat palette / the demo table. Without DT_I18N (Node tests) Korean is shown.
     var KO = /* i18n-ko */ {
       "quest.err": "퀘스트 창을 표시할 수 없습니다.",
+      "quest.note.title": "오늘의 기록",
+      "quest.note.auto": "여기에 남긴 메모와 사진은 오늘 일기장에 자동으로 기록됩니다.",
+      "quest.note.toDiary": "일기장에서 보기",
+      "quest.note.sub": "메모와 사진 · 이 미션, 오늘",
+      "quest.note.ph": "오늘 이 미션을 어떻게 했는지 적어 두세요",
+      "quest.note.saved": "저장했어요",
+      "quest.note.fail": "저장하지 못했어요",
+      "quest.note.saving": "사진을 저장하는 중…",
+      "quest.note.photoAdd": "사진 추가",
+      "quest.note.photoAlt": "미션 사진",
+      "quest.note.photoDel": "사진 지우기",
+      "quest.note.photoDelConfirm": "이 사진을 지울까요? 지운 사진은 되돌릴 수 없어요.",
       "quest.unit.min": "{n}분",
       "quest.unit.times": "{n}회",
       "quest.left": "{h}시간 {m}분",
@@ -595,8 +607,64 @@
       return x.cmp(S.N.ZERO) === 0 ? null : S.el("div", { class: "q-exp", text: (x.cmp(S.N.ZERO) > 0 ? "+EXP " : "EXP ") + fx(S, x, 1) });
     }
 
+    // ---- a note for each mission, each day (user 2026-12-09: "미션마다 메모, 하루에 얼마나 뭘 했는지 사진도 남길 수 있게"):
+    // a memo (500 letters) and up to 4 photos. Stored apart from the ledger ("dreamtree.v1.qnotes" {day: {key: {memo, photos}}});
+    // it changes no stat and no record. Photos live in the diary's photo store (this device only).
+    var NOTES_KEY = "dreamtree.v1.qnotes", NOTE_MEMO = 500, NOTE_PHOTOS = 4;
+    function notesAll(ctx) { var n = null; try { n = ctx.load(NOTES_KEY); } catch (e) { n = null; } return n && typeof n === "object" ? n : {}; }
+    function noteOf(ctx, day, key) { var d = notesAll(ctx)[day], e = d && d[key]; return { memo: e && typeof e.memo === "string" ? e.memo : "", photos: e && Array.isArray(e.photos) ? e.photos.slice() : [] }; }
+    function noteSave(ctx, day, key, note) {
+      var all = notesAll(ctx), d = all[day] && typeof all[day] === "object" ? all[day] : {};
+      if (note.memo || note.photos.length) d[key] = { memo: note.memo.slice(0, NOTE_MEMO), photos: note.photos.slice(0, NOTE_PHOTOS) }; else delete d[key];
+      if (Object.keys(d).length) all[day] = d; else delete all[day];
+      try { return ctx.save(NOTES_KEY, all) !== false; } catch (e) { return false; }
+    }
+    function noteBox(S, item) {
+      var el = S.el, ctx = S.ctx, day = ctx.today(), key = item.key, note = noteOf(ctx, day, key), PH = typeof window !== "undefined" && window.DT_DIARY ? window.DT_DIARY.photos : null;
+      var box = el("div", { class: "q-note" }), msgEl = el("p", { class: "q-note-msg sys-muted", "aria-live": "polite" });
+      var ta = el("textarea", { class: "q-note-in", rows: "3", maxlength: String(NOTE_MEMO), placeholder: tr("quest.note.ph"), "aria-label": tr("quest.note.title") });
+      ta.value = note.memo;
+      function saveMemo() { note.memo = ta.value; msgEl.textContent = noteSave(ctx, day, key, note) ? tr("quest.note.saved") : tr("quest.note.fail"); }
+      ta.addEventListener("change", saveMemo); ta.addEventListener("blur", saveMemo);
+      var strip = el("div", { class: "q-note-photos" });
+      function draw() {
+        while (strip.firstChild) strip.removeChild(strip.firstChild);
+        note.photos.forEach(function (id) {
+          var im = el("img", { alt: tr("quest.note.photoAlt") }), fig = el("figure", { class: "q-note-fig" }, [im,
+            el("button", { type: "button", class: "q-note-x", text: "×", "aria-label": tr("quest.note.photoDel"), onclick: function () {
+              if (!window.confirm(tr("quest.note.photoDelConfirm"))) return;
+              note.photos = note.photos.filter(function (p) { return p !== id; }); noteSave(ctx, day, key, note); if (PH) PH.del(id).catch(function () { /* already gone */ }); draw();
+            } })]);
+          if (PH) PH.url(id).then(function (u) { if (u) im.src = u; else fig.classList.add("q-note-missing"); });
+          strip.appendChild(fig);
+        });
+        add.style.display = PH && note.photos.length < NOTE_PHOTOS ? "" : "none";
+      }
+      var file = el("input", { type: "file", accept: "image/*", class: "q-note-file", "aria-label": tr("quest.note.photoAdd") });
+      file.addEventListener("change", function () {
+        var f = file.files && file.files[0]; file.value = ""; if (!f || !PH || note.photos.length >= NOTE_PHOTOS) return;
+        var id = "q-" + day + "-" + key.replace(/[^A-Za-z0-9]/g, "_") + "-" + Date.now().toString(36);
+        msgEl.textContent = tr("quest.note.saving");
+        PH.store(f, id).then(function () { note.photos.push(id); msgEl.textContent = noteSave(ctx, day, key, note) ? tr("quest.note.saved") : tr("quest.note.fail"); draw(); },
+          function (e) { msgEl.textContent = (e && e.message) || tr("quest.note.fail"); });
+      });
+      var add = el("label", { class: "sys-btn q-btn q-note-add" }, [el("span", { text: "＋ " + tr("quest.note.photoAdd") }), file]);
+      box.appendChild(el("div", { class: "q-note-head" }, [el("b", { text: tr("quest.note.title") }), el("span", { class: "sys-muted", text: tr("quest.note.sub") })]));
+      box.appendChild(ta); box.appendChild(strip); box.appendChild(add); box.appendChild(msgEl);
+      // the note goes into the day's diary page by itself; the button opens that page (user 2026-12-10)
+      box.appendChild(el("p", { class: "q-note-auto sys-muted", text: tr("quest.note.auto") }));
+      if (typeof ctx.go === "function") box.appendChild(button(S, "q-link q-note-go", tr("quest.note.toDiary"), function () { saveMemo(); ctx.go("diary"); }));
+      draw();
+      return box;
+    }
+
     // ---- the windows
     function windowFor(S, item, e) {
+      var w = windowFor0(S, item, e);
+      if (e.s !== "new" && w && typeof w.appendChild === "function" && typeof document !== "undefined") { try { w.appendChild(noteBox(S, item)); } catch (err) { /* the note is an extra: the quest window stays */ } }
+      return w;
+    }
+    function windowFor0(S, item, e) {
       switch (e.s) {
         case "new": return winNew(S, item, e);
         case "prog": return winProg(S, item, e);
