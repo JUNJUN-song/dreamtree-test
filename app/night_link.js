@@ -31,9 +31,12 @@
   var KST_H = 9;                                        // [결정 16] the reference sky is Seoul's (KST = UTC+9, no DST)
   var Y = 365.2425, P_A = 40.0;                         // [결정 3, 16] one year; [SKY-OVERLAP-40D] A every 40 real days
   var N_A = TWO_PI / P_A, N_Y = TWO_PI / Y;
-  var T0C = 20.0 - KST_H / 24.0 + 22.0 / 24.0;          // v2 CLOCK_T0["22:00"] = 2026-12-21 22:00 KST (decision 24.6)
+  var T0C = 23.0 - KST_H / 24.0 + 22.0 / 24.0;          // 2026-12-24 22:00 KST (user 2026-12-09 "2026-12-24 22:00 이때로 셋팅해줘"); python v2 CLOCK_T0["22:00"] had 2026-12-21 (decision 24.6), +3 days
   var SEOUL = { lat: 37.5665, lon: 126.9780 };          // the same reference place as app/sky_link.js
-  var LAT = SEOUL.lat * RAD, CL = Math.cos(LAT), SL = Math.sin(LAT);
+  // the hero's star (the sky's fixed pole) stands 12 deg above the north horizon (user 2026-12-09: first 15 deg, then "12도 정도로 낮춰줘"),
+  // no longer at Seoul's real pole height (37.57 deg); the sun still uses Seoul's latitude
+  var POLE_ALT = 7.0,   // 7 deg (12 until the user said "5도 더 아래로", 2026-12-09)
+      LAT = POLE_ALT * RAD, CL = Math.cos(LAT), SL = Math.sin(LAT);
   var SAT = {
     A: { law: "CA3", inc: 45.0, e0: 0.10, e1: 0.08, eYear: Y, eMax: 0.18, D: 1.0, nm: 589.0 },
     B: { law: "B1_30", inc: 30.0, eMax: 0.0, D: 0.5, nm: 427.8 }
@@ -212,7 +215,7 @@
           var z = 2 * u01(i, 2 + s) - 1, ph = TWO_PI * u01(i, 3 + s), r = Math.sqrt(1 - z * z);
           v = [r * Math.cos(ph), r * Math.sin(ph), z];
         }
-        if (v[2] > Math.cos(4 * RAD)) v = null;        // keep the hero's star alone
+        // (no empty patch round the hero's star any more: it is very far, nearer stars lie in front of it — user 2026-12-09 "용사의 별 근처에는 별이 왜 없어")
       }
       if (!v) continue;
       for (var c = 0; c < cons.length; c++) if (m < 4.0 && dot(v, cons[c].center) > Math.cos(cons[c].radius)) { m += 2.0; break; }
@@ -221,8 +224,20 @@
     }
     return out;
   }
+  // extra small stars to fill the empty sky (user 2026-12-09 "빈 공간이 많으니까 작은 크기의 별 2배 더"): magnitudes 5.2-6.2, always
+  // above the dark-sky threshold, so every one of them is seen; they are drawn at the smallest dot size
+  function smallStars(n) {
+    var out = [];
+    for (var i = 0; i < n; i++) {
+      var k = 200000 + i, z = 2 * u01(k, 2) - 1, ph = TWO_PI * u01(k, 3), r = Math.sqrt(1 - z * z), v = [r * Math.cos(ph), r * Math.sin(ph), z];
+      // stars may lie near the hero's star too (user 2026-12-09)
+      var tk = u01(k, 9), col = tk < 0.18 ? [0.78, 0.86, 1.0] : tk < 0.80 ? [1.0, 0.98, 0.95] : [1.0, 0.9, 0.78];
+      out.push({ v: v, m: 5.2 + 1.0 * u01(k, 1), col: col, tw: 400 + Math.floor(u01(k, 11) * 1200), ph: u01(k, 12) });
+    }
+    return out;
+  }
   function catalog(n) {
-    var cs = constellationStars(), bg = backgroundStars(n);
+    var cs = constellationStars(), bg = backgroundStars(n).concat(smallStars(N_SMALL));
     cs.forEach(function (s, i) { var tk = u01(9000 + i, 9); s.col = tk < 0.3 ? [0.8, 0.88, 1.0] : tk < 0.8 ? [1.0, 0.98, 0.95] : [1.0, 0.88, 0.7]; s.tw = 400 + Math.floor(u01(9000 + i, 11) * 1200); s.ph = u01(9000 + i, 12); });
     return cs.concat(bg);
   }
@@ -250,7 +265,7 @@
   }
 
   var LOGIC = {
-    BIRTH_MS: BIRTH_MS, T0C: T0C, Y: Y, P_A: P_A, N_A: N_A, N_Y: N_Y, SEOUL: SEOUL, SAT: SAT, CONST: CONST, MW_G: MW_G, MW_C: MW_C,
+    BIRTH_MS: BIRTH_MS, T0C: T0C, Y: Y, P_A: P_A, N_A: N_A, N_Y: N_Y, SEOUL: SEOUL, POLE_ALT: POLE_ALT, SAT: SAT, CONST: CONST, MW_G: MW_G, MW_C: MW_C,
     kepler: kepler, stateA: stateA, stateB: stateB, state: state, vecStar: vecStar, rotH: rotH, vecSiteV2: vecSiteV2, thetaV2: thetaV2,
     skyDays: skyDays, tauOf: tauOf, psiOf: psiOf, overlapMs: overlapMs, anchor: anchor, toScene: toScene, skyMatrix: skyMatrix, mul3: mul3,
     heroScene: heroScene, satScene: satScene, satRadius: satRadius, angle: angle, altAz: altAz, sunPosition: sunPosition, sunScene: sunScene,
@@ -263,7 +278,14 @@
 
   // ================================================================ drawing (browser)
   var MOBILE = typeof navigator !== "undefined" && /iPhone|iPad|Android|Mobile/i.test(navigator.userAgent || "");
-  var N_BG = MOBILE ? 2800 : 4000, R_STAR = 700, R_MW = 720, R_SAT = 600, R_HERO = 690, HALO = 4.0;
+  var N_SMALL = MOBILE ? 8000 : 16000;   // small stars filling the sky; 24000 was a bit too many (user 2026-12-09 "별 갯수 조금만 줄여줘")
+  var N_BG = MOBILE ? 13500 : 21000,   // three times the stars (user 2026-12-09 "별의 갯수를 3배로")
+      R_STAR = 700, R_MW = 720, R_SAT = 600, R_HERO = 690, HALO = 4.0;
+  // display colours (user 2026-12-09 "위성 색을 핑크색 보라색으로"): A pink, B purple; the line wavelengths nm stay in SAT as data
+  var SAT_COL = { A: [0.94, 0.97, 1.0], B: [0.05, 0.80, 0.50] }   /* the one behind white, the front one a fluorescent emerald (user 2026-12-09 "노란 계열이 아니고 형광 푸른 계열", "뒤에는 그냥 하얗게 유지, 에메랄드 빛 눈동자"); cream [0.95, 0.93, 0.72] / blue [0.42, 0.70, 1.0] just before */   /* the glowing leaves' two tones: pale cream top, blue underside (user 2026-12-09 "나무 잎의 빛나는 색이랑 비슷하게"); pink [1.0, 0.70, 0.86] / purple [0.76, 0.66, 1.0] before */;
+  var SAT_LOOK_A = 0.85;   // the one behind a little smaller still (user 2026-12-09 "뒤에 위성 크기를 조금만 더 줄여주고"): 1.2 x 0.85 = 1.02 of its orbit size
+  var SAT_LOOK_B = 1.0;   // the front one a little bigger (user 2026-12-09 "앞에 있는 위성의 크기를 조금 더 키우고")
+  var SAT_LOOK = 1.2;   // both smaller again (user 2026-12-09 "위성의 크기를 둘 다 더 줄여줘"); 1.75 before   // drawn 1.75x their orbit size (5x, then 3.5x; user 2026-12-09 "크기 조금 줄여줘", then "2배 줄여줘")                                   // satellites drawn 5x their orbit size (user 2026-12-09: "위성 크기가 너무 작음, 동화 같은 느낌"); orbits, sizes and overlaps of the law unchanged
   var HERO_MAG = -1.5;                                  // this side's choice: the brightest point of the sky
   // clouds in front: the scene dome's own night clouds (dream_block_dt.html Sky.build, the soft-cloud lines copied unchanged,
   // its uniforms shared), read where this view ray meets that dome (radius 900 around the origin). Returns the dome's mix
@@ -296,28 +318,38 @@
     " float tw = 1.0 + 0.11 * sin(6.2831853 * (aTw.x * uT / 4096.0 + aTw.y));",          // whole turns per 4096 s: no jump at the wrap
     // peak brightness falls x0.75 per magnitude and the drawn size grows with brightness (glare), so the faint stars stay
     // visible dots and the bright ones read larger, as on a photograph of the night sky (presentation values)
-    " vI = 1.3 * pow(0.75, aMag - 1.0) * vis * tw; vCol = aCol;",
+    " vI = 2.2 * pow(0.8, aMag - 1.0) * vis * tw; vCol = aCol;   // brighter than before against the darker night (user 2026-12-09)",
     " if (vI > 0.004) vI *= 1.0 - domeCloud((modelMatrix * vec4(position, 1.0)).xyz);",
-    " vS = clamp(1.9 + (5.2 - aMag) * 1.0, 1.7, 7.5) * uPx;",
+    " vS = floor(clamp(2.0 + (4.6 - aMag) * 0.9, 2.0, 6.0)) * uPx;   // whole pixels: dot stars",
     " gl_PointSize = vI > 0.004 ? vS : 0.0;",
     " gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);",
     "}"].join("\n");
   var STAR_F = [
     "varying vec3 vCol; varying float vI; varying float vS;",
-    "void main(){ vec2 q = gl_PointCoord * 2.0 - 1.0; float r2 = dot(q, q); if (r2 > 1.0) discard;",
-    " float k = mix(0.8, 4.0, smoothstep(2.0, 6.0, vS));",                                  // round and soft; tiny points stay whole
-    " float a = (exp(-r2 * k) - exp(-k)) / (1.0 - exp(-k)); gl_FragColor = vec4(vCol * vI * max(a, 0.0), 1.0); }"].join("\n");
+    // dot stars (user 2026-12-09 "하늘 전체를 도트로"): a solid square; from 4 px up a plus-shaped pixel cross (corners cut)
+    "void main(){ vec2 q = abs(gl_PointCoord * 2.0 - 1.0); float a = 1.0;",
+    " if (vS >= 3.5 && q.x > 0.34 && q.y > 0.34) discard;",
+    " gl_FragColor = vec4(vCol * min(vI, 1.6) * a, 1.0); }"].join("\n");
   var HERO_V = [
     CLOUD, "uniform float uVis, uPx, uSize;", "varying float vV;",
     "void main(){ vV = uVis; if (vV > 0.003) vV *= 1.0 - domeCloud((modelMatrix * vec4(position, 1.0)).xyz);",
     " gl_PointSize = vV > 0.003 ? uSize * uPx : 0.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }"].join("\n");
+  // the hero's star as a sparkle built of blocks (user 2026-12-09 "반짝이는 형태의 블록으로"): 21 x 21 square blocks, each with a
+  // lit top-left edge and a darker bottom-right edge; a 3 x 3 core, long vertical and horizontal arms, short diagonals; the
+  // arms grow and shrink by one block now and then (the sparkle). The smooth photo-like star is kept in backup/night_link.pre_heroblock_20261209.js
   var HERO_F = [
     "uniform float uT; varying float vV;",
-    "void main(){ vec2 q = gl_PointCoord * 2.0 - 1.0; float r2 = dot(q, q);",
-    " float core = exp(-r2 * 70.0), halo = exp(-r2 * 9.0) * 0.30;",
-    " float sp = exp(-abs(q.x) * 46.0) * exp(-abs(q.y) * 3.2) + exp(-abs(q.y) * 46.0) * exp(-abs(q.x) * 3.2);",  // four-point sparkle (the reference images)
-    " float tw = 1.0 + 0.06 * sin(6.2831853 * 900.0 * uT / 4096.0);",
-    " vec3 c = vec3(0.93, 0.96, 1.0) * (core * 2.2 + halo + sp * 0.55) * tw * vV;",
+    "void main(){ vec2 P = (gl_PointCoord * 2.0 - 1.0) * 30.5; vec2 g = floor(P + 0.5), fq = P + 0.5 - g; float ax = abs(g.x), ay = abs(g.y), v = 0.0;",
+    " float ph = 0.5 + 0.5 * sin(6.2831853 * 600.0 * uT / 4096.0), L = 10.0 + floor(ph * 3.99);",          // arm length 10..13 dots: rays half as long (user 2026-12-09 "빛의 길이를 2배로 줄여줘"); 21..27 before
+    " if (ax + ay <= 2.0 && ax <= 1.0 && ay <= 1.0) v = (ax + ay < 0.5) ? 2.4 : (ax + ay < 1.5) ? 1.6 : 0.9;",   // high-resolution pixels (user 2026-12-09 "고화질 픽셀로"): 61 x 61 dots in the same size (41 before; user 2026-12-09 "조금 더 줄여줘")   // a smaller core: one bright block and its four neighbours (user 2026-12-09 "중심점 조금만 더 줄여줘")                                        // the core
+    " else if (ax == 0.0 && ay <= L) v = 1.7 - 1.4 * (ay - 2.0) / max(L - 2.0, 1.0);",                     // vertical arm
+    " else if (ay == 0.0 && ax <= L - 2.0) v = 1.6 - 1.3 * (ax - 2.0) / max(L - 4.0, 1.0);",               // horizontal arm
+    " else if (ax == 1.0 && ay <= 3.0 || ay == 1.0 && ax <= 3.0) v = 0.45 - 0.1 * (max(ax, ay) - 2.0);",                               // the arms are wider at the root
+    " else if (ax == ay && ax <= 6.0) v = 0.6 - 0.09 * (ax - 1.0);",                                       // short diagonals
+    " if (v <= 0.0) discard;",
+    " float bev = 1.0;",          // block edges (y of gl_PointCoord runs downward)
+    " float tw = 0.92 + 0.08 * ph;",
+    " vec3 c = mix(vec3(0.80, 0.88, 1.0), vec3(1.0, 0.97, 0.9), clamp(v - 1.0, 0.0, 1.0)) * v * bev * tw * vV;",
     " gl_FragColor = vec4(c, 1.0); }"].join("\n");
   var MW_V = "varying vec3 vD; varying vec3 vW; void main(){ vD = position; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }";
   var MW_F = [
@@ -339,17 +371,51 @@
   var SAT_V = "uniform float uHalo; varying vec2 vQ; varying vec3 vW; void main(){ vQ = position.xy * uHalo; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }";
   var SAT_F = [
     CLOUD,
-    "uniform vec3 uSunB, uGlow; uniform float uLitK, uDayK, uSeed; varying vec2 vQ; varying vec3 vW;",
+    "uniform vec3 uSunB, uGlow; uniform float uLitK, uDayK, uSeed, uPx, uT, uDark, uCloud; varying vec2 vQ; varying vec3 vW;",
     "float h2(vec2 p){ p = fract(p * vec2(123.34, 456.21) + uSeed); p += dot(p, p + 45.32); return fract(p.x * p.y); }",
     "float n2(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h2(i), h2(i + vec2(1.0, 0.0)), f.x), mix(h2(i + vec2(0.0, 1.0)), h2(i + vec2(1.0, 1.0)), f.x), f.y); }",
-    "void main(){ float r = length(vQ), aa = 0.07; float disc = 1.0 - smoothstep(1.0 - aa, 1.0 + aa, r); vec3 col = vec3(0.0);",
-    " if (r < 1.0 + aa) { float z = sqrt(max(0.0, 1.0 - r * r)); vec3 n = vec3(vQ, z); float mu = dot(n, uSunB);",
-    "  float lit = smoothstep(-0.05, 0.12, mu) * (0.40 + 0.60 * max(mu, 0.0));",                 // the real sun lights one side (phase)
-    "  float m = n2(vQ * 2.3 + 3.0) * 0.6 + n2(vQ * 5.3 + 9.0) * 0.4; float alb = mix(0.70, 1.0, smoothstep(0.35, 0.65, m));",
-    "  col = uGlow * (1.30 * alb * lit * (0.82 + 0.18 * z)) + uGlow * 0.06 * (1.0 - lit) * (1.0 - uDayK); }",   // faint own glow on the night side
-    " float halo = exp(-max(r - 1.0, 0.0) * 2.4) * (1.0 - disc) * 0.20 * uLitK * (1.0 - 0.85 * uDayK);",
+    // drawn in dots of the hero star's size (user 2026-12-09 "위성은 용사의 별 픽셀 크기로 줄여서 도트로"): the screen is cut into
+    // squares of 120 / 61 px (the hero star's dot) and each square takes the ball's value at its centre; shading in 4 steps
+    // dots of 1.5 px: a little finer than the hero star's 2 px dot (user 2026-12-09, after the earth-like try: "모양이 이상하다, 여기서 픽셀을 조금만 더 작게")
+    "void main(){ float D = 1.5 * uPx; vec2 dq = (floor(gl_FragCoord.xy / D) + 0.5) * D - gl_FragCoord.xy;",
+    " vec2 Q = vQ + dFdx(vQ) * dq.x + dFdy(vQ) * dq.y; float r = length(Q), aa = 0.0; float disc = step(r, 1.0); vec3 col = vec3(0.0);",
+    " if (r < 1.0) { float z = sqrt(max(0.0, 1.0 - r * r)); vec3 n = vec3(Q, z);",
+    "  float lam = max(dot(normalize(mix(vec3(-0.5, 0.55, 0.67), vec3(0.0, 0.0, 1.0), uDark)), n), 0.0), L = 0.62 + 0.38 * floor(lam * 4.0 + 0.5) / 4.0;",
+    "  vec2 gc = floor(Q * 16.0); float fl = floor(gc.x * 0.5 + uT * 0.75);",
+    "  float gA = h2(vec2(gc.y, fl) * 0.37), gB = h2(vec2(gc.y + 7.0, fl + 3.0) * 0.53);",
+    "  float glint = step(0.90, gA) * (0.6 + 0.4 * sin(6.2831853 * (uT * 0.34 + gB)));",
+    "  col = uGlow * 0.80 * L * (1.0 + 0.9 * max(glint, 0.0));",
+    "  float cd = length((Q - vec2(-0.40, 0.42)) * vec2(1.0, 1.7)) + 0.10 * (n2(Q * 7.0) - 0.5), cm = (1.0 - step(0.32, cd)) * uCloud;",
+    "  float fl2 = pow(max(0.0, sin(uT * 0.70)), 14.0) + pow(max(0.0, sin(uT * 0.31 + 1.7)), 22.0);",
+    "  col = mix(col, vec3(1.0) * (0.8 + 1.2 * fl2), cm);",   // a white cloud on the green planet's upper left that catches the light and flashes now and then, the eye's highlight (user 2026-12-09 "흰색 빛이 상단 왼쪽에 가끔 반짝", "행성으로 봤을 때는 저 부분에 구름")
+    "  }",   // the eye: no pupil, no rings, no catchlight (user 2026-12-09 "동공은 없어도 괜찮아", "눈동자 색상만 바꾸는데"): the front satellite keeps its own look and only its colour is the emerald   // the eclipse (user 2026-12-09 "보라색을 어둡게 해서 눈알 모양"): near the triple overlap the purple satellite turns dark, the pupil on the pink one, with a catchlight   // glints that run sideways across the face (user 2026-12-09 "위아래 말고 가로로 흐르게"; 5x slower, "흐르는 속도는 5배 느리게"; twinkle 5x slower too, "반짝임의 박자도 5배 느리게"; flow then 1.5x faster, "흐르는 속도만 1.5배 빠르게") and twinkle, like the flowing water (user 2026-12-09 "흐르는 물 표현한 것처럼 빛나는 효과")
+    " float halo = 0.0;",   // no glow round it at all (user 2026-12-09 "위성은 빛은 영향이 없이")   // a thin glow round the disc only: the old 2.4 fall-off over the 5x drawn size lit the whole night sky (user 2026-12-09 "밤인데 왜 이렇게 밝아")
     " float cl = 1.0 - domeCloud(vW);",                                                          // night clouds pass in front of it
     " gl_FragColor = vec4((col * disc + uGlow * halo) * cl, disc * (1.0 - uDayK) * cl); }"].join("\n");   // premultiplied: at night the disc hides what lies behind
+
+  // the hero's star's halo at the eclipse (user 2026-12-09 "개기일식 같은 느낌인데 ... 이때만 새롭게 이펙팅", "용사의 별의 후광 효과"):
+  // the star is a point and the discs are large, so covering alone shows nothing; near the triple overlap a corona of the star
+  // grows round the pink disc. q is in units of the pink disc's drawn radius, centred on the hero's star; drawn under the
+  // satellites, so the disc hides its middle and an off-centre disc leaves a brighter side (the diamond ring). Colours: the
+  // spec's overlap palette (07_CELESTIAL: magenta / pink / purple / cyan). Same 1.5 px dots as the satellites.
+  var COR_K = 5.0;
+  var COR_V = "uniform float uK; varying vec2 vQ; varying vec3 vW; void main(){ vQ = position.xy * uK; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }";
+  var COR_F = [
+    CLOUD,
+    "uniform float uE, uPx, uT; varying vec2 vQ; varying vec3 vW;",
+    "float hc(float x){ return fract(sin(x * 127.1) * 43758.5453); }",
+    "float nc(float x){ float i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f); return mix(hc(i), hc(i + 1.0), f); }",
+    "void main(){ if (uE < 0.002) discard; float D = 1.5 * uPx; vec2 dq = (floor(gl_FragCoord.xy / D) + 0.5) * D - gl_FragCoord.xy;",
+    " vec2 q = vQ + dFdx(vQ) * dq.x + dFdy(vQ) * dq.y; float p = length(q), th = atan(q.y, q.x) / 6.2831853 + 0.5;",
+    " if (p > 5.0) discard; float o = max(p - 0.92, 0.0);",
+    " float s = 0.55 * nc(th * 14.0 + uT * 0.02) + 0.45 * nc(th * 37.0 - uT * 0.035);",
+    " float rim = exp(-o / 0.10), inner = exp(-o / 0.45), ray = exp(-o / (0.6 + 1.4 * s)) * (0.35 + 0.65 * s);",
+    " float breath = 0.88 + 0.12 * sin(uT * 0.9);",
+    " vec3 c = vec3(0.80, 0.88, 1.0) * (0.55 * rim + 0.18 * inner + 0.22 * ray);",   // the star's own pale blue-white, faint (user 2026-12-09 "너무 밝음, 색상도 말이 안 됨"); pink / magenta / purple and about 4x brighter before
+    " c *= smoothstep(5.0, 3.5, p) * uE * breath * (1.0 - domeCloud(vW));",
+    " gl_FragColor = vec4(c, 1.0); }"].join("\n");
+  // eclipse strength: both satellites within 3 of their radii of the hero's star, full when both lie on it
+  function eclipseK(c) { var e = 1; ["A", "B"].forEach(function (k) { var x = c[k].sepDeg / (c[k].r / RAD), t = Math.max(0, Math.min(1, (3 - x) / 2)); e *= t * t * (3 - 2 * t); }); return e; }
 
   function apply(ctx, fr) {
     var Wn, D, T;
@@ -373,15 +439,17 @@
     var mw = new T.Mesh(new T.SphereGeometry(1, 48, 24), addMat(MU, MW_V, MW_F, { side: T.BackSide }));
     // the hero's star
     var hg = new T.BufferGeometry(); hg.setAttribute("position", new T.BufferAttribute(new Float32Array([0, 0, 0]), 3));
-    var HU = Object.assign({ uVis: { value: 0 }, uPx: { value: 1 }, uSize: { value: 58 }, uT: U.uT }, CU);
+    var HU = Object.assign({ uVis: { value: 0 }, uPx: { value: 1 }, uSize: { value: 120 }, uT: U.uT }, CU);   // smaller blocks for the block star (user 2026-12-09 "픽셀의 크기를 줄여"); 120 before
     var hero = new T.Points(hg, addMat(HU, HERO_V, HERO_F));
     // the satellites: a disc lit by the real sun on a camera-facing square, premultiplied blend so that at night it covers
     function satMesh(key, seed) {
-      var u = Object.assign({ uSunB: { value: new T.Vector3(0, 0, 1) }, uGlow: { value: new T.Vector3().fromArray(softGlow(SAT[key].nm)) }, uLitK: { value: 1 }, uDayK: { value: 0 }, uSeed: { value: seed }, uHalo: { value: HALO } }, CU);
-      return new T.Mesh(new T.PlaneGeometry(2, 2), addMat(u, SAT_V, SAT_F, { blending: T.CustomBlending, blendEquation: T.AddEquation, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor }));
+      var u = Object.assign({ uSunB: { value: new T.Vector3(0, 0, 1) }, uGlow: { value: new T.Vector3().fromArray(SAT_COL[key]) }, uLitK: { value: 1 }, uDayK: { value: 0 }, uSeed: { value: seed }, uHalo: { value: HALO }, uT: U.uT, uPx: U.uPx, uDark: { value: 0 }, uCloud: { value: key === "B" ? 1 : 0 } }, CU);
+      return new T.Mesh(new T.PlaneGeometry(2, 2), addMat(u, SAT_V, SAT_F, { extensions: { derivatives: true }, blending: T.CustomBlending, blendEquation: T.AddEquation, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor }));
     }
     var satB = satMesh("B", 0.37), satA = satMesh("A", 0.71);
-    var objs = [mw, stars, hero, satA, satB], order = [-8.96, -8.9, -8.85, -8.81, -8.8];   // B over A (B nearer): at the yearly triple B shows on A's face
+    var CRU = Object.assign({ uK: { value: COR_K }, uE: { value: 0 }, uPx: U.uPx, uT: U.uT }, CU);
+    var corona = new T.Mesh(new T.PlaneGeometry(2, 2), addMat(CRU, COR_V, COR_F, { extensions: { derivatives: true } }));
+    var objs = [mw, stars, hero, corona, satA, satB], order = [-8.96, -8.9, -8.85, -8.83, -8.81, -8.8];   // B over A (B nearer): at the yearly triple B shows on A's face
     objs.forEach(function (o, j) { o.renderOrder = order[j]; o.frustumCulled = false; o.matrixAutoUpdate = false; scene.add(o); });
     // the scene's own square stars and its painted night moon give way to this sky (Sky.apply runs every frame)
     var lastEl = 0;
@@ -394,6 +462,10 @@
     };
     if (Sky.stars) Sky.stars.visible = false;
     Sky.__dtNight = true;
+    // night clouds almost none (user 2026-12-09): the weather's cloud amount is kept and scaled down by the night's depth
+    var cloudBase = Sky.uniforms && Sky.uniforms.uCloudAmt ? Sky.uniforms.uCloudAmt.value : 0, nightK = 0, origSetCloud = Sky.setCloud;
+    function cloudNow() { if (Sky.uniforms && Sky.uniforms.uCloudAmt) Sky.uniforms.uCloudAmt.value = cloudBase * (1 - 0.95 * nightK); }
+    if (origSetCloud) Sky.setCloud = function (a) { origSetCloud.call(this, a); cloudBase = this.uniforms.uCloudAmt.value; cloudNow(); };
 
     // state: recomputed every 250 ms (the sky turns 0.001 deg in that time); the camera position every frame
     var cur = null, tLast = -1e9, fLast = -1, camLast = null, ups = new T.Vector3(0, 1, 0), vD = new T.Vector3(), vR = new T.Vector3(), vU = new T.Vector3();
@@ -410,8 +482,9 @@
       ["A", "B"].forEach(function (k) { var x = (c[k].sepDeg - c[k].r / RAD) / 0.01; cover = Math.min(cover, Math.max(0, Math.min(1, x + 0.5))); });
       HU.uVis.value = starVis(HERO_MAG, c.sunEl) * cover;
       var dayK = Math.max(0, Math.min(1, (c.sunEl + 8) / 8));                       // as app/sky_link.js uDay
-      CU.uNightCl.value = 1 - dayK;                                                  // the scene dome's clouds are what shows at night
+      CU.uNightCl.value = 1 - dayK; nightK = 1 - dayK; cloudNow();                                                  // the scene dome's clouds are what shows at night
       [[satA, c.A], [satB, c.B]].forEach(function (p) { var m = p[0].material.uniforms; m.uDayK.value = dayK; m.uLitK.value = p[1].lit; });
+      var ek = eclipseK(c); c.eclipse = ek; CRU.uE.value = ek * (1 - dayK); corona.visible = CRU.uE.value > 0.002; satB.material.uniforms.uDark.value = ek; satA.material.uniforms.uDark.value = ek;   // at the eclipse the light comes from straight behind the viewer: no skewed side (user 2026-12-09 "광원이 틀어져 있음")
     }
     function place(o, m3, scale, cam) {
       var e = o.matrixWorld.elements, p = cam.position;
@@ -425,8 +498,13 @@
     // a camera-facing square for a satellite at direction v with angular radius ang; returns nothing, sets uSunB (the sun in
     // the square's own axes: right, up, toward the viewer)
     function billboard(o, v, ang, cam, sun) {
-      vD.fromArray(v); vR.crossVectors(vD, ups); if (vR.lengthSq() < 1e-8) vR.set(1, 0, 0); vR.normalize(); vU.crossVectors(vR, vD);
-      var s = R_SAT * Math.tan(ang) * HALO, p = cam.position, e = o.matrixWorld.elements;
+      // shown lower in the sky where the usual view sees them (user 2026-12-09 "천장에 하니까 파악이 안 돼"): above the horizon the
+      // altitude above the hero's star height is squeezed linearly (zenith -> 40 deg), azimuth kept; the orbit law itself is unchanged
+      var hz = Math.sqrt(v[0] * v[0] + v[2] * v[2]) || 1e-9, alt = Math.atan2(v[1], hz);
+      // below the hero's star height the altitude is kept as it is, so the satellites still cover the star exactly at the overlaps
+      if (alt > POLE_ALT * RAD) { var a2 = (POLE_ALT + (alt / RAD - POLE_ALT) * (40 - POLE_ALT) / (90 - POLE_ALT)) * RAD, ch = Math.cos(a2) / hz; vD.set(v[0] * ch, Math.sin(a2), v[2] * ch); } else vD.fromArray(v);
+      vR.crossVectors(vD, ups); if (vR.lengthSq() < 1e-8) vR.set(1, 0, 0); vR.normalize(); vU.crossVectors(vR, vD);
+      var s = R_SAT * Math.tan(Math.min(ang * SAT_LOOK, 0.6)) * HALO, p = cam.position, e = o.matrixWorld.elements;
       e[0] = vR.x * s; e[1] = vR.y * s; e[2] = vR.z * s; e[3] = 0;
       e[4] = vU.x * s; e[5] = vU.y * s; e[6] = vU.z * s; e[7] = 0;
       e[8] = -vD.x * s; e[9] = -vD.y * s; e[10] = -vD.z * s; e[11] = 0;
@@ -448,15 +526,19 @@
       place(stars, m3, R_STAR, cam); place(mw, m3, R_MW, cam);
       var hv = cur.hero, he = hero.matrixWorld.elements, p = cam.position;
       hero.matrixWorld.identity(); he[12] = p.x + hv[0] * R_HERO; he[13] = p.y + hv[1] * R_HERO; he[14] = p.z + hv[2] * R_HERO; hero.matrix.copy(hero.matrixWorld);
-      billboard(satA, cur.A.v, cur.A.r, cam, cur.sun); billboard(satB, cur.B.v, cur.B.r, cam, cur.sun);
+      billboard(satA, cur.A.v, cur.A.r * SAT_LOOK_A, cam, cur.sun); billboard(satB, cur.B.v, cur.B.r * SAT_LOOK_B, cam, cur.sun);
+      if (corona.visible) { var hz2 = cur.hero, cs = R_SAT * Math.tan(Math.min(cur.A.r * SAT_LOOK_A * SAT_LOOK, 0.6)) * COR_K, ce = corona.matrixWorld.elements;
+        vD.fromArray(hz2); vR.crossVectors(vD, ups).normalize(); vU.crossVectors(vR, vD);
+        ce[0] = vR.x * cs; ce[1] = vR.y * cs; ce[2] = vR.z * cs; ce[3] = 0; ce[4] = vU.x * cs; ce[5] = vU.y * cs; ce[6] = vU.z * cs; ce[7] = 0;
+        ce[8] = -vD.x * cs; ce[9] = -vD.y * cs; ce[10] = -vD.z * cs; ce[11] = 0; ce[12] = p.x + vD.x * R_SAT * 1.001; ce[13] = p.y + vD.y * R_SAT * 1.001; ce[14] = p.z + vD.z * R_SAT * 1.001; ce[15] = 1; corona.matrix.copy(corona.matrixWorld); }
     }
     objs.forEach(function (o) { o.onBeforeRender = frame; });
     refresh();
     var A = cur.A, B = cur.B, aa = altAz(A.v), ba = altAz(B.v), nx = new Date(cur.nextOverlap.ms);
-    ctx.log("world", "밤하늘 연결: 별 " + n + "개(별자리 " + CONST.length + "종), 용사의 별 = 하늘의 극(고도 " + SEOUL.lat.toFixed(2) + "°, 북), 하늘 24시간 1회전 · 위성 A(CA3, 최대 " + SAT.A.D + "°) 고도 " + aa.alt.toFixed(1) + "° 지름 " + A.diameterDeg.toFixed(3) + "° 밝은 몫 " + A.lit.toFixed(2) +
+    ctx.log("world", "밤하늘 연결: 별 " + n + "개(별자리 " + CONST.length + "종), 용사의 별 = 하늘의 극(고도 " + POLE_ALT.toFixed(1) + "°, 북), 하늘 24시간 1회전 · 위성 A(CA3, 최대 " + SAT.A.D + "°) 고도 " + aa.alt.toFixed(1) + "° 지름 " + A.diameterDeg.toFixed(3) + "° 밝은 몫 " + A.lit.toFixed(2) +
       " · 위성 B(B1_30, " + SAT.B.D + "°) 고도 " + ba.alt.toFixed(1) + "° · 다음 겹침 " + nx.toISOString() + " · 태양 " + cur.sunEl.toFixed(1) + "° 한계 등급 " + (cur.gate > 0 ? cur.mLim.toFixed(1) : "낮"));
     root.DT_NIGHT_LINK.current = function () { return cur; };
-    root.DT_NIGHT_LINK.debug = { objects: { mw: mw, stars: stars, hero: hero, satA: satA, satB: satB }, camera: function () { return camLast; } };
+    root.DT_NIGHT_LINK.debug = { objects: { mw: mw, stars: stars, hero: hero, corona: corona, satA: satA, satB: satB }, camera: function () { return camLast; } };
     return { stars: n, hero: altAz(cur.hero), A: { altAz: aa, diameterDeg: A.diameterDeg, lit: A.lit, sepDeg: A.sepDeg }, B: { altAz: ba, diameterDeg: B.diameterDeg, lit: B.lit, sepDeg: B.sepDeg }, nextOverlapMs: cur.nextOverlap.ms, sunEl: cur.sunEl };
   }
 

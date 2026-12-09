@@ -404,7 +404,7 @@
                    begin];
       var pick = langPicker();
       if (pick) nodes.push(pick);
-      var troot = show({ world: "scene/dream_block_dt.html?r=1209n#embed&world=pure&growth=0.3&level=1&time=evening&genesis=0&slimes=0&fruit=0&pets=0&character=none" + NOBUILD() }, nodes);   /* the title has the tree and the island only (user 2026-12-09); pets come after the registration */   // the app scene (it has the resonance light wave); no build buttons, the view can be turned and zoomed
+      var troot = show({ world: "scene/dream_block_dt.html?r=1209r#embed&world=pure&growth=0.3&level=1&time=evening&genesis=0&slimes=0&fruit=0&pets=0&character=none" + NOBUILD() }, nodes);   /* the title has the tree and the island only (user 2026-12-09); pets come after the registration */   // the app scene (it has the resonance light wave); no build buttons, the view can be turned and zoomed
       if (troot && troot.classList) troot.classList.add("s-touch");   // the title opens at dusk with clouds (user 2026-12-04: "황혼이 더 좋음", "구름이라도")
       var tries = 0, ti = setInterval(function () {
         tries++;

@@ -32,7 +32,8 @@
   // the scene), slimes=0 (ecosystem after the demo), genesis=0 (the scene's own old root-wave effect is off: Core 0.7.0)
   function sceneHash(o) {
     var q = ["embed", "world=" + moodOf(o.mood), "growth=" + growthOf(o.level, o.k).toFixed(4), "level=" + o.level, "season=" + seasonOf(o.ms), "time=real",
-             "character=none", "action=auto", "fruit=0", "slimes=0", "genesis=0"];
+             "character=" + (o.hero === "male" ? "male" : o.hero === "female" ? "female" : "none"), "action=auto", "fruit=0", "slimes=0", "genesis=0"];
+    try { if (localStorage.getItem("dreamtree.v1.spin") === "0") q.push("spin=0"); } catch (e) { /* no storage */ }   // auto-rotation switched off by the player (user 2026-12-09)
     /* the scene's build and level buttons are for the admin only (user 2026-12-04): hidden unless the admin tab turned them on */
     try { if (!localStorage.getItem("dreamtree.v1.showbuild")) q.push("nobuild"); } catch (e) { q.push("nobuild"); }
     // the player's pets (chosen at the origin registration, user 2026-12-09): display only. No stored choice = the two default pets
@@ -43,7 +44,7 @@
     if (o.k && o.k !== 1) q.push("corek=" + (+o.k).toFixed(6));
     var at = atomsParam(o.atoms); if (at) q.push("atoms=" + at);
     // today's resonance (development note 2026-12-09): the tree's posture and aura, and the needed element's colours. Display values only.
-    if (o.reso) { q.push("resonance=" + o.reso.resonance); if (o.reso.need) q.push("need=" + o.reso.need); if (o.reso.needNow) { q.push("needNow=" + o.reso.needNow); q.push("needK=" + o.reso.needK); } if (o.reso.resoScore) q.push("resoScore=" + o.reso.resoScore); }
+    if (o.reso) { q.push("resonance=" + o.reso.resonance); if (o.reso.need) q.push("need=" + o.reso.need); /* the needed-colour flowers on the leaves are off (user 2026-12-09 "나뭇잎 색도 알록달록하니까 역겨움"): needNow / needK are no longer sent to the scene; the reading itself and the panel text are unchanged */ if (o.reso.resoScore) q.push("resoScore=" + o.reso.resoScore); }
     return q.join("&");
   }
   // the origin's personal resonance nodes (Core originAtoms) -> the scene's atoms= (each node: branch letter, pillar, element,
@@ -183,7 +184,7 @@
     var L = ctx.level(), mood = moodOf(ctx.world.mood), now = ctx.clock(), fs = ctx.fruit(), W = win();
     var growth = growthOf(L, coreK(ctx)), season = seasonOf(now);
     var fr = ctx.el("iframe", { class: "w-frame", title: tr("world.frame"),
-      src: SCENE + "#" + sceneHash({ mood: mood, level: L, ms: now, look: ctx.world.look, sleep: sleepDone(ctx), elements: ctx.elements ? ctx.elements.shares : null, k: coreK(ctx), atoms: ctx.originAtoms ? ctx.originAtoms() : null, reso: W.DT_RESONANCE && ctx.resonanceSource ? W.DT_RESONANCE.sceneParams(ctx) : null }) });
+      src: SCENE + "#" + sceneHash({ hero: ctx.heroSex ? ctx.heroSex() : "none", mood: mood, level: L, ms: now, look: ctx.world.look, sleep: sleepDone(ctx), elements: ctx.elements ? ctx.elements.shares : null, k: coreK(ctx), atoms: ctx.originAtoms ? ctx.originAtoms() : null, reso: W.DT_RESONANCE && ctx.resonanceSource ? W.DT_RESONANCE.sceneParams(ctx) : null }) });
     // fruit (decision 140): exactly the number on the tree, through the scene's fruit thresholds (aS.y)
     function onMsg(e) {
       if (!fr.isConnected) { W.removeEventListener("message", onMsg); return; }

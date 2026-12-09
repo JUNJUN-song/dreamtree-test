@@ -14,7 +14,7 @@
   var LEAF = ["#4F9D57", "#D9733B", "#C9A64A", "#DDE1E6", "#3F8FCF"];
   var GROUND = ["#6E9B5A", "#B8614A", "#C9A64A", "#D9DCE0", "#6FA9C9"];
   var SEEN_KEY = "dreamtree.v1.worldseen";
-  var LEAF_W = 0.7, GROUND_W = 0.55;
+  var LEAF_W = 0.2, GROUND_W = 0.55;   // pretty first, variation small (user 2026-12-09 "원래 예뻤던 방향을 기준으로 삼고 조금만 바꾸자"): the scene's own leaf colours stay, 20 % toward the main element (70 % toward three different elements before)
 
   function hex(h) { return [parseInt(h.slice(1, 3), 16) / 255, parseInt(h.slice(3, 5), 16) / 255, parseInt(h.slice(5, 7), 16) / 255]; }
   function ranked(shares) {
@@ -50,7 +50,7 @@
       var r = ranked(shares), main = r[0];
       out.main = main;
       var F = D.Foliage && D.Foliage.uniforms;
-      if (F) { tint(F.uLeafB, hex(LEAF[r[0]]), LEAF_W); tint(F.uLeafA, hex(LEAF[r[1]]), LEAF_W); tint(F.uLeafC, hex(LEAF[r[2]]), LEAF_W); out.applied.push("leaves"); }
+      if (F) { tint(F.uLeafB, hex(LEAF[r[0]]), LEAF_W); tint(F.uLeafA, hex(LEAF[r[0]]), LEAF_W); tint(F.uLeafC, hex(LEAF[r[0]]), LEAF_W); out.applied.push("leaves"); }   // one colour family: all three bands lean to the main element
       // the ground of the start world is now the scene's own (StartWorld: five main-element islands); no second tint on
       // top of it (two writers on the same colour made the blocks flicker)
       ctx.log("world", "근원 → 세계: 잎 " + ELEMENT_KO[r[0]] + "·" + ELEMENT_KO[r[1]] + "·" + ELEMENT_KO[r[2]] + ", 땅 " + ELEMENT_KO[main] + " (" + ctx.elements.source + ")");
@@ -157,7 +157,11 @@
         // scale about the root base on the ground (user: "고정을 뿌리 아래를 기준으로 해야 커져도 공중에 뜨지 않는다"), and the
         // water that runs down the trunk scales with the tree (it stays on the bark instead of ending inside the trunk)
         var G = bigG(W.__dtPreview || W.__dtLevel || 1), sk = D.DreamTree.skeleton || {}, by = isFinite(sk.baseY) ? sk.baseY : 0;
-        [D.DreamTree.group, D.Water && D.Water.mesh, D.Water && D.Water.drops].forEach(function (o) {
+        // the water: only the part on the trunk and roots follows the tree (in the water's own shader); the streams on the ground
+        // stay on the ground. Scaling the whole water mesh pushed the ground streams down into the land (user 2026-12-09 "물이 지면 안으로 기어 들어간다")
+        if (D.Water && D.Water.U && D.Water.U.uTreeG) { var gOld = D.Water.U.uTreeG.value; D.Water.U.uTreeG.value = G; D.Water.U.uTreeY.value = by; }
+        [D.Water && D.Water.mesh, D.Water && D.Water.drops].forEach(function (o) { if (o && o.userData.__dtBase) { o.scale.set(1, 1, 1); o.position.copy(o.userData.__dtBase); delete o.userData.__dtBase; } });
+        [D.DreamTree.group].forEach(function (o) {
           if (!o) return;
           if (!o.userData.__dtBase) o.userData.__dtBase = o.position.clone();
           var b0 = o.userData.__dtBase;
@@ -172,7 +176,10 @@
   }
   // island radius by level: same added area each level to Lv 60 (x2 there); after 60 the land grows WITH the tree, x G(L), so the
   // roots (which scale with the tree) always lie on ground (메인 결정 2026-12-04, replaces "then it stays"; the scene clamps at x4)
-  function islandFor(L) { var Lr = Math.max(1, Math.min(60, L)); return Math.min(4, Math.sqrt(1 + 3 * (Lr - 1) / 59) * bigG(L)); }
+  // The land never grows by itself (user 2026-12-09: "땅의 크기는 레벨업으로 얻는 섬 키우기로 플레이어의 선택으로 되는 거지 자동으로 커지는 게 절대 아님").
+  // The automatic rule of 2026-12-04 (x2 radius at Lv 60, then x G(L)) is removed; it is kept in backup/world_link_pre_noautoland_20261209.js.
+  // Until the player's island-growing choice is built, the land keeps its starting size.
+  function islandFor(L) { return 1; }
   // admin preview: show the tree as it would be at level L (growth by level, decision 6, and G(L) after 60); data unchanged
   function preview(fr, L, k) {
     try {

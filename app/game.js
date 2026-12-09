@@ -173,8 +173,13 @@
   // admin sky preview (user 2026-12-09 "시각 바꾸기"): the sky alone shows today's date at the chosen hour; records keep clock()
   var SKY_KEY = "dreamtree.admin.sky_hour";
   function skyHour() { try { var v = sessionStorage.getItem(SKY_KEY); return v === null || v === "" ? null : +v; } catch (e) { return null; } }
-  function setSkyHour(h) { try { if (h === null) sessionStorage.removeItem(SKY_KEY); else sessionStorage.setItem(SKY_KEY, String(h)); } catch (e) { /* private mode */ } }
-  function skyClock() { var h = skyHour(), t = clock(); if (h === null || !isFinite(h)) return t; var d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime() + Math.round(h * 3600000); }
+  function setSkyHour(h) { try { sessionStorage.removeItem(SKY_AT_KEY); if (h === null) sessionStorage.removeItem(SKY_KEY); else sessionStorage.setItem(SKY_KEY, String(h)); } catch (e) { /* private mode */ } }
+  // admin: the sky from a given instant, running on in real time from there ("ms|real ms when set"); for watching a sky event
+  // such as both satellites covering the hero's star (user 2026-12-09). Records never use it.
+  var SKY_AT_KEY = "dreamtree.admin.sky_at";
+  function skyAt() { try { var v = (sessionStorage.getItem(SKY_AT_KEY) || "").split("|"); return v.length === 2 && isFinite(+v[0]) && isFinite(+v[1]) ? [+v[0], +v[1]] : null; } catch (e) { return null; } }
+  function setSkyAt(ms) { try { sessionStorage.removeItem(SKY_KEY); if (ms === null) sessionStorage.removeItem(SKY_AT_KEY); else sessionStorage.setItem(SKY_AT_KEY, ms + "|" + clock()); } catch (e) { /* private mode */ } }
+  function skyClock() { var at = skyAt(); if (at) return at[0] + (clock() - at[1]); var h = skyHour(), t = clock(); if (h === null || !isFinite(h)) return t; var d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime() + Math.round(h * 3600000); }
   function offNow() { return -new Date(clock()).getTimezoneOffset(); }
   function log(type, msg, data) {
     logs.push({ t: new Date().toISOString(), clock: new Date(clock()).toISOString(), type: type, msg: msg, data: data === undefined ? null : data });
@@ -345,7 +350,7 @@
   // ---------------------------------------------------------------- ctx: the one object every screen module receives
   function makeCtx() {
     var ctx = {
-      el: el, today: today, clock: clock, skyClock: skyClock, skyHour: skyHour, setSkyHour: setSkyHour, preview: preview, record: record, defineQuest: defineQuest, retireQuest: retireQuest,
+      el: el, today: today, clock: clock, skyClock: skyClock, skyHour: skyHour, setSkyHour: setSkyHour, skyAt: skyAt, setSkyAt: setSkyAt, preview: preview, record: record, defineQuest: defineQuest, retireQuest: retireQuest,
       REG: REG, N: N, S: S, XP: XP, G: G, DEMO: DEMO,
       load: load, save: save, log: log,
       toast: function (kind, text) { showToast({ kind: kind, text: text }); },
@@ -390,6 +395,13 @@
       G_.tend = null;
       try { if (G_.origin && G_.origin.birth && G_.origin.mode === "eight") G_.tend = E.originTendency(G_.origin.birth); } catch (e) { log("error", "십성 성향 계산 실패: " + (e.code || e.message)); }
       return G_.tend;
+    };
+    // the hero on the island again (user 2026-12-09 "여자 용사 남자 용사를 다시 살려줘"): a stored choice first (key
+    // dreamtree.v1.hero = "female" | "male"), else the sex rule given at the origin registration, else female (the form's default)
+    ctx.heroSex = function () {
+      try { var h = localStorage.getItem("dreamtree.v1.hero"); if (h === "female" || h === "male") return h; } catch (e) { /* no storage */ }
+      var s = G_.origin && G_.origin.birth && G_.origin.birth.sex_rule;
+      return s === "male" || s === "female" ? s : "female";
     };
     ctx.originAtoms = function () {
       if (G_.atoms !== undefined) return G_.atoms;

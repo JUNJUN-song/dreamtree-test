@@ -11,8 +11,8 @@
   // palette by the sun's height in degrees. am = the sun is rising, pm = setting. base: which of the scene's time sets
   // gives the other values (light strength, bloom, fireflies...), mixed by weight.
   var KEYS = [
-    { e: -16, base: { night: 1 },             am: [0x0b0a2e, 0x35287a, 0x15103f], pm: [0x0b0a2e, 0x35287a, 0x15103f] },
-    { e: -9,  base: { night: 0.75, twi: 0.25 }, am: [0x14165a, 0x7a4fc0, 0x241c66], pm: [0x18134f, 0x9a3f9a, 0x2a1a5c] },
+    { e: -16, base: { night: 1 },             am: [0x03041a, 0x0e1238, 0x060820], pm: [0x03041a, 0x0e1238, 0x060820] },   // darker night so the stars stand out (user 2026-12-09)
+    { e: -9,  base: { night: 0.75, twi: 0.25 }, am: [0x0c0e44, 0x5a3e9a, 0x1a1650], pm: [0x0f0d3e, 0x74347a, 0x1e1448] },
     { e: -4,  base: { night: 0.35, twi: 0.65 }, am: [0x2c3a9a, 0xe08ac8, 0x4a3f96], pm: [0x2a2a86, 0xe8607a, 0x4a2f7a] },
     { e: 0,   base: { twi: 1 },               am: [0x5a78dc, 0xffb9a6, 0x9a90d6], pm: [0x3f3fa4, 0xff8f5e, 0x7c4f9c] },
     { e: 6,   base: { twi: 0.6, day: 0.4 },   am: [0x55a0ea, 0xffdcc0, 0x94c0ec], pm: [0x4f74d2, 0xffc08a, 0x8f80c8] },

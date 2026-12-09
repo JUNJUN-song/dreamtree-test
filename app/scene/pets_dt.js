@@ -197,19 +197,50 @@
     return null;
   };
   Brain.prototype.restPlace = function (env) { return env.home || null; };
+  // a place beside the hero (user 2026-12-09: the pets go WITH the hero): a free spot 0.55 - 1.05 from the hero with a clear
+  // straight way; if the tree is between, a step around the tree toward the hero's side
+  var FOLLOW_FAR = 1.6;
+  Brain.prototype.beside = function (env, Ld) {
+    for (var i = 0; i < 8; i++) {
+      var a = this.rng() * 6.283185307, r = 0.55 + this.rng() * 0.5, x = Ld.x + Math.cos(a) * r, z = Ld.z + Math.sin(a) * r;
+      if (env.walkable(x, z) && this.pathOk(env, this.x, this.z, x, z)) return [x, z];
+    }
+    var me = Math.atan2(this.z, this.x), to = Math.atan2(Ld.z, Ld.x), d = Math.atan2(Math.sin(to - me), Math.cos(to - me)), rs = [Math.hypot(this.x, this.z), env.keepOut + 0.8, env.keepOut + 1.6];
+    for (var j = 0; j < rs.length; j++) {
+      var rr = clamp(rs[j], env.keepOut + 0.5, env.R - 1.4), aa = me + clamp(d, -0.7, 0.7), px = Math.cos(aa) * rr, pz = Math.sin(aa) * rr;
+      if (env.walkable(px, pz) && this.pathOk(env, this.x, this.z, px, pz)) return [px, pz];
+    }
+    return null;
+  };
   Brain.prototype.step = function (dt, env) {
     var S = this.S, wantRest = this.sleepy || this.mood === "low";
     this.speed = 0;
     // the ground changed under the pet (the tree grew, something was built): step outward until it stands on walkable ground
     if (!env.walkable(this.x, this.z)) { var rr = Math.hypot(this.x, this.z) || 1; if (rr < env.R) { this.x += this.x / rr * 0.04; this.z += this.z / rr * 0.04; } else { this.x -= this.x / rr * 0.04; this.z -= this.z / rr * 0.04; } this.state = "stand"; this.goal = null; this.t = 0.5; return; }
     if (this.eat > 0 && this.state !== "walk") { this.eat = Math.max(0, this.eat - dt); this.state = "eat"; if (this.eat === 0) { this.state = "stand"; this.t = 1.5; } return; }
+    // user 2026-12-09: the dog stays close to its owner and sometimes runs AHEAD (half of the hero's walks, a spot 1.5 ahead on
+    // the hero's heading); the cat is freer: it roams by itself and only comes back when the hero is far (4.5)
+    var L0 = env.leader && !wantRest && !(this.eat > 0) ? env.leader : null, cat = this.kind === "cat", FAR = cat ? 4.5 : FOLLOW_FAR;
+    if (L0 && L0.moving && !this.wasMoving) this.lead = !cat && this.rng() < 0.5;
+    this.wasMoving = !!(L0 && L0.moving);
+    var ahead = L0 && L0.moving && this.lead && env.walkable(L0.x + L0.hx * 1.5, L0.z + L0.hz * 1.5);
+    var Ld = !L0 ? null : ahead ? { x: L0.x + L0.hx * 1.5, z: L0.z + L0.hz * 1.5, moving: true } : L0, dl = Ld ? Math.hypot(Ld.x - this.x, Ld.z - this.z) : 0;
+    if (ahead) FAR = 0.7;
+    this.ft = Math.max(0, (this.ft || 0) - dt);
+    if (Ld && dl > FAR && this.ft === 0 && (this.state !== "walk" || !this.follow || Math.hypot(this.goal[0] - Ld.x, this.goal[1] - Ld.z) > FAR)) {
+      this.ft = 0.4; var fp = this.beside(env, Ld);
+      if (fp) { this.goal = [fp[0], fp[1], "stand"]; this.state = "walk"; this.follow = true; }
+    }
+    if (!Ld) this.follow = false;
     if (this.state === "walk") {
       var g = this.goal, dx = g[0] - this.x, dz = g[1] - this.z, L = Math.hypot(dx, dz);
       if (L < 0.06) { this.state = g[2] || "stand"; this.t = this.state === "lie" ? 8 + this.rng() * 10 : this.state === "sit" ? 4 + this.rng() * 6 : 1 + this.rng() * 2.5; this.goal = null; return; }
       var want = Math.atan2(dx, dz), dy = Math.atan2(Math.sin(want - this.yaw), Math.cos(want - this.yaw)), turn = 3.2 * dt;
       this.yaw += clamp(dy, -turn, turn);
       var facing = Math.abs(dy) < 0.5 ? 1 : Math.abs(dy) < 1.2 ? 0.35 : 0;      // turn first, then go (no sliding sideways)
-      var v = S.speed * (this.mood === "high" ? 1.15 : 1) * facing, step = Math.min(L, v * dt);
+      var v = S.speed * (this.mood === "high" ? 1.15 : 1) * (this.follow ? clamp(dl / FOLLOW_FAR, 1, 1.8) : 1);
+      if (this.follow && L0) v = Math.min(2.4, Math.max(v, L0.speed * (ahead ? 1.2 : dl > 2.5 ? 1.15 : cat ? 0.9 : 1.0)));   // the hero walks about twice as fast as a pet strolls: beside the hero the pet keeps the hero's pace (measured 2026-12-09: 1.17 against 0.55)
+      v *= facing; var step = Math.min(L, v * dt);
       var nx = this.x + Math.sin(this.yaw) * step, nz = this.z + Math.cos(this.yaw) * step;
       if (step > 0 && !env.walkable(nx, nz)) { this.blocked++; this.state = "stand"; this.t = 0.6; this.goal = null; return; }
       this.x = nx; this.z = nz; this.dist += step; this.speed = dt > 0 ? step / dt : 0;
@@ -225,6 +256,15 @@
         var mid = this.pick(env, false); if (mid) { this.goal = [mid[0], mid[1], "stand"]; this.state = "walk"; return; }
       }
       this.state = "lie"; this.t = 6 + this.rng() * 6; return;
+    }
+    if (Ld && !cat) {                                                      // beside the hero: no wandering. The hero walks -> stand ready; the hero stays -> sit, then lie, on the ground
+      this.follow = false;
+      if (Ld.moving) { this.state = "stand"; this.t = 0.6; return; }
+      var rf = this.rng();
+      if (this.state === "stand") { this.state = "sit"; this.t = 6 + rf * 6; }
+      else if (this.state === "sit") { this.state = rf < 0.6 ? "lie" : "sit"; this.t = 10 + rf * 8; }
+      else { this.state = "sit"; this.t = 5 + rf * 5; }
+      return;
     }
     var r = this.rng(), lively = this.mood === "high";
     if (this.state === "lie" || this.state === "sit" || r < (lively ? 0.8 : 0.6)) {
@@ -372,7 +412,12 @@
     out.update = function (dt, t) {
       if (!out.on) return;
       var e = envFn(), ground = e.height;
-      var env = { walkable: e.walkable, keepOut: e.keepOut, R: e.R, home: null };
+      var env = { walkable: e.walkable, keepOut: e.keepOut, R: e.R, home: null, leader: null };
+      if (e.leader) {                                                      // the hero on the island: where, and whether walking (held 1 s so a short pause is not "stays")
+        var lp = out._lp; if (lp && dt > 0 && Math.hypot(e.leader.x - lp.x, e.leader.z - lp.z) / dt > 0.05) out._lm = 1; else out._lm = Math.max(0, (out._lm || 0) - dt);
+        out._lp = { x: e.leader.x, z: e.leader.z }; if (lp) { var hx = e.leader.x - lp.x, hz = e.leader.z - lp.z, hl = Math.hypot(hx, hz); if (hl > 1e-5) out._lh = [hx / hl, hz / hl]; }
+        var lh = out._lh || [0, 0]; env.leader = { x: e.leader.x, z: e.leader.z, moving: out._lm > 0, hx: lh[0], hz: lh[1], speed: lp && dt > 0 ? Math.min(3.4, Math.hypot(e.leader.x - lp.x, e.leader.z - lp.z) / dt) : 0 };
+      } else out._lp = null;
       // the bed is not a wall for the pets: they may step onto it
       var wb = e.walkable; env.walkable = function (x, z) { return wb(x, z) || (out.bed && Math.hypot(x - out.bed.at[0], z - out.bed.at[1]) < 0.3); };
       out.pets.forEach(function (o, i) {
@@ -381,6 +426,13 @@
         // the two never stand in the same place: a pet whose goal is taken by the other waits a moment
         var other = out.pets[1 - i].brain; if (out.has.dog && out.has.cat && o.brain.state === "walk" && Math.hypot(other.x - o.brain.x, other.z - o.brain.z) < 0.28 && other.state !== "walk") { o.brain.state = "stand"; o.brain.t = 0.8; o.brain.goal = null; }
         o.brain.step(dt, env);
+      });
+      // a pet never stands inside the hero (user 2026-12-09): within 0.45 of the hero the pet alone steps out (the hero does not move for it)
+      if (env.leader) out.pets.forEach(function (o) {
+        var b = o.brain, dx = b.x - env.leader.x, dz = b.z - env.leader.z, d = Math.hypot(dx, dz); if (d >= 0.45) return;
+        if (d < 1e-4) { dx = Math.sin(b.yaw + 1.57); dz = Math.cos(b.yaw + 1.57); d = 1; }
+        var m = Math.min(0.45 - d, dt * 1.2), nx = b.x + dx / d * m, nz = b.z + dz / d * m;
+        if (env.walkable(nx, nz)) { b.x = nx; b.z = nz; }
       });
       if (out.has.dog && out.has.cat) separate(out.pets[0].brain, out.pets[1].brain, APART, dt * 0.35, env.walkable);   // they push each other apart, a little each frame
       out.pets.forEach(function (o, i) {

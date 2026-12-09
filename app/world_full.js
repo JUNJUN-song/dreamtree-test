@@ -42,6 +42,15 @@
         if (cmpOn) open(false);
       });
       if (cmpLv > 1) panel.appendChild(el("div", { class: "wf-nav wf-nav2" }, [cmpBtn, el("span", { class: "sys-muted", text: I && I.has && I.has("shell.compare.note") ? I.t("shell.compare.note", { lv: cmpLv }) : "" })]));
+      // auto-rotation of the view on / off (user 2026-12-09); kept in this browser
+      var spinOff = false; try { spinOff = localStorage.getItem("dreamtree.v1.spin") === "0"; } catch (e) { /* no storage */ }
+      var spinBtn = el("button", { type: "button", class: "sys-btn wf-go", text: spinOff ? "자동 회전 켜기" : "자동 회전 끄기" });
+      spinBtn.addEventListener("click", function () {
+        spinOff = !spinOff; try { localStorage.setItem("dreamtree.v1.spin", spinOff ? "0" : "1"); } catch (e) { /* no storage */ }
+        var f3 = scene ? scene.querySelector("iframe") : null; try { if (f3 && f3.contentWindow.dreamScene) f3.contentWindow.dreamScene.set({ spin: !spinOff }); } catch (e) { /* frame gone */ }
+        spinBtn.textContent = spinOff ? "자동 회전 켜기" : "자동 회전 끄기";
+      });
+      panel.appendChild(el("div", { class: "wf-nav wf-nav2" }, [spinBtn]));
       // admin: the block scene's own build mode (its build tab and tools) and the developer tab
       var fr = scene ? scene.querySelector("iframe") : null, building = false;
       var buildBtn = el("button", { type: "button", class: "sys-btn wf-go", text: "건설 모드 켜기" });
@@ -92,7 +101,21 @@
         skRange.addEventListener("change", function () { ctx.log("world", "관리자: 하늘 시각 미리보기 " + hh(+skRange.value)); });
         var skQuick = [["저녁 18:00", 18], ["밤 21:00", 21], ["새벽 4:00", 4]].map(function (q) { return el("button", { type: "button", class: "sys-btn", text: q[0], onclick: function () { skRange.value = String(q[1]); ctx.setSkyHour(q[1]); skShow(); open(false); } }); });
         var skOff = el("button", { type: "button", class: "sys-btn wf-go", text: "실제 시각으로", onclick: function () { ctx.setSkyHour(null); var d = new Date(ctx.clock()); skRange.value = String(d.getHours() + d.getMinutes() / 60); skShow(); ctx.log("world", "관리자: 하늘 시각 미리보기 끔"); } });
-        skRow = el("div", { class: "wf-prev" }, [el("span", { class: "sys-muted", text: "하늘 시각 미리보기 (기록은 바뀌지 않음)" }), skOut, skRange, el("div", { class: "wf-nav wf-nav2" }, skQuick), skOff]);
+        // the next moment both satellites cover the hero's star (user 2026-12-09 "두 개가 용사의 별을 가리는 순간의 연출을 볼 수 있어?"):
+        // searched on the night sky's own law (A's overlap instants, both discs over the star), shown from 10 minutes before
+        var skTwo = null, NLg = window.DT_NIGHT_LINK && window.DT_NIGHT_LINK.logic;
+        if (ctx.setSkyAt && NLg && NLg.sky && NLg.overlapMs) {
+          var twoAt = function () {
+            var h = NLg.heroScene(), k0 = Math.max(0, NLg.sky(ctx.clock()).nextOverlap.k - 1);
+            for (var k = k0; k < k0 + 60; k++) { var ms = NLg.overlapMs(k); for (var dm = -120; dm <= 120; dm += 5) { var c = NLg.sky(ms + dm * 60000); if (NLg.angle(c.A.v, h) < c.A.r && NLg.angle(c.B.v, h) < c.B.r && ms + dm * 60000 > ctx.clock() - 86400000) return ms + dm * 60000; } }
+            return null;
+          };
+          skTwo = el("button", { type: "button", class: "sys-btn", text: "두 위성이 용사의 별을 가리는 순간", onclick: function () {
+            var t = twoAt(); if (t === null) { skOut.textContent = "앞으로 60번의 겹침 안에 없음"; return; }
+            ctx.setSkyAt(t - 600000); var d = new Date(t); skOut.textContent = (d.getMonth() + 1) + "월 " + d.getDate() + "일 " + hh(d.getHours() + d.getMinutes() / 60) + " 10분 전부터";
+            ctx.log("world", "관리자: 하늘 미리보기 = 두 위성이 용사의 별을 가리는 순간 " + d.toString()); open(false); } });
+        }
+        skRow = el("div", { class: "wf-prev" }, [el("span", { class: "sys-muted", text: "하늘 시각 미리보기 (기록은 바뀌지 않음)" }), skOut, skRange, el("div", { class: "wf-nav wf-nav2" }, skQuick), skTwo, skOff].filter(Boolean));
         skShow();
       }
       panel.appendChild(el("div", { class: "wf-admin" }, [el("span", { class: "sys-cap", text: "관리자" }), el("div", { class: "wf-nav wf-nav2" }, [buildBtn, devBtn]), rsRow, skRow,
