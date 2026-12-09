@@ -8293,6 +8293,7 @@ float dtShadow( sampler2D map, vec2 size, float bias, float radius, vec4 coord )
       if (v === 'off') { this.finish(); return; }
       if (v === 'seed') { if (!this.on || this.stage !== 0) this.jump(0); this.seedT = 0; return; }
       v = +v; if (!isFinite(v)) return; v = clamp(Math.round(v), 0, 3);
+      if (v >= 3) { this.finish(); return; }   /* 3단계는 컷으로 바로 기본 나무(사용자 2026-12-10 "자라는 모습이 이상한데 그냥 마지막은 컷으로 전환") */
       if (this.on && v === this.stage + 1 && this.t >= 1) { this.from = this.stage; this.stage = v; this.t = 0; this.dur = this.DUR[v]; return; }
       if (this.on && v === this.stage) return;
       this.jump(v);

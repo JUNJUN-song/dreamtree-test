@@ -74,7 +74,7 @@
     "start.pet.coat.orange": "주황",
     "start.pet.note": "세계에 함께 사는 동물입니다. 보이는 모습만 정하며 기록과 능력치에는 영향이 없습니다.",
     "start.try.ask": "일어서기나 미션을 누르면 나무가 자랍니다.",
-    "start.try.a1": "발을 딛고 서기",
+    "start.try.a1": "발 딛고 서기",
     "start.try.a2": "허리 펴기",
     "start.try.a3": "구름 보기",
     "start.try.done": "나무가 자랐습니다.",
@@ -384,7 +384,7 @@
            (growth 0.3 -> 0.9 by scene switch) is kept below for a scene without the opening steps. */
         var staged = !!(D && typeof D.intro === "function");
         if (D) { try { if (D.levelUp) D.levelUp(grown, grown + 1, staged ? 0.3 : to); } catch (e) { /* the light is optional: a fault in it must never stop the growth */ }
-          if (staged) { try { D.intro(grown); if (D.zoomTo) D.zoomTo(grown >= 3 ? 1 : grown === 2 ? 0.55 : 0.42, grown >= 3 ? 3.2 : grown === 2 ? 2.0 : 1.6); } catch (e) { /* scene not ready */ } }
+          if (staged) { try { D.intro(grown); if (D.zoomTo) D.zoomTo(grown >= 3 ? 1 : grown === 2 ? 0.55 : 0.42, grown >= 3 ? 0.02 : grown === 2 ? 2.0 : 1.6); } catch (e) { /* scene not ready */ } }
           else { try { D.set({ growth: to }); if (D.snap) D.snap(); } catch (e) { /* scene not ready */ } } }
         var X = window.DT_FX;
         if (X) { try { var r = btn.getBoundingClientRect(), cx = r.left + r.width / 2;
@@ -419,7 +419,7 @@
                    begin];
       var pick = langPicker();
       if (pick) nodes.push(pick);
-      var troot = show({ world: "scene/dream_block_dt.html?r=1210bm#embed&world=pure&growth=0.3&level=1&time=evening&genesis=0&slimes=0&fruit=0&pets=0&character=none&intro=0" + NOBUILD() }, nodes);   /* the title has the tree and the island only (user 2026-12-09); pets come after the registration */   // the app scene (it has the resonance light wave); no build buttons, the view can be turned and zoomed
+      var troot = show({ world: "scene/dream_block_dt.html?r=1210ct#embed&world=pure&growth=0.3&level=1&time=evening&genesis=0&slimes=0&fruit=0&pets=0&character=none&intro=0" + NOBUILD() }, nodes);   /* the title has the tree and the island only (user 2026-12-09); pets come after the registration */   // the app scene (it has the resonance light wave); no build buttons, the view can be turned and zoomed
       if (troot && troot.classList) troot.classList.add("s-touch");   // the title opens at dusk with clouds (user 2026-12-04: "황혼이 더 좋음", "구름이라도")
       var tries = 0, ti = setInterval(function () {
         tries++;
