@@ -357,6 +357,13 @@
       render: function () { render(); },
       level: level, fruit: fruitState, core: coreInfo, tr: tr,
       // today's resonance (app/resonance_ui.js): the Core's own luck conditions, read-only. Without a full birth there is no source.
+      // 사주 메뉴의 운세 분야(보이기 전용, 2026-12-11): 엔진 세션에서 바로 읽는다. 어댑터 · 원장 · 성장 규칙은 거치지 않는다(결정 135 그대로).
+      // sex = 원국 등록 때의 성별 규칙(연애운의 주 대상: 남 재성 · 여 관성). 없으면 연애운은 "—"
+      fieldsSource: function () {
+        var E0 = G_.adapter && G_.adapter.engine; if (!E0 || !E0.luckSplit || !E0.elementReading || !G_.origin || !G_.origin.birth || G_.origin.mode !== "eight") return null;
+        var sx = G_.origin.birth.sex_rule;
+        return { split: function (ms) { return E0.luckSplit(ms); }, reading: function (ms) { return E0.elementReading(ms); }, sex: sx === "male" || sx === "female" ? sx : null };
+      },
       resonanceSource: function () {
         if (!G_.adapter || !G_.adapter.realLuck || !G_.origin || !G_.origin.birth || G_.origin.mode !== "eight") return null;
         var at = ctx.originAtoms ? ctx.originAtoms() : null;

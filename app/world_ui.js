@@ -9,7 +9,7 @@
   var DAY_US = 86400000000;
   var KEY = "dreamtree.v1.emergency";                  // { world, seenEvents, n, pending, history }
   var HISTORY_MAX = 50;
-  var SCENE = "scene/dream_block_dt.html?r=1211n";   // the game's copy of the designed block scene (vendor original unchanged): element forms, level-up wave
+  var SCENE = "scene/dream_block_dt.html?r=1211p";   // the game's copy of the designed block scene (vendor original unchanged): element forms, level-up wave
   var MOODS = [["pure", "순수한 처음"], ["bright", "밝은 세계"], ["dark", "고딕 세계"]];
   // v3 12.6 examples, offered in this order (demo rule). LUK is not linked: it keeps its own independent rule (decision 139)
   var EMERGENCIES = [

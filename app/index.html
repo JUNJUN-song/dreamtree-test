@@ -21,7 +21,7 @@
 <link rel="stylesheet" href="css/saju.css?v=1209051640">
 <link rel="stylesheet" href="css/system.css?v=1209051640">
 <link rel="stylesheet" href="css/skin.css?v=1209051640">
-<link rel="stylesheet" href="css/shell2.css?v=1210s2b">
+<link rel="stylesheet" href="css/shell2.css?v=1211q">
 </head>
 <body>
 <main id="screen" aria-live="polite"></main>
@@ -45,6 +45,7 @@
 <script src="../src/rules/stats.js?v=1209051640"></script>
 <script src="../src/rules/fruit_demo.js?v=1209051640"></script>
 <script src="../src/rules/resonance_day.js?v=1209051640"></script>
+<script src="../src/interpret/resonance_fields.js?v=1211q"></script>
 <script src="../src/rules/xp.js?v=1209051640"></script>
 <script src="../src/rules/growth.js?v=1209051640"></script>
 <script src="../src/rules/demo_table.js?v=1209051640"></script>
@@ -58,7 +59,7 @@
 <!-- SYSTEM INTERFACE screens (decision 141): each receives one ctx object from game.js -->
 <script src="quest_ui.js?v=1210s2b"></script>
 <script src="progression.js?v=1209051640"></script>
-<script src="world_ui.js?v=1211n"></script>
+<script src="world_ui.js?v=1211p"></script>
 <script src="world_full.js?v=1209sp1"></script>
 <script src="world_link.js?v=1209lb1"></script>
 <script src="sky_scene6.js?v=1209051640"></script>
@@ -73,8 +74,8 @@
 <script src="dev_tools.js?v=1209051640"></script>
 <script src="dev_tune.js?v=1209051640"></script>
 <script src="dev_pixel.js?v=1210a"></script>
-<script src="shell2.js?v=1210s2b"></script>
-<script src="game.js?v=1210s2b"></script>
+<script src="shell2.js?v=1211q"></script>
+<script src="game.js?v=1211q"></script>
 <!-- saju program (Genesis Natal SDK, vendor/natal_sdk): the origin chart comes from here (window.DT_NATAL). A module runs
      after parsing, so ui.js (the boot) is deferred to run right after it, in document order. The import map sends the
      SDK's .mjs imports to the byte-identical .js copies (the app servers do not send .mjs with a script type) -->
@@ -90,6 +91,6 @@
   "../vendor/natal_sdk/browser/yongshin.mjs": "../vendor/natal_sdk/browser/yongshin.js"
 } }</script>
 <script type="module" src="natal_bridge.js?v=1209051640"></script>
-<script src="ui.js?v=1211n" defer></script>
+<script src="ui.js?v=1211q" defer></script>
 </body>
 </html>

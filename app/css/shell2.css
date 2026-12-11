@@ -189,3 +189,11 @@ body.sh2 .shell-toasts { bottom: calc(104px + env(safe-area-inset-bottom, 0px));
 .sh2-sheet .fx-sound { position: static; transform: none; margin: 0; width: 44px; height: 40px; border-radius: 999px; border: 1.3px solid var(--dt-line-2); background: #fff; font-size: 18px; display: grid; place-items: center; }
 .sh2-sheet .w-moods { background: var(--dt-tile); border-color: var(--dt-line-3); box-shadow: none; margin: 0; }
 .sh2-sheet .w-moods .w-mood.w-on { border-color: #9ccf7a; background: #eef6e6; color: #2f5f2a; }
+
+/* 사주 메뉴(2026-12-11): 오늘의 운세 아홉 칸 */
+.sh2-t-saju { background: linear-gradient(160deg, #e6dcff, #c4b2f2); }
+.sh2-fgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.sh2-fc { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 10px 4px 8px; border-radius: 14px; background: rgba(255, 255, 255, .7); box-shadow: 0 1px 6px rgba(90, 50, 70, .1); }
+.sh2-fc small { font-size: 12px; opacity: .8; } .sh2-fc b { font-size: 22px; line-height: 1.1; }
+.sh2-fbar { display: block; width: 78%; height: 5px; border-radius: 3px; background: rgba(90, 61, 74, .14); overflow: hidden; } .sh2-fbar i { display: block; height: 100%; border-radius: 3px; background: #8a6ad8; }
+.sh2-fd { font-size: 11px; min-height: 14px; opacity: .85; } .sh2-fd-up { color: #2f8a4a; } .sh2-fd-down { color: #c0504a; }

@@ -366,7 +366,7 @@
   function ownWorld() {
     var w = load(F.KEYS.world) || {}, o = load(F.KEYS.origin) || {}, el5 = null;
     try { if (o.mode === "eight" && o.birth && E && E.originElements) el5 = E.originElements(o.birth).assets.slice(); } catch (e) { el5 = null; }
-    return "scene/dream_block_dt.html?r=1211n#embed&world=pure&growth=0.3000&level=1&time=real&genesis=0&slimes=0&fruit=0&action=auto&character=none" +
+    return "scene/dream_block_dt.html?r=1211p#embed&world=pure&growth=0.3000&level=1&time=real&genesis=0&slimes=0&fruit=0&action=auto&character=none" +
            (el5 ? "&el=" + el5.map(function (x) { return (+x).toFixed(4); }).join(",") : "") + petsParam() + NOBUILD();
   }
   var RENDER = {
@@ -420,7 +420,7 @@
                    begin];
       var pick = langPicker();
       if (pick) nodes.push(pick);
-      var troot = show({ world: "scene/dream_block_dt.html?r=1211n#embed&world=pure&growth=0.3&level=1&time=evening&genesis=0&slimes=0&fruit=0&pets=0&character=none&intro=0" + NOBUILD() }, nodes);   /* the title has the tree and the island only (user 2026-12-09); pets come after the registration */   // the app scene (it has the resonance light wave); no build buttons, the view can be turned and zoomed
+      var troot = show({ world: "scene/dream_block_dt.html?r=1211p#embed&world=pure&growth=0.3&level=1&time=evening&genesis=0&slimes=0&fruit=0&pets=0&character=none&intro=0" + NOBUILD() }, nodes);   /* the title has the tree and the island only (user 2026-12-09); pets come after the registration */   // the app scene (it has the resonance light wave); no build buttons, the view can be turned and zoomed
       if (troot && troot.classList) troot.classList.add("s-touch");   // the title opens at dusk with clouds (user 2026-12-04: "황혼이 더 좋음", "구름이라도")
       var tries = 0, ti = setInterval(function () {
         tries++;
@@ -715,7 +715,7 @@
       // the player's own world: their start island by the origin's elements (the game's scene copy), free to look around
       var el5 = null;
       try { if (o.mode === "eight" && o.birth && E && E.originElements) el5 = E.originElements(o.birth).assets.slice(); } catch (e) { el5 = null; }
-      var OWN = "scene/dream_block_dt.html?r=1211n#embed&world=pure&growth=0.3000&level=1&time=real&genesis=0&slimes=0&fruit=0&action=auto&character=none" +
+      var OWN = "scene/dream_block_dt.html?r=1211p#embed&world=pure&growth=0.3000&level=1&time=real&genesis=0&slimes=0&fruit=0&action=auto&character=none" +
                 (el5 ? "&el=" + el5.map(function (x) { return (+x).toFixed(4); }).join(",") : "") + petsParam() + NOBUILD();
       var enter = el("button", { class: "s-btn s-go", type: "button", text: tr("start.ready.enter"), onclick: function () {
         enter.disabled = true;

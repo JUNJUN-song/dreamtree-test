@@ -8312,7 +8312,7 @@ function main() {
   StartWorld.prepare(); StartWorld.dirty = false;                       // 시작의 세계(3-0b): 메인 오행의 섬 반지름 · 바탕 모양 · 호수 자리(섬을 쌓기 전에)
   const depthOf = () => clamp(st.depth * ELEM.earth, 0.2, 1.4);        // 토: 섬 바닥 깊이 × 배율(고른 몫이면 st.depth 그대로)
   { const w = WORLDS[q0.world] || {}, g = q0.growth !== undefined ? +q0.growth : w.growth, d = q0.disposition !== undefined ? +q0.disposition : w.disposition, b = blockOf(q0.block);
-    if (b) st.block = VOX.U = b; else st.block = blockOf(VOX.U) || VOX.U;
+    if (b) st.block = VOX.U = b; else { if (!LOOK_OLD) VOX.U = 0.1875; st.block = blockOf(VOX.U) || VOX.U; }   // 새 모습의 블록 크기(2026-12-11): 샘플처럼 굵게. 섬 폭이 약 107칸(샘플 115칸), 섬 아래의 굵은 블록(0.25)도 같은 크기가 된다
     if (QUALITY[q0.quality]) st.quality = q0.quality;
     if (isFinite(g)) st.growth = clamp(g, 0.3, 1); if (isFinite(d)) st.disposition = clamp(d, -1, 1);
     if (q0.depth !== undefined && isFinite(+q0.depth)) st.depth = clamp(+q0.depth, 0.4, 1); if (hasDepth) Terrain.depthK = depthOf();

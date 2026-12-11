@@ -24,6 +24,24 @@
     "sh2.tile.rel": "관계",
     "sh2.tile.set": "설정",
     "sh2.tile.time": "시간/날씨",
+    "sh2.tile.saju": "사주",
+    "sh2.saju.fortune": "오늘의 운세",
+    "sh2.saju.note": "세기와 방향은 따로 봐요. 세기가 크다고 좋은 날이라는 뜻은 아니에요. 계산식은 아직 검증 중인 후보예요.",
+    "sh2.saju.none": "태어난 날의 정보가 있어야 볼 수 있어요.",
+    "sh2.saju.chart": "나의 사주",
+    "sh2.saju.f.love": "연애운",
+    "sh2.saju.f.money": "재물운",
+    "sh2.saju.f.work": "직업운",
+    "sh2.saju.f.people": "인간관계",
+    "sh2.saju.f.create": "창작운",
+    "sh2.saju.f.study": "학습운",
+    "sh2.saju.f.vital": "활력운",
+    "sh2.saju.f.grow": "성장운",
+    "sh2.saju.f.total": "종합운",
+    "sh2.saju.up": "순풍",
+    "sh2.saju.down": "역풍",
+    "sh2.saju.calm": "잔잔",
+    "sh2.saju.luck": "운에서",
     "sh2.soon": "준비 중이에요",
     "sh2.soon.photos": "퀘스트에 남긴 사진을 날짜순으로 모아 보는 앨범이 들어올 자리예요. 지금은 일기장에서 볼 수 있어요.",
     "sh2.soon.map": "레벨이 오를 때 얻는 지도 조각과 먼 섬들을 보는 지도가 들어올 자리예요.",
@@ -85,6 +103,7 @@
     diary: '<rect x="12" y="7" width="40" height="46" rx="6" fill="#8a5434"/><rect x="15" y="47" width="37" height="9" rx="2.5" fill="#fbf3e2"/><rect x="11" y="7" width="8" height="49" rx="3.5" fill="#6d3f24"/><path d="M35 37V27" stroke="#52b548" stroke-width="3.6" stroke-linecap="round"/><path d="M35 29c-1-6-6-8-11-7 0 5 5 8 11 7Z" fill="#6ccc55"/><path d="M35 27c1-6 6-8 11-7 0 5-5 8-11 7Z" fill="#82d860"/>',
     world: '<path d="M5 22l17-6 18 6 18-6v32l-18 6-18-6-17 6Z" fill="#7cc95a"/><path d="M5 40l10-8 7 5 9-9 9 8 8-6 10 6v8l-18 6-18-6-17 6Z" fill="#9ad86b"/><path d="M22 16v32M40 22v32" stroke="#5aa642" stroke-width="2"/><path d="M40 4a9.5 9.5 0 0 0-9.5 9.5c0 7.5 9.5 17 9.5 17s9.5-9.5 9.5-17A9.5 9.5 0 0 0 40 4Z" fill="#5a5560"/><circle cx="40" cy="13.5" r="3.8" fill="#d9d4dc"/>',
     photo: '<g transform="rotate(9 40 27)"><rect x="25" y="11" width="31" height="28" rx="3" fill="#fff"/><rect x="28" y="14" width="25" height="19" fill="#a8d8f5"/></g><g transform="rotate(-8 26 33)"><rect x="7" y="16" width="38" height="33" rx="3" fill="#fff"/><rect x="10" y="19" width="32" height="24" fill="#7fc4f2"/><path d="M10 43l10-11 7 6 6-6 9 11Z" fill="#62b84d"/><circle cx="34" cy="25" r="3.2" fill="#fff"/></g>',
+    saju: '<circle cx="32" cy="32" r="21" fill="#7a5ad0"/><path d="M32 15v34M15 32h34" stroke="#fff" stroke-width="3" stroke-linecap="round"/><circle cx="32" cy="32" r="7" fill="#ffd35c"/>',
     rel: '<path d="M32 15c-3-6-12-5-12 2 0 5 12 11 12 11s12-6 12-11c0-7-9-8-12-2Z" fill="#ff7ab6"/><circle cx="21" cy="42" r="12" fill="#f8d6b5"/><path d="M8.5 41c0-9 6-14 12.5-14s12.5 4 12.5 12c-4-2-8-5-10-8-2 4-8 8-15 10Z" fill="#7a4a2a"/><circle cx="43" cy="42" r="12" fill="#f8d6b5"/><path d="M30.5 41c0-9 6-14 12.5-14s12.5 5 12.5 13c-6-1-12-5-14-9-2 3-6 7-11 10Z" fill="#8a5632"/><g fill="#3a2a20"><circle cx="17" cy="44" r="1.7"/><circle cx="25" cy="44" r="1.7"/><circle cx="39" cy="44" r="1.7"/><circle cx="47" cy="44" r="1.7"/></g>',
     set: '<g fill="#6b5a4c"><circle cx="32" cy="32" r="16"/><rect x="28" y="7" width="8" height="12" rx="2"/><rect x="28" y="45" width="8" height="12" rx="2"/><rect x="7" y="28" width="12" height="8" rx="2"/><rect x="45" y="28" width="12" height="8" rx="2"/><rect x="28" y="7" width="8" height="12" rx="2" transform="rotate(45 32 32)"/><rect x="28" y="45" width="8" height="12" rx="2" transform="rotate(45 32 32)"/><rect x="7" y="28" width="12" height="8" rx="2" transform="rotate(45 32 32)"/><rect x="45" y="28" width="12" height="8" rx="2" transform="rotate(45 32 32)"/></g><circle cx="32" cy="32" r="7" fill="#efe9e2"/>',
     time: '<path d="M45 8a13 13 0 1 0 11 19A11 11 0 0 1 45 8Z" fill="#ffd34d"/><path d="M17 52h31a9.5 9.5 0 0 0 0-19 12.5 12.5 0 0 0-24-1.5A9.8 9.8 0 0 0 17 52Z" fill="#fff"/><path d="M14 15l2 4.5 4.5 2-4.5 2L14 28l-2-4.5-4.5-2 4.5-2Z" fill="#ffe27a"/><path d="M57 36l1.5 3 3 1.5-3 1.5L57 45l-1.5-3-3-1.5 3-1.5Z" fill="#fff6c0"/>' };
@@ -268,7 +287,7 @@
       el("span", { class: "sh2-go", "aria-hidden": "true", text: "›" })]);
     var tiles = [["quest", "quests", tr("shell.tab.quests"), left], ["bag", "bag", tr("sh2.tile.bag"), 0], ["stat", "status", tr("shell.tab.status"), 0],
       ["diary", "diary", tr("shell.tab.diary"), un], ["world", "map", tr("shell.tab.world"), 0], ["photo", "photos", tr("sh2.tile.photos"), 0],
-      ["rel", "rel", tr("sh2.tile.rel"), 0], ["set", "set", tr("sh2.tile.set"), 0], ["time", "time", tr("sh2.tile.time"), 0]];
+      ["rel", "rel", tr("sh2.tile.rel"), 0], ["set", "set", tr("sh2.tile.set"), 0], ["time", "time", tr("sh2.tile.time"), 0], ["saju", "saju", tr("sh2.tile.saju"), 0]];
     return el("div", { class: "sh2-menu" }, [hero, el("div", { class: "sh2-tiles" }, tiles.map(function (t, i) {
       var soon = t[1] === "map" || t[1] === "photos" || t[1] === "rel";
       var b = el("button", { type: "button", class: "sh2-tile sh2-t-" + t[0] + (soon ? " sh2-soon" : ""), style: "--k:" + (40 + Math.floor(i / 3) * 46 + (i % 3) * 10),
@@ -284,6 +303,31 @@
       el("button", { type: "button", class: "sh2-x", "aria-label": tr("sh2.toMenu"), text: "✕", onclick: function () { go("menu"); } })]);
   }
   function card(kids) { return el("div", { class: "sh2-card" }, kids); }
+  // 사주 (user 2026-12-11): today's fortune by field (the Core's values through src/interpret/resonance_fields.js, table resonance-field-table/1) and the
+  // origin chart. Display only: strength (0..100 = 100 x R) and direction (the Core's drives) are shown apart; a field with no body shows the luck's sign
+  // only; nothing readable shows "—" (no 0, no 50, no filler). 종합 = the day score's own quantity, 성장 = favourable drive, 활력 = vital/c1.
+  function vSaju() {
+    var out = [], F = window.DT_RESONANCE_FIELDS, src = null, res = null;
+    try { src = ctx.fieldsSource ? ctx.fieldsSource() : null; if (src && F) { var ms = +new Date(ctx.clock()); res = F.fieldsAt(src.split(ms), src.reading(ms), src.sex).fields; } } catch (e) { res = null; if (ctx.log) ctx.log("error", "운세 분야 읽기 실패: " + (e.code || e.message)); }
+    out.push(el("p", { class: "sh2-sec sh2-out", text: tr("sh2.saju.fortune") }));
+    if (!res) out.push(card([el("p", { class: "sh2-note", text: tr("sh2.saju.none") })]));
+    else {
+      var dirOf = function (d) { return d > F.CALM ? ["up", "▲ " + tr("sh2.saju.up")] : d < -F.CALM ? ["down", "▼ " + tr("sh2.saju.down")] : ["calm", "● " + tr("sh2.saju.calm")]; };
+      var cell = function (k) {
+        var f = res[k], num = "—", pct = 0, tag = null;
+        if (k === "total") { num = String(Math.round(f.score)); pct = f.score; tag = dirOf(f.bodyDirection); }
+        else if (k === "grow" || k === "vital") { num = String(Math.round(100 * f.value)); pct = 100 * f.value; }
+        else if (f.main && f.main.shown === "body") { num = String(Math.round(100 * f.main.body.strength)); pct = 100 * f.main.body.strength; tag = dirOf(f.main.body.direction); }
+        else if (f.main && f.main.shown === "luck") { var d2 = dirOf(f.main.luck.net); tag = [d2[0], tr("sh2.saju.luck") + " " + d2[1]]; }
+        return el("div", { class: "sh2-fc" }, [el("small", { text: tr("sh2.saju.f." + k) }), el("b", { text: num }), el("span", { class: "sh2-fbar" }, [el("i", { style: "width:" + Math.max(0, Math.min(100, pct)).toFixed(1) + "%" })]),
+          el("span", { class: "sh2-fd" + (tag ? " sh2-fd-" + tag[0] : ""), text: tag ? tag[1] : "\u00a0" })]);
+      };
+      out.push(card([el("div", { class: "sh2-fgrid" }, ["love", "money", "work", "people", "create", "study", "vital", "grow", "total"].map(cell)), el("p", { class: "sh2-note", text: tr("sh2.saju.note") })]));
+    }
+    var S = window.DT_SAJU_UI; out.push(el("p", { class: "sh2-sec sh2-out", text: tr("sh2.saju.chart") }));
+    try { if (S && S.view) out.push(S.view(ctx)); } catch (e) { /* the chart is optional here */ }
+    return out;
+  }
   function soonCard(key) { return card([el("p", { class: "sh2-soon-big", text: tr("sh2.soon") }), el("p", { class: "sh2-note", text: tr(key) })]); }
   function vPage(name) {
     var box = el("div", { class: "sh2-page sh2-v-" + name }), body = el("div", { class: "sh2-body" }), hud = H.hud(), first = true;
@@ -293,6 +337,7 @@
     else if (name === "diary") { add(head("book", tr("shell.tab.diary"), "")); H.nodes("diary").forEach(add); }
     else if (name === "bag") { add(head("bag", tr("sh2.tile.bag"), "")); add(vBag()); }
     else if (name === "time") { add(head("clock", tr("sh2.tile.time"), "")); vTime().forEach(add); }
+    else if (name === "saju") { add(head("leaf", tr("sh2.tile.saju"), "")); vSaju().forEach(add); }
     else if (name === "set") { add(head("gear", tr("sh2.tile.set"), "")); vSet().forEach(add); }
     else if (name === "dev") { add(head("tool", tr("sh2.set.dev"), "")); H.nodes("dev").forEach(add); add(card([el("a", { class: "sys-btn", href: "?oldui=1", text: tr("sh2.set.old") })])); }
     else if (name === "photos") { add(head("pics", tr("sh2.tile.photos"), "")); add(soonCard("sh2.soon.photos")); add(el("button", { type: "button", class: "sys-btn sh2-wide", text: tr("shell.tab.diary"), onclick: function () { go("diary"); } })); }
