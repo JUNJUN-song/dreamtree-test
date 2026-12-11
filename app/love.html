@@ -16,6 +16,7 @@ footer{padding:15px 22px;color:#acbdd5;font-size:12px;line-height:1.7}
 <div id="view"><canvas id="map"></canvas><div id="tip">위에서 본 모습 · 한 칸이 1 m · 초록 칸은 먹이터 · 같은 칸에 서 있으면 보기 쉽게 조금 벌려 그립니다</div></div>
 <section>
 <div class="controls"><label>실험 <select id="scenario"><option value="six" selected>여섯 개체 (이슬은 동의하지 않음)</option><option value="six_consent">여섯 개체 (모두 동의)</option><option value="bond8">여덟 명 (기준판과 같은 조건)</option></select></label>
+<label>규칙 <select id="rules"><option value="c2" selected>후보: 불편도·거리 두기</option><option value="ref">기준판 (파이썬과 같음)</option></select></label>
 <button id="play" disabled>시작</button><button id="step" disabled>한 단계</button>
 <label>재생 속도 <select id="speed"><option value="600" selected>1배</option><option value="300">2배</option><option value="150">4배</option><option value="60">10배</option><option value="0">최대</option></select></label>
 <button id="export">기록 내보내기</button><button id="new">새 실험</button><label>기록 불러오기 <input id="import" type="file" accept="application/json" style="max-width:180px"></label></div>

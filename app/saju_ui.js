@@ -67,5 +67,7 @@
       : info && info.error ? "Core 읽기 오류: " + info.error : "이 근원 입력 방식은 다음 Core 판에서 공명을 계산합니다." }));
     return win;
   }
-  window.DT_SAJU_UI = { view: view };
+  // the Korean reading of one pillar ("甲子" -> "갑자"); "" when it is not a pillar. Used by the time screen of app/shell2.js
+  function readKo(p) { var a = STEM.indexOf(p && p[0]), b = BR.indexOf(p && p[1]); return a < 0 || b < 0 ? "" : STEM_KO[a] + BR_KO[b]; }
+  window.DT_SAJU_UI = { view: view, readKo: readKo };
 })();

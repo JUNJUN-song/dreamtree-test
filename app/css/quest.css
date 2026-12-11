@@ -153,3 +153,29 @@ details.q-why[open] > summary .q-nm::after { content: "▾"; }
 .q-note-add { position: relative; margin: var(--sp-2) 0 0; cursor: pointer; }
 .q-note-file { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
 .q-note-msg { min-height: 1.2em; margin: var(--sp-1) 0 0; font-size: var(--fs-13, 13px); }
+
+/* ---- the amount picker (user 2026-12-10 "10-15-20분처럼 좌우로 움직이는 형식"): a row of values that slides left and right;
+   the centre item is the choice. Scroll snap stops it on an item; app/quest_ui.js scales and fades the items by distance. */
+.q-pick { align-items: baseline; margin-top: var(--sp-4); }
+.q-big { font-size: var(--fs-20); font-weight: var(--fw-7, 800); transition: color .25s ease; }
+.q-big-complete { color: var(--dt-green); }
+.q-big-attempt { color: var(--dt-gold); }
+.q-big-miss { color: var(--dt-mute); }
+.q-wheel { position: relative; height: 76px; margin: var(--sp-2) calc(var(--sp-2) * -1) 0; }
+.q-wh-lens { position: absolute; left: 50%; top: 6px; bottom: 6px; width: 88px; margin-left: -44px; border-radius: 20px; background: var(--dt-raise); box-shadow: inset 0 0 0 1.5px var(--dt-line); pointer-events: none; }
+.q-wh-track { position: relative; display: flex; height: 100%; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch; padding: 0 calc(50% - var(--w) / 2); box-sizing: border-box; cursor: grab; outline: none; touch-action: pan-x;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 22%, #000 78%, transparent); mask-image: linear-gradient(90deg, transparent, #000 22%, #000 78%, transparent); }
+.q-wh-track::-webkit-scrollbar { display: none; }
+.q-wh-track.q-grab { cursor: grabbing; scroll-snap-type: none; }
+.q-wh-track:focus-visible { outline: 2px solid var(--dt-line); outline-offset: -3px; border-radius: 20px; }
+.q-wi { all: unset; flex: none; box-sizing: border-box; scroll-snap-align: center; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; cursor: pointer;
+  transform-origin: 50% 50%; will-change: transform, opacity; }
+.q-wi b { font-size: var(--fs-17); font-weight: var(--fw-6, 700); color: var(--dt-mute); white-space: nowrap; transition: color .2s ease; }
+.q-wi small { font-size: 11px; font-weight: var(--fw-6, 700); color: var(--dt-green); }
+.q-wi.q-no b { font-size: var(--fs-13); }
+.q-wi.q-on b { color: var(--dt-ink); }
+.q-wi.q-on.q-no b { color: var(--dt-ink-2); }
+.q-wh-hint { margin: var(--sp-1) 0 0; text-align: center; font-size: var(--fs-12); color: var(--dt-mute); }
+.q-primary.q-rec-attempt { background: linear-gradient(180deg, #e0a437, #c98a1e); border-color: #f0c670; }
+.q-primary.q-rec-miss { background: var(--dt-raise); border-color: var(--dt-line-2); color: var(--dt-ink-2); box-shadow: none; }

@@ -45,7 +45,11 @@
     corgi:  { scale: 0.034, leg: 2.1, len: 12, wide: 6.2, muzzle: 3, ear: "prick", tail: "stub", tongue: true,
               col: { fur: 0xdc9a4c, ear: 0xc8843a, muzzle: 0xfdf3e3, chest: 0xfdf3e3, paw: 0xfdf3e3, tip: 0xdc9a4c }, blaze: true },
     beagle: { scale: 0.034, leg: 3.0, len: 10, wide: 6, muzzle: 3.2, ear: "drop", earLen: 5.6, tail: "up", tongue: false,
-              col: { fur: 0xc98a4a, ear: 0x8a5a34, muzzle: 0xfdf3e3, chest: 0xfdf3e3, paw: 0xfdf3e3, tip: 0xfdf3e3, saddle: 0x4a3426 }, saddle: true, blaze: true }
+              col: { fur: 0xc98a4a, ear: 0x8a5a34, muzzle: 0xfdf3e3, chest: 0xfdf3e3, paw: 0xfdf3e3, tip: 0xfdf3e3, saddle: 0x4a3426 }, saddle: true, blaze: true },
+    // the white Maltese (user 2026-12-11): a small dog, short legs and muzzle, long hanging ear hair, the tail carried over the back; white all over,
+    // the ear hair and the tail tip a shade warmer so that they read against the head and the back
+    maltese: { scale: 0.031, leg: 2.4, len: 10.5, wide: 5.8, muzzle: 2.2, ear: "drop", earLen: 5.8, tail: "curl", tongue: true,
+              col: { fur: 0xf7f3ea, ear: 0xe9e0cf, muzzle: 0xfbf8f1, chest: 0xf7f3ea, paw: 0xf2ecdf, tip: 0xece4d4 } }
   };
   var DOG_COMMON = { mouth: 0x4a2a1e, nose: 0x241815, eye: 0x1c1310, glint: 0xffffff, tongue: 0xe8788a, earIn: 0xe9a7a0, lash: 0x1c1310 };
   // Coat colours (user 2026-12-09: a dog or a cat is chosen at the origin registration, with its kind and colour). "natural" keeps the breed's own colours.
@@ -56,8 +60,8 @@
   function lum(c) { return (0.299 * ((c >> 16) & 255) + 0.587 * ((c >> 8) & 255) + 0.114 * (c & 255)) / 255; }
   function shade(c, k) { function ch(v) { v = Math.round(v * k); return v < 0 ? 0 : v > 255 ? 255 : v; } return (ch((c >> 16) & 255) << 16) | (ch((c >> 8) & 255) << 8) | ch(c & 255); }
   function recolor(col, keys, base, coat) {             // col[key] -> coat colour at the same relative lightness; pale markings (lightness > 0.85) are kept
-    var lb = Math.max(0.05, lum(base));
-    keys.forEach(function (k) { if (col[k] === undefined || lum(col[k]) > 0.85) return; col[k] = shade(coat, Math.max(0.35, Math.min(1.25, lum(col[k]) / lb))); });
+    var lb = Math.max(0.05, lum(base)), pale = lum(base) > 0.85;                    // a breed whose own coat is pale (the Maltese) has no pale markings to keep: every part takes the coat
+    keys.forEach(function (k) { if (col[k] === undefined || (!pale && lum(col[k]) > 0.85)) return; col[k] = shade(coat, Math.max(0.35, Math.min(1.25, lum(col[k]) / lb))); });
   }
   function dogSpec(breed, sex, coat) {
     sex = sexOf(sex, "male");

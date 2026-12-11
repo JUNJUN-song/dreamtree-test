@@ -79,7 +79,7 @@
   var CHIP = { "new": "신규", prog: "진행", clear: "보상", done: "완료", attempt: "시도", rest: "휴식", miss: "미수행" };
   var TERMINAL = { done: true, attempt: true, rest: true, miss: true };
   var LEDGER_TO_STATE = { complete: "done", attempt: "attempt", rest: "rest", miss: "miss" };
-  var RECORD_OF = { complete: "complete", attempt: "attempt", rest: "rest" };     // op -> ledger status (only these write)
+  var RECORD_OF = { complete: "complete", attempt: "attempt", rest: "rest", miss: "miss" };     // op -> ledger status (only these write)
 
   function clone(x) { return x === undefined ? undefined : JSON.parse(JSON.stringify(x)); }
   function blank() { return { s: "new", p: 0 }; }
@@ -123,6 +123,27 @@
     return { n: item.target.n, unit: item.target.unit };
   }
   function stepOf(target) { return target.unit === "분" ? 5 : 1; }
+  // How much was done (user 2026-12-10: one left-right picker, "못했어요" at its left end):
+  //   a time target: the real minutes, 0 5 10 ... up to max(120, 4 x target); a once-a-day target: 0 25 50 75 100 (percent)
+  //   judged: value >= full -> complete, 0 < value < full -> attempt, 0 -> miss (recorded as "못했어요": no XP, no growth,
+  //   the same day result as leaving the quest unrecorded - src/rules/xp.js). The ledger rule itself is unchanged.
+  function fullOf(target) { return target.unit === "분" ? target.n : 100; }
+  function maxOf(target) { return target.unit === "분" ? Math.max(120, target.n * 4) : 100; }
+  function choices(target) {
+    var out = [0], v;
+    if (target.unit === "분") { for (v = 5; v <= maxOf(target); v += 5) out.push(v); if (out.indexOf(target.n) < 0) { out.push(target.n); out.sort(function (a, b) { return a - b; }); } }
+    else out.push(25, 50, 75, 100);
+    return out;
+  }
+  function minutes(n) { return { n: n, unit: "분" }; }
+  function judgeOf(value, target) { return value >= fullOf(target) ? "complete" : value > 0 ? "attempt" : "miss"; }
+  // the amount the picker starts on: the stored choice, else an earlier +5 progress, else the target itself
+  function valueOf(entry, target) {
+    var e = entry || {}, list = choices(target);
+    if (typeof e.v === "number" && list.indexOf(e.v) >= 0) return e.v;
+    if (target.unit === "분" && (e.p || 0) > 0 && list.indexOf(e.p) >= 0) return e.p;
+    return fullOf(target);
+  }
   function targetText(t) { return t.n + (t.unit === "분" ? "분" : "회"); }
 
   function entryOf(store, day, key) {
@@ -169,6 +190,8 @@
       case "progress": return e.s === "prog" && p < target.n;
       case "complete": return e.s === "prog" && p >= target.n;
       case "attempt": return e.s === "prog";
+      case "set": return e.s === "prog";
+      case "miss": return e.s === "prog";
       case "rest": return e.s === "new" || e.s === "prog";
       case "claim": return e.s === "clear";
       case "resume": return e.s === "rest" || e.s === "attempt" || e.s === "miss";
@@ -225,6 +248,12 @@
     if (STATES.indexOf(e.s) < 0) e = blank();
     if (!can(e, op, target)) return { ok: false, entry: e, recorded: null };
     var status = RECORD_OF[op] || null;
+    if (op === "set") {                                   // the picker's choice: nothing is recorded, the screen state stays
+      if (choices(target).indexOf(env.value) < 0) return { ok: false, entry: e, recorded: null };
+      e.v = env.value;
+      e.p = target.unit === "분" ? Math.min(target.n, env.value) : (env.value >= 100 ? target.n : 0);
+      return { ok: true, entry: e, recorded: null };
+    }
     delete e.back; delete e.sync;
     if (status) {
       var res = env.record(status) || {};
@@ -272,6 +301,7 @@
   var logic = {
     TEXTS: TEXTS, STORE_KEY: STORE_KEY, ORDER: ORDER.slice(), STATES: STATES.slice(), CHIP: CHIP, TERMINAL: TERMINAL, KEEP_DAYS: KEEP_DAYS,
     keyOf: keyOf, arrivals: arrivals, targetOf: targetOf, stepOf: stepOf, targetText: targetText, blank: blank,
+    fullOf: fullOf, maxOf: maxOf, choices: choices, judgeOf: judgeOf, valueOf: valueOf,
     entryOf: entryOf, putEntry: putEntry, ledgerStatusOf: ledgerStatusOf, reconcile: reconcile, can: can, act: act,
     growthDiff: growthDiff, addGrowth: addGrowth, focusOf: focusOf, summary: summary, fmtLeft: fmtLeft
   };
@@ -325,6 +355,23 @@
       "quest.record": "수행 기록",
       "quest.rest": "휴식",
       "quest.complete": "퀘스트 완료",
+      "quest.recordAttempt": "시도 기록하기",
+      "quest.recordMiss": "못했어요로 기록하기",
+      "quest.pick.time": "수행 시간",
+      "quest.pick.much": "얼마나 했나요?",
+      "quest.pick.hint": "좌우로 밀어서 골라요",
+      "quest.pick.goal": "목표",
+      "quest.pick.none": "못했어요",
+      "quest.pick.s25": "조금",
+      "quest.pick.s50": "절반",
+      "quest.pick.s75": "거의",
+      "quest.pick.s100": "다 했어요",
+      "quest.pick.w25": "조금 했어요",
+      "quest.pick.w50": "절반 했어요",
+      "quest.pick.w75": "거의 다 했어요",
+      "quest.pick.w100": "다 했어요",
+      "quest.missSaved": "못했어요로 기록했어요. 오늘 안에 하게 되면 다시 기록할 수 있어요.",
+      "quest.doneHow": "{task} · {how}",
       "quest.attempt": "목표에 못 미쳤지만 마치기",
       "quest.doneMin": "{task} {n}분 완료",
       "quest.done": "{task} 완료",
@@ -493,12 +540,13 @@
       var pv = ctx.preview();
       return pv ? reconcile(entryOf(ctx.load(STORE_KEY), ctx.today(), item.key), ledgerStatusOf(pv, item)) : null;
     }
-    function doAct(S, item, op) {
+    function doAct(S, item, op, value) {
       var ctx = S.ctx;
       if (busy) return;
       busy = true;
       try {
         var cur = currentEntry(ctx, item), day = ctx.today();
+        if (cur && value !== undefined) { var r0 = act(cur, "set", { target: targetFor(S, item), value: value }); if (r0.ok) cur = r0.entry; }   // the picker's amount goes into the same record
         if (!cur) ctx.toast("warn", tr("quest.notDay"));
         else {
           var r = act(cur, op, {
@@ -522,6 +570,60 @@
       ctx.render();
     }
     function nextQuest(S) { focusKey = null; S.ctx.render(); }
+    // the picker moved: the choice is kept (so it is still there after leaving the screen); nothing is recorded or redrawn
+    function keepValue(S, item, value) {
+      try {
+        var ctx = S.ctx, cur = currentEntry(ctx, item); if (!cur) return;
+        var r = act(cur, "set", { target: targetFor(S, item), value: value });
+        if (r.ok) ctx.save(STORE_KEY, putEntry(ctx.load(STORE_KEY), ctx.today(), item.key, r.entry));
+      } catch (e) { /* the choice is simply not kept */ }
+    }
+    // The left-right picker: the centre item is the choice. A finger flick glides and stops on an item (scroll snap);
+    // a mouse drags it, the wheel and the arrow keys step it, a tap on an item brings it to the centre.
+    function wheel(S, items, value, W, onPick, label) {
+      var el = S.el, RM = false; try { RM = window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) { RM = false; }
+      var els = [], cur = -1, raf = 0, drag = null, live = false;
+      items.forEach(function (it, i) {
+        els.push(el("button", { class: "q-wi" + (it.cls ? " " + it.cls : "") + (it.v === value ? " q-on" : ""), type: "button", role: "option", tabindex: "-1", "aria-selected": String(it.v === value), style: "width:" + W + "px",
+          onclick: function () { if (!live) onPick(it.v); else if (!drag || !drag.moved) go(i, true); } }, [el("b", { text: it.t }), it.tag ? el("small", { text: it.tag }) : null]));
+      });
+      var track = el("div", { class: "q-wh-track", tabindex: "0", role: "listbox", "aria-label": label, style: "--w:" + W + "px" }, els);
+      var box = el("div", { class: "q-wheel" }, [el("div", { class: "q-wh-lens", "aria-hidden": "true" }), track]);
+      live = typeof track.addEventListener === "function" && typeof requestAnimationFrame === "function";
+      if (!live) return box;
+      els.forEach(function (b) { b.classList.remove("q-on"); });
+      function near() { return Math.max(0, Math.min(items.length - 1, Math.round(track.scrollLeft / W))); }
+      function paint() {
+        var c = track.scrollLeft / W;
+        els.forEach(function (b, i) { var d = Math.min(2.2, Math.abs(i - c)); b.style.transform = "scale(" + (1 - d * 0.13).toFixed(3) + ")"; b.style.opacity = (1 - d * 0.3).toFixed(3); });
+        var i2 = near();
+        if (i2 !== cur) {
+          var first = cur < 0;
+          if (!first) els[cur].classList.remove("q-on");
+          cur = i2; els[cur].classList.add("q-on");
+          els.forEach(function (b, k) { b.setAttribute("aria-selected", k === cur ? "true" : "false"); });
+          if (!first) {
+            try { if (navigator.userActivation && navigator.userActivation.hasBeenActive && navigator.vibrate) navigator.vibrate(4); } catch (x) { /* no vibration */ }
+            onPick(items[cur].v);
+          }
+        }
+      }
+      function go(i, smooth) { i = Math.max(0, Math.min(items.length - 1, i)); track.scrollTo({ left: i * W, behavior: smooth && !RM ? "smooth" : "auto" }); if (!smooth || RM) paint(); }
+      track.addEventListener("scroll", function () { cancelAnimationFrame(raf); raf = requestAnimationFrame(paint); paint(); }, { passive: true });
+      track.addEventListener("keydown", function (e) { if (e.key === "ArrowRight") { e.preventDefault(); go(near() + 1, true); } else if (e.key === "ArrowLeft") { e.preventDefault(); go(near() - 1, true); } });
+      track.addEventListener("pointerdown", function (e) { if (e.pointerType !== "mouse") return; drag = { x: e.clientX, s: track.scrollLeft, moved: false, t: performance.now(), v: 0 }; track.classList.add("q-grab"); try { track.setPointerCapture(e.pointerId); } catch (x) { /* capture is optional */ } });
+      track.addEventListener("pointermove", function (e) { if (!drag) return; var dx = e.clientX - drag.x; if (Math.abs(dx) > 4) drag.moved = true; var now = performance.now(); drag.v = (drag.s - dx - track.scrollLeft) / Math.max(1, now - drag.t); drag.t = now; track.scrollLeft = drag.s - dx; });
+      track.addEventListener("pointerup", function () { if (!drag) return; var d = drag; track.classList.remove("q-grab"); setTimeout(function () { drag = null; }, 0); if (d.moved) go(Math.round((track.scrollLeft + d.v * 180) / W), true); });
+      track.addEventListener("pointercancel", function () { drag = null; track.classList.remove("q-grab"); });
+      track.addEventListener("wheel", function (e) { if (Math.abs(e.deltaY) < Math.abs(e.deltaX)) return; e.preventDefault(); go(near() + (e.deltaY > 0 ? 1 : -1), true); }, { passive: false });
+      var idx = 0; items.forEach(function (it, i) { if (it.v === value) idx = i; });
+      function place() { track.scrollLeft = idx * W; paint(); }
+      // the track has no width until it is in the page: place it then (and once more after the first layout)
+      var touched = false; track.addEventListener("pointerdown", function () { touched = true; }); track.addEventListener("touchstart", function () { touched = true; }, { passive: true });
+      setTimeout(place, 0); setTimeout(function () { if (!touched && cur === idx) place(); }, 160);
+      box.place = place;
+      return box;
+    }
 
     // ---- shared blocks
     function header(S) {
@@ -688,18 +790,26 @@
         el("div", { class: "q-task" }, [el("span", { text: S.loc[item.key].task }), el("b", { text: targetLabel(t) })]),
         expected(S, item),
         synergyNote(S, item),
-        button(S, "sys-primary q-primary", tr("quest.accept"), function () { doAct(S, item, "accept"); }),
-        button(S, "sys-btn q-btn q-wide", tr("quest.restToday"), function () { doAct(S, item, "rest"); })
+        button(S, "sys-primary q-primary", tr("quest.accept"), function () { doAct(S, item, "accept"); })
       ]);
     }
 
+    // the record screen: how much (left-right picker) and one button. Its memo and photo box follows (windowFor)
     function winProg(S, item, e) {
-      var el = S.el, t = targetFor(S, item), p = Math.min(e.p || 0, t.n), full = p >= t.n, pct = Math.floor(100 * p / t.n);
-      var from = lastBar[item.key] === undefined ? pct : lastBar[item.key];
-      lastBar[item.key] = pct;
-      var fill = el("i", { style: "width:" + from + "%" });
-      if (from !== pct && fill && fill.style && typeof setTimeout === "function") setTimeout(function () { fill.style.width = pct + "%"; }, 30);
-      var rec = t.unit === "분" ? tr("quest.recordMin", { n: stepOf(t) }) : tr("quest.record");
+      var el = S.el, t = targetFor(S, item), min = t.unit === "분", v = valueOf(e, t);
+      function word(x) { return x === 0 ? tr("quest.pick.none") : min ? targetLabel(minutes(x)) : tr("quest.pick.w" + x); }
+      function btnText(j) { return j === "complete" ? tr("quest.complete") : j === "attempt" ? tr("quest.recordAttempt") : tr("quest.recordMiss"); }
+      var j0 = judgeOf(v, t);
+      var big = el("b", { class: "q-big q-big-" + j0, text: word(v) });
+      var btn = el("button", { class: "sys-primary q-primary q-rec-" + j0, type: "button", text: btnText(j0), onclick: function () { doAct(S, item, judgeOf(v, t), v); } });
+      var live = typeof document !== "undefined" && !!big.classList;
+      function show(x) { var j = judgeOf(x, t); big.textContent = word(x); big.className = "q-big q-big-" + j; btn.textContent = btnText(j); btn.className = "sys-primary q-primary q-rec-" + j; }
+      var items = choices(t).map(function (x) {
+        return { v: x, t: x === 0 ? tr("quest.pick.none") : min ? targetLabel(minutes(x)) : tr("quest.pick.s" + x),
+                 tag: min && x === t.n ? tr("quest.pick.goal") : null, cls: x === 0 ? "q-no" : x === fullOf(t) ? "q-tg" : "" };
+      });
+      var label = tr(min ? "quest.pick.time" : "quest.pick.much");
+      var wh = wheel(S, items, v, min ? 76 : 96, function (x) { v = x; keepValue(S, item, x); if (live) show(x); else S.ctx.render(); }, label);
       return win(S, item.key + "/prog", "", [
         cap(S, "QUEST IN PROGRESS"),
         el("div", { class: "sys-sub q-sub", text: item.sub }),
@@ -707,21 +817,18 @@
         e.back ? el("p", { class: "q-notice", text: msg("resume") }) : null,
         title(S, item),
         lines(S, item),
-        el("div", { class: "q-row" }, [el("b", { text: S.loc[item.key].task }), el("span", { class: "q-count", text: nm(p) + " / " + targetLabel(t) })]),
-        el("div", { class: "q-bar" + (full ? " q-full" : ""), role: "progressbar", "aria-valuemin": "0", "aria-valuemax": String(t.n), "aria-valuenow": String(p) }, [fill]),
-        el("div", { class: "q-pct" + (full ? " q-green" : ""), text: pct + "%" }),
-        el("div", { class: "q-row2" }, [
-          button(S, "sys-btn q-btn", rec, function () { doAct(S, item, "progress"); }, full),
-          button(S, "sys-btn q-btn", tr("quest.rest"), function () { doAct(S, item, "rest"); })]),
-        button(S, "sys-primary q-primary", tr("quest.complete"), function () { doAct(S, item, "complete"); }, !full),
-        full ? null : button(S, "q-link", tr("quest.attempt"), function () { doAct(S, item, "attempt"); }),
+        el("div", { class: "q-task" }, [el("span", { text: S.loc[item.key].task }), el("b", { text: targetLabel(t) })]),
+        el("div", { class: "q-row q-pick" }, [el("b", { text: label }), big]),
+        wh,
+        el("p", { class: "q-wh-hint", text: tr("quest.pick.hint") }),
+        btn,
         synergyNote(S, item)
       ]);
     }
 
     function doneLine(S, item, t, e) {
       var task = S.loc[item.key].task;
-      return t.unit === "분" ? tr("quest.doneMin", { task: task, n: nm(e.p || t.n) }) : tr("quest.done", { task: task });
+      return t.unit === "분" ? tr("quest.doneMin", { task: task, n: nm(typeof e.v === "number" && e.v > 0 ? e.v : (e.p || t.n)) }) : tr("quest.done", { task: task });
     }
 
     function winClear(S, item, e) {
@@ -763,7 +870,8 @@
         cap(S, "QUEST INCOMPLETE"),
         hr(S),
         title(S, item),
-        el("p", { class: "q-center q-red", text: msg("fail") }),
+        e.s === "miss" ? el("p", { class: "q-center q-muted", text: tr("quest.missSaved") }) : el("p", { class: "q-center q-red", text: msg("fail") }),
+        e.s === "attempt" && typeof e.v === "number" && e.v > 0 ? el("p", { class: "q-center q-small", text: tr("quest.doneHow", { task: S.loc[item.key].task, how: targetFor(S, item).unit === "분" ? targetLabel(minutes(e.v)) : tr("quest.pick.w" + e.v) }) }) : null,
         part ? el("div", { class: "q-label", text: "PARTIAL GROWTH" }) : null,
         part ? growthRows(S, item, g, "delta") : null,
         part ? expLine(S, item, e) : null,

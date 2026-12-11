@@ -16,6 +16,8 @@
 //   session.luck(gameUs)                     -> the Core's luck conditions {pillars[5], C[5], T_plus, T_minus, weights[5]} (read-only)
 //   session.realLuck(realUtcMs)              -> the same luck conditions at a REAL instant (since the 1 : 1 clock the same as luck(gameTimeOf(realUtcMs))):
 //                                               the Core's luck pillars of that instant against the personal favor vector (read-only)
+//   session.luckSplit(realUtcMs)             -> candidate resonance-fields/c1: the luck net split by the ten stems {N[10], P[10], M[10]}; sum N = T_plus - T_minus
+//   session.elementReading(realUtcMs)        -> candidate resonance-fields/c1: the Core's instant reading at the five element bodies {total, elements[5] | null}
 //   session.neededNow(realUtcMs)             -> {rule: "needed-now/c1", pillars[5], y[5], natalY[5], weights[5]} the Core's whole-chart
 //                                               judgement (interpret) made again with each luck pillar of the real instant as a fifth pillar
 //                                               (candidate, see the function; read-only)
@@ -173,6 +175,79 @@
         }
         return { rule: "needed-now/c1", pillars: lp.slice(), y: y, natalY: natalY.slice(), weights: w.slice() };
       },
+      // Candidate "resonance-fields/c1" (user request 2026-12-10: the field readings must come from the Genesis Core's resonance, not from a fortune table;
+      // ten gods are only the language). Two read-only facts of the Core, nothing re-weighted and no coefficient added:
+      //
+      // luckSplit(realUtcMs): the Core's luck net  T_plus - T_minus = sum_k w_k C_k  split by the ten stems (so by the ten gods) it is made of.
+      //   The Core scores a luck pillar k against the personal favor vector y as  C_k = tanh(A_k),
+      //     A_k = sum_e y[e] * (dist(stem_k)[e] + dist(branch_k)[e]) / 2  +  sum over origin characters n in relation (합 충 형 ...) J * sum_e y[e] * dist(n)[e] / 8.
+      //   A_k is a plain sum over elements; written per stem s (dist keeps which stem of the element it was: a branch's hidden stems)  A_k = sum_s a_k[s],
+      //     a_k[s] = y[element(s)] * m_k[s],  m_k[s] = (dist10(stem_k)[s] + dist10(branch_k)[s]) / 2 + sum_n J * dist10(n)[s] / 8.
+      //   The share of stem s in C_k is  C_k[s] = a_k[s] * tanh(A_k) / A_k  (the Aumann-Shapley share of a function of a sum: integrate the gradient along the
+      //   straight line from 0; it is the only split that is linear in the parts, gives equal parts equal shares, gives a zero part zero, and sums to C_k).
+      //   N[s] = sum_k w_k C_k[s];  sum_s N[s] = T_plus - T_minus exactly (checked here on every call, to 1e-12).
+      //   P[s] / M[s] = the positive / negative parts summed over the layers. sum_s P[s] >= T_plus: inside one pillar the Core lets a favourable and an
+      //   unfavourable element cancel before it splits plus from minus; the stem view shows both. Only the nets add up to the Core's value.
+      //   The hidden-stem table used for dist10 is checked against the Core's own distribution() when the interface loads (FIELDS_TABLE_OK).
+      luckSplit: function (realUtcMs) {
+        if (!Number.isSafeInteger(realUtcMs)) throw new Error("ENGINE_BAD_INSTANT");
+        var c = core.conditions(realUtcMs * 1000 - birthUs), w = C.CFG.weights, y = profile.y, N = zeros10(), P = zeros10(), M = zeros10(), sum = 0;
+        for (var k = 0; k < 5; k++) {
+          var lp = c.pillars[k], a = zeros10(), s;
+          if (lp) {
+            var ds = dist10(lp[0]), db = dist10(lp[1]);
+            for (s = 0; s < 10; s++) a[s] += y[s >> 1] * (ds[s] + db[s]) / 2;
+            for (var n = 0; n < profile.pillars.length; n++) for (var j = 0; j < 2; j++) {
+              var J = C.pair(lp[j], profile.pillars[n][j])[0];
+              if (J) { var dn = dist10(profile.pillars[n][j]); for (s = 0; s < 10; s++) a[s] += J * y[s >> 1] * dn[s] / 8; }
+            }
+          }
+          var A = 0; for (s = 0; s < 10; s++) A += a[s];
+          var Ck = Math.tanh(A), g = A === 0 ? 1 : Ck / A;
+          if (Math.abs(Ck - c.C[k]) > 1e-12) throw new Error("ENGINE_FIELDS_SPLIT_MISMATCH");                 // the re-derived argument is the Core's own
+          for (s = 0; s < 10; s++) { var v = g * a[s]; N[s] += w[k] * v; P[s] += w[k] * Math.max(v, 0); M[s] += w[k] * Math.max(-v, 0); sum += w[k] * v; }
+        }
+        if (Math.abs(sum - (c.T_plus - c.T_minus)) > 1e-12) throw new Error("ENGINE_FIELDS_SPLIT_MISMATCH");
+        return { rule: "resonance-fields/c1", pillars: c.pillars.slice(), C: c.C.slice(), T_plus: c.T_plus, T_minus: c.T_minus, weights: w.slice(),
+                 dayMaster: profile.pillars[2][0], stems: STEMS.split(""), N: N, P: P, M: M };
+      },
+      // elementReading(realUtcMs): the Core's own instant reading (GameCore.sample) of the personal resonance at its five element bodies - the nodes
+      // "element/e" the Core's hierarchy already holds - and of the whole ("total"). Per body: R = the continuous resonance of that instant (root phase,
+      // world zero, orbit distance, state distance), Q_plus / Q_minus = R * (0.25 + 0.75 * drive) with the Core's own layer drive of that node (the luck
+      // conditions and the node's element in the luck pillars). An element the origin chart does not hold has no body in the Core: null (not invented here).
+      // Closed form at the instant: nothing is stepped through, the same person and instant give the same values. Reads only (no growth input for the
+      // element bodies; "total" depends on the growth amplitude and is null where growth is not settled yet).
+      elementReading: function (realUtcMs) {
+        if (!Number.isSafeInteger(realUtcMs)) throw new Error("ENGINE_BAD_INSTANT");
+        var g = realUtcMs * 1000 - birthUs, out = [], drives = [], c = core.conditions(g), w = C.CFG.weights, ys = core.tree.ymap, env = [0, 0, 0, 0, 0], k, i;
+        // The Core's layer drive of a node (core070 layerDrive), written out so that the direction can be read where R is too small to divide by and where
+        // "total" cannot be sampled:  drive = T + (1 - T) * sum_i mix[i] * env[i] * (1 +- y[i]) / 2,  env[i] = sum_k w_k * (dist(stem_k)[i] + dist(branch_k)[i]) / 2.
+        // It holds no phase, root or distance: the strength R and the drive are separate factors of Q = R * (0.25 + 0.75 * drive). Checked against the
+        // Core's own sample on every read where R is large enough to compare (1e-12).
+        for (k = 0; k < 5; k++) { var lp = c.pillars[k]; if (!lp) continue; var da = C.distribution(lp[0]), db = C.distribution(lp[1]); for (i = 0; i < 5; i++) env[i] += w[k] * (da[i] + db[i]) / 2; }
+        function driveOf(path) {
+          var mix = core.tree.physical(path).mix, lp = 0, lm = 0;
+          for (var j = 0; j < 5; j++) { lp += mix[j] * env[j] * (1 + ys[j]) / 2; lm += mix[j] * env[j] * (1 - ys[j]) / 2; }
+          return { plus: c.T_plus + (1 - c.T_plus) * lp, minus: c.T_minus + (1 - c.T_minus) * lm };
+        }
+        function read(path, d) {
+          var r = core.sample(g, [0, 0, 0], path);
+          if (r.R > 1e-9 && (Math.abs(r.Q_plus / r.R - (.25 + .75 * d.plus)) > 1e-12 || Math.abs(r.Q_minus / r.R - (.25 + .75 * d.minus)) > 1e-12)) throw new Error("ENGINE_FIELDS_DRIVE_MISMATCH");
+          return { R: r.R, Q_plus: r.Q_plus, Q_minus: r.Q_minus };
+        }
+        for (var e = 0; e < 5; e++) { var has = !!core.tree.nodes["element/" + e], de = has ? driveOf("element/" + e) : null; drives.push(de); out.push(has ? read("element/" + e, de) : null); }
+        // the nucleus = the day master's own node ("stem/2"); it carries no growth amplitude, so it can be read at any instant from the world's birth on
+        var dn = driveOf("stem/2"), nucleus = read("stem/2", dn);
+        // "total" carries the player's growth amplitude (settled span only, the Core's 7-day delay): outside it the Core refuses, and total is null here.
+        // Its drive needs no amplitude and is given either way.
+        var total = null, dt = driveOf("total");
+        try { total = read("total", dt); } catch (err) { if (!err || err.code !== "GROWTH_NOT_RECORDED_YET") throw err; }
+        // the eight members of the whole (the Core's children of "total": four stems, four branches), each with its share of the system's mass
+        // (the Core's own gain = mass / total mass, season-weighted; the shares add up to 1) and its resonance R at this instant. No growth amplitude.
+        var members = core.tree.children.total.map(function (p) { return { path: p, gain: core.tree.nodes[p].gain, R: p === "stem/2" ? nucleus.R : core.sample(g, [0, 0, 0], p).R }; });
+        return { rule: "resonance-fields/c1", dayMaster: profile.pillars[2][0], total: total, elements: out, nucleus: nucleus,
+                 drive: { total: dt, nucleus: dn, elements: drives }, members: members };
+      },
       growthState: function () { return copy(growth.state()); },
       amplitude: function (gameUs) {                 // the Core's growth amplitude k = 1 + max(0, g) at gameUs (settled span only)
         var k = growth.kIfSettled(gameUs / C.DAY);
@@ -193,6 +268,23 @@
     if (i < 0 || d < 0 || stem.length !== 1 || dayStem.length !== 1) throw new Error("ENGINE_BAD_STEM");
     return GODS[(((Math.floor(i / 2) - Math.floor(d / 2)) % 5) + 5) % 5][(i % 2) === (d % 2) ? 0 : 1];
   }
+  // dist10: the Core's element distribution of a character (distribution(): a stem is itself, a branch is its hidden stems by the ratios 1 | .7 .3 |
+  // .6 .3 .1), kept per stem instead of per element. The table is the Core's (personal profile section); FIELDS_TABLE_OK proves that summing the two
+  // stems of each element gives the Core's distribution() for all 22 characters, bit for bit.
+  var BRANCHES = "子丑寅卯辰巳午未申酉戌亥";
+  var HIDDEN10 = ["癸", "己癸辛", "甲丙戊", "乙", "戊乙癸", "丙戊庚", "丁己", "己丁乙", "庚壬戊", "辛", "戊辛丁", "壬甲"], RATIOS10 = { 1: [1], 2: [.7, .3], 3: [.6, .3, .1] };
+  function zeros10() { return [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]; }
+  function dist10(c) {
+    var ps = STEMS.indexOf(c) >= 0 ? c : HIDDEN10[BRANCHES.indexOf(c)], v = zeros10();
+    if (!ps) throw new Error("ENGINE_BAD_CHARACTER");
+    for (var i = 0; i < ps.length; i++) v[STEMS.indexOf(ps[i])] += RATIOS10[ps.length][i];
+    return v;
+  }
+  var FIELDS_TABLE_OK = (STEMS + BRANCHES).split("").every(function (c) {
+    var d = C.distribution(c), t = dist10(c);
+    return [0, 1, 2, 3, 4].every(function (e) { return d[e] === t[2 * e] + t[2 * e + 1]; });
+  });
+  if (!FIELDS_TABLE_OK) throw new Error("ENGINE_FIELDS_TABLE");
   function originTendency(birth) {
     var pillars = originSource(birth).pillars, profile = C.makeProfile(pillars), tree = new C.Hierarchy(profile);
     var day = pillars[2][0], w = {}, total = 0, gain = [];

@@ -9,7 +9,7 @@
   var DAY_US = 86400000000;
   var KEY = "dreamtree.v1.emergency";                  // { world, seenEvents, n, pending, history }
   var HISTORY_MAX = 50;
-  var SCENE = "scene/dream_block_dt.html";   // the game's copy of the designed block scene (vendor original unchanged): element forms, level-up wave
+  var SCENE = "scene/dream_block_dt.html?r=1211n";   // the game's copy of the designed block scene (vendor original unchanged): element forms, level-up wave
   var MOODS = [["pure", "순수한 처음"], ["bright", "밝은 세계"], ["dark", "고딕 세계"]];
   // v3 12.6 examples, offered in this order (demo rule). LUK is not linked: it keeps its own independent rule (decision 139)
   var EMERGENCIES = [
@@ -180,11 +180,20 @@
 
   // ---------------------------------------------------------------- block world (vendor/dream_block_scene)
   function coreK(ctx) { try { var i = ctx.core && ctx.core(); return i && !i.error && isFinite(i.k) ? i.k : 1; } catch (e) { return 1; } }
+  function sceneKey(ctx) {
+    var W = win();
+    return sceneHash({ hero: ctx.heroSex ? ctx.heroSex() : "none", mood: moodOf(ctx.world.mood), level: ctx.level(), ms: ctx.clock(), look: ctx.world.look, sleep: sleepDone(ctx), elements: ctx.elements ? ctx.elements.shares : null, k: coreK(ctx), atoms: ctx.originAtoms ? ctx.originAtoms() : null, reso: W.DT_RESONANCE && ctx.resonanceSource ? W.DT_RESONANCE.sceneParams(ctx) : null });
+  }
+  // the records made since the last look: lights fly to the tree, the poodle eats (display only). Called when the scene
+  // becomes ready and, in the new shell (one lasting scene), each time the player comes back to the world
+  function sceneGift(ctx, fr) {
+    try { var gift = ctx.takeGift ? ctx.takeGift() : 0; if (gift) fr.contentWindow.postMessage({ dream: { gift: gift } }, "*"); } catch (x) { /* frame gone */ }
+    try { var eat = ctx.takePetEat ? ctx.takePetEat() : 0; if (eat) fr.contentWindow.postMessage({ dream: { petEat: eat } }, "*"); } catch (x) { /* frame gone */ }
+  }
   function sceneFrame(ctx) {
     var L = ctx.level(), mood = moodOf(ctx.world.mood), now = ctx.clock(), fs = ctx.fruit(), W = win();
     var growth = growthOf(L, coreK(ctx)), season = seasonOf(now);
-    var fr = ctx.el("iframe", { class: "w-frame", title: tr("world.frame"),
-      src: SCENE + "#" + sceneHash({ hero: ctx.heroSex ? ctx.heroSex() : "none", mood: mood, level: L, ms: now, look: ctx.world.look, sleep: sleepDone(ctx), elements: ctx.elements ? ctx.elements.shares : null, k: coreK(ctx), atoms: ctx.originAtoms ? ctx.originAtoms() : null, reso: W.DT_RESONANCE && ctx.resonanceSource ? W.DT_RESONANCE.sceneParams(ctx) : null }) });
+    var fr = ctx.el("iframe", { class: "w-frame", title: tr("world.frame"), src: SCENE + "#" + sceneKey(ctx) });
     // fruit (decision 140): exactly the number on the tree, through the scene's fruit thresholds (aS.y)
     function onMsg(e) {
       if (!fr.isConnected) { W.removeEventListener("message", onMsg); return; }
@@ -201,8 +210,7 @@
         share = places ? Math.min(1, fs.onTree / places) : 0;
       }
       try { fr.contentWindow.postMessage({ dream: { fruit: share } }, "*"); } catch (x) { /* frame gone */ }
-      try { var gift = ctx.takeGift ? ctx.takeGift() : 0; if (gift) fr.contentWindow.postMessage({ dream: { gift: gift } }, "*"); } catch (x) { /* frame gone */ }   // today's records: lights fly to the tree (display only)
-      try { var eat = ctx.takePetEat ? ctx.takePetEat() : 0; if (eat) fr.contentWindow.postMessage({ dream: { petEat: eat } }, "*"); } catch (x) { /* frame gone */ }   // fallen fruit: the poodle goes to the tree and eats
+      sceneGift(ctx, fr);                                  // today's records: lights fly to the tree; fallen fruit: the poodle goes to the tree and eats
       // the scene copies its fruit value into the drawing uniform only when time or season move: set the uniform now
       try { fr.contentWindow.dreamScene.debug.Foliage.uniforms.uFruit.value = share; } catch (x) { /* not readable */ }
       ctx.log("world", "나무 열매 표시: " + fs.onTree + "개 / 열매 자리 " + places + " → 값 " + share.toFixed(4) + (exact ? " (정확히 " + exact.shown + "개)" : " (비율)"));
@@ -369,6 +377,7 @@
   }
 
   var api = { view: view, emergencyOffer: emergencyOffer, questLabel: questLabel, KEY: KEY,
+              scene: sceneFrame, sceneKey: sceneKey, sceneGift: sceneGift, moodButtons: moodButtons, manifestWindow: manifestWindow,
               _logic: { growthOf: growthOf, growthPct: growthPct, seasonOf: seasonOf, moodOf: moodOf, sceneHash: sceneHash, fruitShare: fruitShare,
                         gameDay: gameDay, channelText: channelText, offerStep: offerStep, answer: answer, EMERGENCIES: EMERGENCIES, MOODS: MOODS } };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.DT_WORLD_UI = api;

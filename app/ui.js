@@ -64,6 +64,7 @@
     "start.pet.breed.shiba": "시바",
     "start.pet.breed.corgi": "코기",
     "start.pet.breed.beagle": "비글",
+    "start.pet.breed.maltese": "말티즈",
     "start.pet.coat.natural": "원래 색",
     "start.pet.coat.brown": "갈색",
     "start.pet.coat.gold": "금색",
@@ -357,7 +358,7 @@
   function shown(v) { return nm(String(S.display(v).shown)); }
 
   // the player's pets (user 2026-12-09: chosen at the origin registration; display only). No stored choice = the two default pets.
-  var PETS_KEY = "dreamtree.v1.pets", DOG_BREEDS = ["poodle", "shiba", "corgi", "beagle"], DOG_COATS = ["natural", "brown", "gold", "cream", "white", "grey", "black"], CAT_COATS = ["natural", "orange", "grey", "black", "white", "cream"];
+  var PETS_KEY = "dreamtree.v1.pets", DOG_BREEDS = ["poodle", "shiba", "corgi", "beagle", "maltese"], DOG_COATS = ["natural", "brown", "gold", "cream", "white", "grey", "black"], CAT_COATS = ["natural", "orange", "grey", "black", "white", "cream"];
   function petsParam() {
     var p = load(PETS_KEY); if (!p) return "";
     return "&dog=" + (p.dog && p.dog.on ? 1 : 0) + "&cat=" + (p.cat && p.cat.on ? 1 : 0) + (p.dog && p.dog.on ? "&dogBreed=" + p.dog.breed + "&dogCoat=" + p.dog.coat : "") + (p.cat && p.cat.on ? "&catCoat=" + p.cat.coat : "");
@@ -365,7 +366,7 @@
   function ownWorld() {
     var w = load(F.KEYS.world) || {}, o = load(F.KEYS.origin) || {}, el5 = null;
     try { if (o.mode === "eight" && o.birth && E && E.originElements) el5 = E.originElements(o.birth).assets.slice(); } catch (e) { el5 = null; }
-    return "scene/dream_block_dt.html#embed&world=pure&growth=0.3000&level=1&time=real&genesis=0&slimes=0&fruit=0&action=auto&character=none" +
+    return "scene/dream_block_dt.html?r=1211n#embed&world=pure&growth=0.3000&level=1&time=real&genesis=0&slimes=0&fruit=0&action=auto&character=none" +
            (el5 ? "&el=" + el5.map(function (x) { return (+x).toFixed(4); }).join(",") : "") + petsParam() + NOBUILD();
   }
   var RENDER = {
@@ -419,7 +420,7 @@
                    begin];
       var pick = langPicker();
       if (pick) nodes.push(pick);
-      var troot = show({ world: "scene/dream_block_dt.html?r=1210g3#embed&world=pure&growth=0.3&level=1&time=evening&genesis=0&slimes=0&fruit=0&pets=0&character=none&intro=0" + NOBUILD() }, nodes);   /* the title has the tree and the island only (user 2026-12-09); pets come after the registration */   // the app scene (it has the resonance light wave); no build buttons, the view can be turned and zoomed
+      var troot = show({ world: "scene/dream_block_dt.html?r=1211n#embed&world=pure&growth=0.3&level=1&time=evening&genesis=0&slimes=0&fruit=0&pets=0&character=none&intro=0" + NOBUILD() }, nodes);   /* the title has the tree and the island only (user 2026-12-09); pets come after the registration */   // the app scene (it has the resonance light wave); no build buttons, the view can be turned and zoomed
       if (troot && troot.classList) troot.classList.add("s-touch");   // the title opens at dusk with clouds (user 2026-12-04: "황혼이 더 좋음", "구름이라도")
       var tries = 0, ti = setInterval(function () {
         tries++;
@@ -714,7 +715,7 @@
       // the player's own world: their start island by the origin's elements (the game's scene copy), free to look around
       var el5 = null;
       try { if (o.mode === "eight" && o.birth && E && E.originElements) el5 = E.originElements(o.birth).assets.slice(); } catch (e) { el5 = null; }
-      var OWN = "scene/dream_block_dt.html#embed&world=pure&growth=0.3000&level=1&time=real&genesis=0&slimes=0&fruit=0&action=auto&character=none" +
+      var OWN = "scene/dream_block_dt.html?r=1211n#embed&world=pure&growth=0.3000&level=1&time=real&genesis=0&slimes=0&fruit=0&action=auto&character=none" +
                 (el5 ? "&el=" + el5.map(function (x) { return (+x).toFixed(4); }).join(",") : "") + petsParam() + NOBUILD();
       var enter = el("button", { class: "s-btn s-go", type: "button", text: tr("start.ready.enter"), onclick: function () {
         enter.disabled = true;

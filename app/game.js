@@ -457,7 +457,41 @@
     // a language change redraws the whole shell (screens, HUD, menu); saved data and the clock are untouched
     if (I18()) I18().onChange(function () { if (G_.root && G_.root.isConnected && G_.L) render(); });
   }
-  function setTab(t) { G_.tab = t; save(K.ui, { tab: t }); render(); try { window.scrollTo(0, 0); } catch (e) { /* no window */ } }
+  function setTab(t) {
+    G_.tab = t; save(K.ui, { tab: t });
+    if (shellOn() && G_.shell2) { window.DT_SHELL2.go(t); return; }
+    render(); try { window.scrollTo(0, 0); } catch (e) { /* no window */ }
+  }
+  // ---- the new shell (app/shell2.js; user 2026-12-10 "떠있는 섬이 메인", UI guideline of the same day): the world is always
+  // the background, a sheet pulled up from the bottom holds the menu and every screen. This file still owns the data, the
+  // ledger and each screen's content; the shell only places them. "?oldui=1" shows the earlier tab shell.
+  function shellOn() { return typeof window !== "undefined" && !!window.DT_SHELL2 && !/[?&]oldui=1/.test(location.search); }
+  function hudInfo() {
+    var lv = level(), cur = N.toDouble(N.parse(G_.L.state.xp)), lo = XP.needForDisplay(lv), hi = XP.needForDisplay(lv + 1), pv = preview();
+    var day = pv && N.parse(pv.xpDay).cmp(N.ZERO) > 0 ? nm(fmt(N.parse(pv.xpDay), 1)) : null;
+    return { lv: lv, pct: Math.max(0, Math.min(100, 100 * (cur - lo) / (hi - lo))), cur: nm(cur.toFixed(1)), hi: nm(hi.toFixed(1)), today: day };
+  }
+  function diaryUnseen() { var un = 0; try { un = window.DT_DIARY && window.DT_DIARY.unseen ? window.DT_DIARY.unseen(G_.ctx) || 0 : 0; } catch (e) { un = 0; } return un; }
+  function shellHost() {
+    return { ctx: G_.ctx, el: el, tr: tr, hud: hudInfo, openCount: openCount, diaryUnseen: diaryUnseen, nodes: tabNodes, langPicker: langPicker,
+      devOpen: function () { return !!dev.open; }, devToggle: function () { dev.open = !dev.open; save(K.dev, dev); },
+      foot: function () { return tr("shell.foot", { core: E.info.coreVersion, table: DEMO.version }); }, fruit: fruitState, log: log };
+  }
+  function fruitNotice() {
+    var fsNow = fruitState(), seenP = G_.world.seenP || 0;               // fallen fruit eaten since the last look (decision 140)
+    if (fsNow.P > seenP) {
+      showToast({ kind: "confirm", text: tr("shell.toast.eaten", { n: fsNow.P - seenP, p: fsNow.P }) });
+      G_.petEat = (G_.petEat || 0) + (fsNow.P - seenP);            // the world scene lets the poodle walk to the tree and eat (display only; P and its rule are unchanged)
+      G_.world.seenP = fsNow.P; save(F.KEYS.world, G_.world); log("world", "열매를 먹음: P " + seenP + " → " + fsNow.P);
+    }
+  }
+  function renderShell() {
+    var root = G_.root, S2 = window.DT_SHELL2;
+    if (!G_.shell2 || !S2.alive()) { root.innerHTML = ""; document.body.className = "sh2"; S2.mount(root, shellHost()); G_.shell2 = true; }
+    fruitNotice();
+    S2.refresh();
+    G_.toast.splice(0).forEach(showToast);
+  }
 
   // the header's language picker: a small globe with the current language; the native list holds the ten locales
   function langPicker() {
@@ -493,6 +527,7 @@
     return pv.statuses.filter(function (s) { return !s[1] || s[1] === "unrecorded"; }).length;   // only the missions scheduled today (tiers)
   }
   function render() {
+    if (shellOn()) { renderShell(); return; }
     var root = G_.root; root.innerHTML = "";
     document.body.className = "";
     var head = el("div", { class: "sys-head-bar", style: "position:relative" }, [el("span", { text: "DREAM TREE / SYSTEM INTERFACE" })]);
@@ -512,12 +547,7 @@
       }
       return b;
     })));
-    var fsNow = fruitState(), seenP = G_.world.seenP || 0;               // fallen fruit eaten since the last look (decision 140)
-    if (fsNow.P > seenP) {
-      showToast({ kind: "confirm", text: tr("shell.toast.eaten", { n: fsNow.P - seenP, p: fsNow.P }) });
-      G_.petEat = (G_.petEat || 0) + (fsNow.P - seenP);            // the world scene lets the poodle walk to the tree and eat (display only; P and its rule are unchanged)
-      G_.world.seenP = fsNow.P; save(F.KEYS.world, G_.world); log("world", "열매를 먹음: P " + seenP + " → " + fsNow.P);
-    }
+    fruitNotice();
     var body = el("div", { id: "tabbody" }); root.appendChild(body);
     G_.body = body;
     renderTab();
@@ -537,29 +567,36 @@
   function missing(name) {
     return el("div", { class: "sys-win" }, [el("p", { class: "sys-cap", text: "SYSTEM" }), el("p", { class: "sys-muted", text: tr("shell.part.missing", { name: name }) })]);
   }
-  function renderTab() {
-    var b = G_.body; if (!b) return; b.innerHTML = "";
-    var ctx = G_.ctx, W = window;
-    function add(n) { if (n) b.appendChild(n); }
-    if (G_.tab === "quests") {
+  // the content of one screen as a list of nodes (the tab shell and the new shell both place these)
+  function tabNodes(tab) {
+    var out = [], ctx = G_.ctx, W = window;
+    function add(n) { if (n) out.push(n); }
+    if (tab === "quests") {
       // a level-up (and the training expansion it opens) is shown alone first; then an emergency quest offer; then the quest window
       var pend = W.DT_PROGRESSION ? part(tr("shell.part.levelup"), function () { return W.DT_PROGRESSION.pending(ctx); }) : null;
-      if (pend) { add(pend); return; }
+      if (pend) { add(pend); return out; }
       if (W.DT_WORLD_UI && W.DT_WORLD_UI.emergencyOffer) add(part(tr("shell.part.emergency"), function () { return W.DT_WORLD_UI.emergencyOffer(ctx); }));
       add(W.DT_QUEST_UI ? part(tr("shell.part.quests"), function () { return W.DT_QUEST_UI.view(ctx); }) : missing(tr("shell.part.quests")));
       add(part(tr("shell.part.free"), freeQuestWin));
-    } else if (G_.tab === "status") {
-      if (W.DT_RESONANCE) add(part(tr("shell.part.reso"), function () { return W.DT_RESONANCE.statusBox(ctx); }));   // today's resonance (development note 2026-12-09)
+    } else if (tab === "status") {
+      if (W.DT_RESONANCE && !shellOn()) add(part(tr("shell.part.reso"), function () { return W.DT_RESONANCE.statusBox(ctx); }));   // today's resonance (development note 2026-12-09); the new shell shows it under 시간/날씨
       add(part(tr("shell.part.status"), statusWin));
       if (W.DT_SAJU_UI && W.DT_SAJU_UI.view) add(part(tr("shell.part.saju"), function () { return W.DT_SAJU_UI.view(ctx); }));   // the origin chart (app/saju_ui.js)
       if (W.DT_PROGRESSION && W.DT_PROGRESSION.view) add(part(tr("shell.part.plan"), function () { return W.DT_PROGRESSION.view(ctx); }));
-    } else if (G_.tab === "diary") {
+    } else if (tab === "diary") {
       add(W.DT_DIARY ? part(tr("shell.part.diary"), function () { return W.DT_DIARY.view(ctx); }) : missing(tr("shell.part.diary")));
-    } else if (G_.tab === "dev" && dev.open) {
+    } else if (tab === "reso") {
+      if (W.DT_RESONANCE) add(part(tr("shell.part.reso"), function () { return W.DT_RESONANCE.statusBox(ctx); }));
+    } else if (tab === "dev" && dev.open) {
       add(devPanel());
     } else {
       add(W.DT_WORLD_UI ? part(tr("shell.part.world"), function () { return W.DT_WORLD_UI.view(ctx); }) : missing(tr("shell.part.world")));
     }
+    return out;
+  }
+  function renderTab() {
+    var b = G_.body; if (!b) return; b.innerHTML = "";
+    tabNodes(G_.tab).forEach(function (n) { b.appendChild(n); });
   }
 
   // ---------------------------------------------------------------- free quest registration (decision 137 item 1)
