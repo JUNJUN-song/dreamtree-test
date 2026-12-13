@@ -795,6 +795,9 @@ function voxBox(w, h, dp, y0, bottom) {
 function voxMaterial(key, uniforms, o, params) {
   o = o || {};
   const mat = new THREE.MeshStandardMaterial(Object.assign({ roughness: 1, metalness: 0 }, params || {}));
+  /* 이전 섬 모습(사용자 2026-12-13: "한 블록에서 두 개의 색상이 충돌해서 깜빡이는 구간"): 바위와 나무 뿌리의 면이 땅의 면과 정확히 같은 자리에 겹쳐(측정: 바위 132면, 나무 30면)
+     두 색이 번갈아 보였다. 겹친 자리에서는 바위 · 나무가 항상 앞에 그려지게 깊이를 아주 조금 당긴다(모양 · 위치는 그대로) */
+  if (LOOK_OLD && (key === 'flora_stone' || key === 'tree_wood')) { mat.polygonOffset = true; mat.polygonOffsetFactor = -1; mat.polygonOffsetUnits = -2; }
   return patchMaterial(mat, 'vox_' + key, Object.assign({}, VOX.UNI, uniforms || {}), {
     vHead: 'attribute vec3 aC; attribute vec4 aM; attribute vec4 aV; varying vec3 vVC; varying vec4 vM; varying vec4 vV; varying vec3 vOP; varying vec3 vON;\n' + (o.vHead || ''),
     vNormal: o.vNormal,
@@ -2977,10 +2980,11 @@ const DreamTree = {
     /* 줄기·가지·뿌리. 껍질 색은 원본과 같은 뜻의 값으로: uBarkTone/uBarkMix 색조, uPearl 진주빛(결 단계는 은은하게 남고 가닥 사이 홈은 한 단계 어둡다), uMoss 이끼, uTreeGlow 밤의 은은한 빛 */
     const wv = voxWood(sk, U, fx), t1 = performance.now();
     /* 이전 섬 모습의 오프닝(사용자 2026-12-13: "3번째 나무는 2번째 나무에서 살을 붙여서 지금의 나무가 되어야"): 가지가 줄기에서 뻗어 나오게,
-       유연성 장 aFx(줄기 · 뿌리 0, 가지 끝으로 갈수록 큼)가 growClip.x 보다 큰 곳은 그리지 않는다. 평소 값은 9(전부 그림). 기본 모습의 셰이더는 그대로다 */
+       블록마다 "생기는 순서" aGrowB(줄기 0~1: 아래에서 위로, 가지 1~2: 줄기에서 끝으로)를 싣고, growClip.x 보다 큰 블록은 그리지 않는다. 평소 값은 9(전부 그림). 기본 모습의 셰이더는 그대로다.
+       사용자 2026-12-13 "블록이 생기는 형식이면 더 자연스럽게": 블록이 잘리지 않고 하나씩 통째로 생긴다 */
     const GC = this.growClip || (this.growClip = { value: new THREE.Vector2(9, 1e4) });
     const woodMat = voxMaterial('tree_wood', Object.assign(LOOK_OLD ? { uGrowClip: GC } : {}, TW, this.uniforms), {
-      vHead: TREE_WIND_GLSL + 'attribute float aFx;' + (LOOK_OLD ? ' varying float vGrowFx;' : ''), vBegin: 'transformed += treeWind(position, aFx);' + (LOOK_OLD ? ' vGrowFx = aFx;' : ''),     // 줄기·뿌리는 aFx = 0이라 그대로 서 있고 가지 끝으로 갈수록 휜다
+      vHead: TREE_WIND_GLSL + 'attribute float aFx;' + (LOOK_OLD ? ' attribute float aGrowB; varying float vGrowFx;' : ''), vBegin: 'transformed += treeWind(position, aFx);' + (LOOK_OLD ? ' vGrowFx = aGrowB;' : ''),     // 줄기·뿌리는 aFx = 0이라 그대로 서 있고 가지 끝으로 갈수록 휜다
       fHead: 'uniform vec3 uMoss, uBarkTone, uHeart; uniform float uBarkMix, uPearl, uTreeGlow, uTime, uLvGlow;' + (LOOK_OLD ? ' uniform vec2 uGrowClip; varying float vGrowFx;' : ''),
       fColor: (LOOK_OLD ? 'if (vGrowFx > uGrowClip.x || vOP.y > uGrowClip.y) discard;\n' : '') + `diffuseColor.rgb = mix(diffuseColor.rgb, dot(diffuseColor.rgb, vec3(0.333)) * uBarkTone * 3.0, uBarkMix);
         vec3 wIr = mix(vec3(1.0, 0.92, 0.86), vec3(0.88, 0.88, 1.0), vM.w);                                 // 진주빛: 따뜻한 상아색과 옅은 연보라 사이를 블록 띠로 오간다
@@ -2993,6 +2997,20 @@ const DreamTree = {
         totalEmissiveRadiance += (diffuseColor.rgb * 0.7 + vec3(0.26, 0.21, 0.11)) * uLvGlow * 0.7;`
     }, LOOK_OLD ? { roughness: 0.95, side: THREE.DoubleSide } : { roughness: 0.95 });   /* 자라는 가지의 끝이 뚫려 보이지 않게 안쪽 면도 그린다(이전 섬 모습) */
     const wood = new THREE.Mesh(wv.geo, woodMat); wood.castShadow = true; wood.receiveShadow = true; wood.frustumCulled = false; group.add(wood);
+    if (LOOK_OLD) {   /* 블록(칸)마다 생기는 순서. 면 네 꼭짓점이 같은 값을 가져서 블록이 통째로 나타난다. 줄기 = 유연성 장 평균이 6/255 이하인 칸 */
+      const P = wv.geo.attributes.position.array, NR = wv.geo.attributes.normal.array, FX = wv.geo.attributes.aFx.array, U = VOX.U, nq = P.length / 12, cell = new Map(), own = new Array(nq), ord = new Float32Array(nq * 4);
+      for (let k = 0; k < nq; k++) {
+        let cx = 0, cy = 0, cz = 0, f = 0; for (let j = 0; j < 4; j++) { const i = (k * 4 + j) * 3; cx += P[i]; cy += P[i + 1]; cz += P[i + 2]; f += FX[k * 4 + j]; }
+        const i0 = k * 12; cx = cx / 4 - Math.sign(NR[i0]) * U / 2; cy = cy / 4 - Math.sign(NR[i0 + 1]) * U / 2; cz = cz / 4 - Math.sign(NR[i0 + 2]) * U / 2;   // 법선은 바이트(±127)로 실려 있어 부호만 쓴다
+        const id = Math.round(cx / U * 2) + ',' + Math.round(cy / U * 2) + ',' + Math.round(cz / U * 2);
+        let c = cell.get(id); if (!c) cell.set(id, c = { x: cx, y: cy, z: cz, f: 0, n: 0, o: 0 }); c.f += f; c.n += 4; own[k] = c;
+      }
+      let y0 = 1e9, t0 = -1e9, fm = 7, rm = U;
+      cell.forEach(c => { c.f /= c.n; if (c.f > fm) fm = c.f; if (c.f <= 6) { if (c.y < y0) y0 = c.y; if (c.y > t0) t0 = c.y; rm = Math.max(rm, Math.hypot(c.x, c.z)); } });
+      cell.forEach(c => { c.o = c.f <= 6 ? Math.max((c.y - y0) / Math.max(U, t0 - y0), 0.3 * clamp((Math.hypot(c.x, c.z) - U) / rm, 0, 1)) : 1.02 + 0.98 * (c.f - 6) / (fm - 6); });
+      for (let k = 0; k < nq; k++) ord.fill(own[k].o, k * 4, k * 4 + 4);
+      wv.geo.setAttribute('aGrowB', new THREE.BufferAttribute(ord, 1)); wood.userData.gY0 = y0; wood.userData.gT0 = t0;
+    }
     wood.customDepthMaterial = treeDepthMat('wood', TW, 'attribute float aFx;', 'transformed += treeWind(position, aFx);');
     /* 잎과 꽃. 꽃 도장의 크기는 성향과 과장으로 여기서 정한다(블록 단위라 연속으로 바꿀 수 없다): 밝음은 큰 흰분홍 꽃, 순수는 작은 꽃, 고딕은 푸르게 빛나는 작은 꽃 */
     const bsz = (disp >= 0 ? lerp(1, 2.4, B) : lerp(1, 1.15, K)) * (1 + 0.6 * sk.exag) * ELEM.fire, fn = clamp(2 * Math.round((0.36 * bsz / U - 1) / 2) + 1, 1, 7);
@@ -8581,21 +8599,14 @@ float dtShadow( sampler2D map, vec2 size, float bias, float radius, vec4 coord )
          나무가 커지는 만큼 잎이 조금씩 붙는다(한꺼번에 생기지 않는다) */
       const a = clamp(ph, 0, 1), b = clamp(ph - 1, 0, 1), fade = 1 - smooth(0, 0.2, q), sap = ph > 0.001 && fade > 0.001;
       let h = (b > 0 ? lerp(H1, H2, smooth(0, 1, b)) : H1 * smooth(0, 0.8, a)) * (q > 0 ? sc / S0 : 1), w = (b > 0 ? lerp(W1, W2, b) : W1 * smooth(0, 0.3, a)) * (q > 0 ? 0.9 : 1), bark = false;
-      if (LOOK_OLD && tg && DreamTree.wood && DreamTree.growClip && tg.userData.ip0) {
-        /* 이전 섬 모습(사용자 2026-12-13): 1 새싹 → 2 새싹의 줄기가 진짜 나무의 줄기(가지 없는 밑동 · 뿌리)가 되어 자란다 → 3 바로 그 줄기에서 가지가 뻗고 잎이 붙으며 지금의 나무가 된다.
-           2단계와 3단계가 같은 나무(같은 메시)다. 줄기만 = aFx 가 6/255 이하인 곳. T0 = 그 줄기의 꼭대기 높이, gFm = 가지 끝의 aFx */
+      if (LOOK_OLD && tg && DreamTree.wood && DreamTree.growClip && tg.userData.ip0 && DreamTree.wood.userData.gT0 !== undefined) {
+        /* 이전 섬 모습(사용자 2026-12-13): 1 새싹 → 2 새싹 자리에서 진짜 나무의 줄기가 블록 한 줄씩 쌓여 올라간다 → 3 바로 그 줄기에서 가지 블록이 하나씩 붙어 뻗고 잎이 붙어 지금의 나무가 된다.
+           2단계와 3단계가 같은 나무(같은 메시)이고, 나무를 줄였다 키우지 않는다: 블록이 생긴다("블록이 생기는 형식이면 더 자연스럽게") */
         const wd = DreamTree.wood, ud = wd.userData, p0 = tg.userData.ip0, py = gy - p0.y;
-        if (ud.gT0 === undefined) {
-          const P = wd.geometry.attributes.position.array, F = wd.geometry.attributes.aFx.array; let t0 = -1e9, fm = 0;
-          for (let i = 0; i < F.length; i++) { if (F[i] > fm) fm = F[i]; if (F[i] <= 6 && P[i * 3 + 1] > t0) t0 = P[i * 3 + 1]; }
-          ud.gT0 = t0; ud.gFm = fm;
-        }
-        const TH = Math.max(0.5, ud.gT0 - py), s1 = 0.55 * H1 / TH;
-        sc = q > 0 ? lerp(S0, 1, q) : lerp(s1, S0, smooth(0, 1, b));
-        tg.visible = b > 0.001; tg.scale.setScalar(sc); tg.position.set(p0.x, p0.y + py * (1 - sc), p0.z);
-        DreamTree.growClip.value.set(lerp(6.5, ud.gFm + 3, smooth(0, 0.6, q)) / 255, 1e4);
+        sc = 1; tg.visible = b > 0.001; tg.scale.setScalar(1); tg.position.copy(p0);
+        DreamTree.growClip.value.set(q > 0 ? 1.02 + clamp(q / 0.6, 0, 1) : b, 1e4);
         const whole = q >= 0.62; if (wd.castShadow !== whole) { wd.castShadow = whole; shadowDirty = 2; }   // 드러나지 않은 가지의 그림자는 내지 않는다
-        if (b > 0) { h = Math.max(H1, sc * TH); w = W1; bark = sc * TH >= H1; }                              // 떡잎은 줄기 꼭대기에 얹혀 올라가고, 새싹의 연두 줄기는 나무껍질에 덮인다
+        if (b > 0) { const top = ud.gY0 + Math.floor(b * (ud.gT0 - ud.gY0) / U) * U + U / 2 - py; h = Math.max(H1, top); w = W1; bark = top >= H1; }   // 떡잎은 줄기 꼭대기에 얹혀 올라가고, 새싹의 연두 줄기는 나무껍질에 덮인다
       }
       const ls = (b > 0 ? lerp(L1, L2, b) : L1 * smooth(0.4, 1, a)) * fade * (1 + 0.04 * Math.sin(tt * 2.1)), fold = lerp(1.3, 0.25, smooth(0.5, 1, a)) + 0.05 * Math.sin(tt * 1.7) + 1.1 * (1 - fade);
       this.stem.visible = sap && !bark; this.stem.scale.set(w, Math.max(h, 0.001), w); this.stem.position.set(0, gy + h / 2, 0); this.stem.material.color.copy(this.cA).lerp(this.cB, smooth(0.3, 1, b)); this.stem.material.emissive.copy(this.stem.material.color);
