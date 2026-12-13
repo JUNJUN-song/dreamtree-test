@@ -136,3 +136,8 @@ body.s-on:not(.s-old) :is(.s-win, .s-panel, .s-btn, .s-home, .s-field, .s-opt, .
   border: 4px solid transparent !important; border-image: var(--pf) 5 / 10px stretch !important; border-radius: 0 !important; image-rendering: pixelated; background-clip: padding-box !important; }
 body.s-on:not(.s-old) .s-panel.s-collapsed::after { border: 4px solid transparent; border-image: var(--pf) 5 / 10px stretch; border-radius: 0; image-rendering: pixelated; background-clip: padding-box; }
 body.s-on:not(.s-old) .s-steps li { border-radius: 0; }
+/* 세계가 보이는 화면(오프닝 등)에서는 세계 아래 띠와 바닥 색을 하늘과 이어지는 연한 하늘색으로 둔다
+   (사용자 2026-12-13 화면: 도트로 바꾸면서 넣은 남보라 띠가 세계 아래와 판 뒤에 진한 보라 줄로 보였다). 세계가 없는 화면(등록 · 설문)만 남보라 배경. */
+body.s-on:not(.s-old):has(.s-root.s-worldview)::before { background: linear-gradient(180deg, #a9c4f0 0%, #b9cdf0 55%, #a9bfe6 100%); }
+html:has(body.s-on:not(.s-old) .s-root.s-worldview) { background: #a9bfe6; }
+body.s-on:not(.s-old) .s-root.s-worldview::before { background-image: linear-gradient(rgba(127, 156, 192, 0), #7f9cc0 62%, #a9bfe6 100%) !important; }
