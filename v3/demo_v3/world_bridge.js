@@ -37,7 +37,7 @@
   W.init = function (node, o) {
     onEat = o && o.onEat; fr = node; up = true;
     document.body.classList.add("boot");
-    fr.src = "../app/v3_world.html?v=10" + (/[?&]dev=1/.test(location.search) ? "&dev=1" : "");   // 판 번호: 고친 뒤에 예전 파일이 남아 보이지 않게
+    fr.src = "../app/v3_world.html?v=12" + (/[?&]dev=1/.test(location.search) ? "&dev=1" : "");   // 판 번호: 고친 뒤에 예전 파일이 남아 보이지 않게
     setInterval(flush, 1000);
   };
   W.setOptions = function (o) { var f = +o.fps === 30 ? 30 : 60, first = !opt.fps; opt.fps = f; var I = live(); if (I && !first) I.post({ fps: f }); };

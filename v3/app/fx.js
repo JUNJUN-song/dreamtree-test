@@ -91,7 +91,7 @@
       lg.connect(o.frequency); g.gain.value = v[2]; o.connect(g); g.connect(out); o.start(t); o.stop(t + 2.7);
     });
   }
-  function play(name) { var a = ac(), s = SOUNDS[name]; if (a && name === "descend") { try { descend(a); } catch (e) { /* sound is optional */ } return; } if (!a || !s) return; s.forEach(function (n) { tone(a, n[0], n[1], n[2], n[3], n[4]); }); }
+  function play(name) { var a = ac(), s = SOUNDS[name]; if (a && name === "descend") { try { var V3 = window.DT_V3_SOUND; if (V3 && V3.descend) V3.descend(a); else descend(a); } catch (e) { /* sound is optional */ } return; }   /* DT_V3_SOUND: the v3 test page (v3_start.js) swaps this one sound; without it nothing changes */ if (!a || !s) return; s.forEach(function (n) { tone(a, n[0], n[1], n[2], n[3], n[4]); }); }
 
   // ---------------------------------------------------------------- particles (voxel squares, one canvas over the page)
   var cv = null, ctx2 = null, parts = [], raf = 0;

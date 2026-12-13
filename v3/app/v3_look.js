@@ -3,10 +3,12 @@
    기존 파일(ui.js · world_ui.js · 장면)은 고치지 않고, 장면 주소가 붙는 순간에만 표시를 덧붙인다. */
 (function () {
   "use strict";
-  var RE = /scene\/dream_block_dt\.html/, HAS = /[?&#]look=old(&|$)/;
+  var REV = "1213a", RE = /scene\/dream_block_dt\.html/, HAS = /[?&#]look=old(&|$)/;
   function fix(v) {
     v = String(v);
-    if (!RE.test(v) || HAS.test(v)) return v;
+    if (!RE.test(v)) return v;
+    v = v.replace(/(dream_block_dt\.html)(\?r=[^#&]*)?/, "$1?r=" + REV);   // 고친 장면이 예전 것으로 남아 보이지 않게 판 번호를 새로
+    if (HAS.test(v)) return v;
     return v + (v.indexOf("#") < 0 ? "#" : "&") + "look=old";
   }
   var P = HTMLIFrameElement.prototype, set0 = P.setAttribute;
