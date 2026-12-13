@@ -3,13 +3,15 @@
    기존 파일(ui.js · world_ui.js · 장면)은 고치지 않고, 장면 주소가 붙는 순간에만 표시를 덧붙인다. */
 (function () {
   "use strict";
-  var REV = "1213i", RE = /scene\/dream_block_dt\.html/, HAS = /[?&#]look=old(&|$)/;
+  var REV = "1213i", ZOOM = "0.42", RE = /scene\/dream_block_dt\.html/, HAS = /[?&#]look=old(&|$)/;
   function fix(v) {
     v = String(v);
     if (!RE.test(v)) return v;
     v = v.replace(/(dream_block_dt\.html)(\?r=[^#&]*)?/, "$1?r=" + REV);   // 고친 장면이 예전 것으로 남아 보이지 않게 판 번호를 새로
-    if (HAS.test(v)) return v;
-    return v + (v.indexOf("#") < 0 ? "#" : "&") + "look=old";
+    if (!HAS.test(v)) v = v + (v.indexOf("#") < 0 ? "#" : "&") + "look=old";
+    /* 처음부터 확대한 화면에서 시작한다 (사용자 2026-12-13, 오프닝의 가까운 화면을 보내며: "이렇게 확대한 화면에서 시작하게 만들어"). 장면의 처음 거리(homeZoom)를 가깝게 준다. */
+    if (!/[?&#]homeZoom=/.test(v)) v = v + "&homeZoom=" + ZOOM;
+    return v;
   }
   var P = HTMLIFrameElement.prototype, set0 = P.setAttribute;
   P.setAttribute = function (k, v) { return set0.call(this, k, String(k).toLowerCase() === "src" ? fix(v) : v); };

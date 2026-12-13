@@ -43,7 +43,7 @@
     else { pend = n; n.style.visibility = "hidden"; box.appendChild(n); }
   }
   /* 처음 시점: 섬 가까이 (shell2.js 와 같은 값) */
-  var START = { tall: [0.78, 4.6], wide: [0.62, 3.2] };
+  var START = { tall: [0.42, 3.6], wide: [0.36, 3.0] };   // 사용자 2026-12-13 "이렇게 확대한 화면에서 시작하게 만들어": 오프닝처럼 나무 가까이에서 시작 (전: 0.78 / 0.62, 섬 전체가 보이는 거리)
   function startView() {
     try {
       var w = frameOf(cur).contentWindow, S = w.dreamScene, c = S.debug.cam(), spin = !!S.get().spin, v = w.innerWidth / Math.max(1, w.innerHeight) < 0.8 ? START.tall : START.wide;
