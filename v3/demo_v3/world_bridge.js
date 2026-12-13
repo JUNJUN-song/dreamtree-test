@@ -23,8 +23,28 @@
     sceneReady: function () { sentTree = -1; var I = live(); if (I && opt.fps === 30) I.post({ fps: 30 }); flush(); }   // 30을 고른 때만 넘긴다(그 밖에는 기존 세계의 기본값 그대로)
   };
 
+  // 시스템 이상은 시작 직후가 아니라 기본 수행을 일주일 한 뒤에 온다 (사용자 2026-12-13: "기본수행을 충분히 하면 그것만으로는 안된다는 플레이의 맥락").
+  // 세는 것: 기본 퀘스트를 하나라도 수행(PERFECT · A STEP)한 날. 메뉴나 기록 화면을 닫고 세계를 보고 있을 때 안쪽 창의 흐름을 부른다. 한 번 수락하면 다시 오지 않는다.
+  function basicDays() {
+    var ST = window.DT_STORE, G = window.DT_LOGIC, CFG = window.DT_CFG, S = ST && ST.state, n = 0;
+    if (!S || !S.days) return 0;
+    Object.keys(S.days).forEach(function (day) {
+      var q = S.days[day].q || {};
+      if (CFG.BASIC.some(function (b) { var r = G.result(b, q[b.id] || null); return r === "PERFECT" || r === "ASTEP"; })) n++;
+    });
+    return n;
+  }
+  function story() {
+    var F = null, B = document.body.classList; try { F = fr.contentWindow.DT_V3_FLOW; } catch (e) { F = null; }
+    if (!F || B.contains("boot") || B.contains("menu") || B.contains("sheet") || document.querySelector(".modal")) return;
+    if (F.accepted() || F.step() !== "home" || basicDays() < (window.DT_CFG.TEMP.mainQuestAfterDays || 7)) return;
+    if (F.error()) B.add("boot");                                               // 위의 UI를 거두고 안쪽 창의 이상 화면을 보인다. 수락 뒤 세계가 다시 놓이면 mounted() 가 되돌린다
+  }
+  W.basicDays = basicDays;
+
   function flush() {
     var I = live(); if (!I) return;
+    story();
     var n = onTree(); if (n !== sentTree) { sentTree = n; I.fruit(n); }
     if (gifts > 0 && !I.swapping()) { I.post({ gift: gifts }); gifts = 0; }
     view.fruits.forEach(function (f) {                                          // 다 익어 떨어진 열매: 기존 세계의 먹으러 가기 → 잠시 뒤 P
@@ -37,7 +57,12 @@
   W.init = function (node, o) {
     onEat = o && o.onEat; fr = node; up = true;
     document.body.classList.add("boot");
-    fr.src = "../app/v3_world.html?v=12" + (/[?&]dev=1/.test(location.search) ? "&dev=1" : "");   // 판 번호: 고친 뒤에 예전 파일이 남아 보이지 않게
+    if (/[?&]restart=1/.test(location.search)) {                                // 시험용: 주소 끝에 ?restart=1 → 이 기기의 시험판 저장을 지우고 오프닝부터 다시 본다
+      try { var ks = []; for (var i = 0; i < localStorage.length; i++) ks.push(localStorage.key(i));
+        ks.forEach(function (k) { if (/^dreamtree\.v[13]\./.test(k) && k !== "dreamtree.v1.lang") localStorage.removeItem(k); });
+        window.DT_STORE.reset(); history.replaceState(null, "", location.pathname); } catch (e) { /* 저장을 못 쓰는 기기: 그대로 연다 */ }
+    }
+    fr.src = "../app/v3_world.html?v=17" + (/[?&]dev=1/.test(location.search) ? "&dev=1" : "");   // 판 번호: 고친 뒤에 예전 파일이 남아 보이지 않게
     setInterval(flush, 1000);
   };
   W.setOptions = function (o) { var f = +o.fps === 30 ? 30 : 60, first = !opt.fps; opt.fps = f; var I = live(); if (I && !first) I.post({ fps: f }); };

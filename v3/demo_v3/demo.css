@@ -28,6 +28,8 @@ body.sheet #hud{opacity:0;pointer-events:none}
 #grab .cam{left:20px;width:50px}
 #grab .cam svg{width:60%;height:60%}
 #grab .mbtn{right:20px;padding:0 20px}
+#grab .hbar{position:absolute;left:50%;bottom:calc(9px + var(--sab));width:136px;height:5px;margin-left:-68px;border-radius:3px;background:rgba(255,255,255,.92);box-shadow:0 1px 4px rgba(35,29,90,.45)}
+#grab .hbar::before{content:"";position:absolute;left:-40px;right:-40px;top:-30px;bottom:-9px}
 body.menu #grab,body.sheet #grab{display:none}
 
 /* 3×3 메뉴 */

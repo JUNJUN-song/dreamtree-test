@@ -8519,7 +8519,7 @@ float dtShadow( sampler2D map, vec2 size, float bias, float radius, vec4 coord )
      보이는 모습만 바꾼다: 나무 자체(성장 값 · 뼈대 · 코어)는 그대로 지어 두고, 1 · 2단계는 작은 블록 묘목을 세우고 3단계에서 진짜 나무가 묘목 크기에서 제 크기로 자라며 잎이 차오른다.
      intro(0) 나무 없음 · intro('seed') 씨앗 빛 · intro(1 | 2 | 3) 다음 단계로 자란다(바로 다음 단계가 아니면 그 모습으로 바로 바뀐다) · intro('off') 평소대로. 3단계가 끝나면 스스로 평소로 돌아간다 */
   const Intro = {
-    on: false, stage: 3, from: 3, t: 1, dur: 1, seedT: -1, leaves0: 1, g: null, moving: false, DUR: LOOK_OLD ? [0, 1.8, 3.4, 3.6] : [0, 1.8, 2.2, 4.0], S0: 0.25, Q2: 0.42,
+    on: false, stage: 3, from: 3, t: 1, dur: 1, seedT: -1, leaves0: 1, g: null, moving: false, DUR: [0, 1.8, 2.2, 4.0], S0: LOOK_OLD ? 0.4 : 0.25,   /* 이전 섬 모습(사용자 2026-12-13 "너무 작은 상태에서 자람"): 2단계의 줄기가 더 크게 서고, 3단계는 그 줄기에서 이어 자란다 */
     BK: LOOK_OLD ? 0.4 : 1,   /* 빛줄기 굵기(사용자 2026-12-13, 이전 섬 모습: "빛의 기둥이 너무 크고") */
     make() {
       if (this.g) return; const g = this.g = new THREE.Group(), box = new THREE.BoxGeometry(1, 1, 1);
@@ -8561,10 +8561,7 @@ float dtShadow( sampler2D map, vec2 size, float bias, float radius, vec4 coord )
       this.make(); if (this.g.parent !== scene) scene.add(this.g);
       const tg = DreamTree.group, sk = DreamTree.skeleton, U = VOX.U, gy = Terrain.height(0, 0), was = this.t;
       if (this.t < 1) this.t = Math.min(1, this.t + dt / this.dur);
-      const p = this.t * this.t * (3 - 2 * this.t), ph = this.from + (this.stage - this.from) * p;
-      /* 사용자 2026-12-13(이전 섬 모습): 3단계에서 나무가 너무 작은 상태에서 자란다 → 2단계에서 자라기 시작한다.
-         2단계의 앞 0.4 는 줄기가 서고, 나머지에서 진짜 나무가 그 줄기에서 나와 Q2 만큼 자란다. 3단계는 거기서 다 자란다. 새 모습(기본)은 예전 그대로 */
-      const Q2 = this.Q2, q = !LOOK_OLD ? clamp(ph - 2, 0, 1) : ph <= 1.4 ? 0 : ph <= 2 ? Q2 * smooth(0, 1, (ph - 1.4) / 0.6) : Q2 + (1 - Q2) * clamp(ph - 2, 0, 1);
+      const p = this.t * this.t * (3 - 2 * this.t), ph = this.from + (this.stage - this.from) * p, q = clamp(ph - 2, 0, 1);
       const trunkH = sk ? Math.max(1, sk.crownY - sk.baseY) : 3, bR = (DreamTree.info && DreamTree.info.baseRadius) || 0.5, S0 = this.S0;
       /* 사용자 2026-12-10: 새싹이 너무 크고 블록도 크다, 1-2-3 이 끊기지 않고 이어져야 한다.
          새싹 블록은 나무의 블록(U)보다 작다. 줄기 끝(2단계)은 진짜 나무를 S0 로 줄인 줄기와 같은 높이 · 굵기라서, 3단계에서 진짜 나무가 그 자리에서 자라 나오고
@@ -8575,8 +8572,10 @@ float dtShadow( sampler2D map, vec2 size, float bias, float radius, vec4 coord )
         const p0 = tg.userData.ip0 || (tg.userData.ip0 = tg.position.clone()); sc = lerp(S0, 1, q); const py = gy - p0.y;
         tg.visible = q > 0.001; tg.scale.setScalar(sc); tg.position.set(p0.x, p0.y + py * (1 - sc), p0.z);
       }
-      TREE.leaves = this.leaves0;   /* 잎은 처음부터 다 달린 채 자란다(사용자 2026-12-10: 가지만 보이다 잎이 한꺼번에 생기는 것이 어색함) */
-      const a = clamp(ph, 0, 1), b = LOOK_OLD ? clamp((ph - 1) / 0.4, 0, 1) : clamp(ph - 1, 0, 1), fade = 1 - smooth(0, 0.2, q), sap = ph > 0.001 && fade > 0.001;
+      TREE.leaves = LOOK_OLD ? this.leaves0 * smooth(0.02, 0.7, q) : this.leaves0;   /* 잎은 처음부터 다 달린 채 자란다(사용자 2026-12-10: 가지만 보이다 잎이 한꺼번에 생기는 것이 어색함) */
+      /* 이전 섬 모습(사용자 2026-12-13: "1→2, 2→3 의 맥락이 이어지지 않음"): 3단계는 작은 완성 나무가 튀어나오지 않고, 2단계의 줄기 그대로에서 시작해
+         나무가 커지는 만큼 잎이 조금씩 붙는다(한꺼번에 생기지 않는다) */
+      const a = clamp(ph, 0, 1), b = clamp(ph - 1, 0, 1), fade = 1 - smooth(0, 0.2, q), sap = ph > 0.001 && fade > 0.001;
       const h = (b > 0 ? lerp(H1, H2, smooth(0, 1, b)) : H1 * smooth(0, 0.8, a)) * (q > 0 ? sc / S0 : 1), w = (b > 0 ? lerp(W1, W2, b) : W1 * smooth(0, 0.3, a)) * (q > 0 ? 0.9 : 1);
       const ls = (b > 0 ? lerp(L1, L2, b) : L1 * smooth(0.4, 1, a)) * fade * (1 + 0.04 * Math.sin(tt * 2.1)), fold = lerp(1.3, 0.25, smooth(0.5, 1, a)) + 0.05 * Math.sin(tt * 1.7) + 1.1 * (1 - fade);
       this.stem.visible = sap; this.stem.scale.set(w, Math.max(h, 0.001), w); this.stem.position.set(0, gy + h / 2, 0); this.stem.material.color.copy(this.cA).lerp(this.cB, smooth(0.3, 1, b)); this.stem.material.emissive.copy(this.stem.material.color);

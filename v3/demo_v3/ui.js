@@ -91,7 +91,7 @@
   function drawGrab() {
     var g = $("grab"); g.textContent = "";
     g.appendChild(el("button", { class: "cam glass", "aria-label": "세계 사진 찍기", onclick: function (e) { e.stopPropagation(); shoot(); } }, icon("camera")));
-    g.appendChild(el("button", { class: "mbtn glass", text: "메뉴", onclick: function (e) { e.stopPropagation(); UI.menu(true); } }));
+    g.appendChild(el("div", { class: "hbar", role: "button", "aria-label": "메뉴 열기 (위로 쓸어 올리기)" }));   // 아이폰의 홈 막대처럼: 아래에서 위로 쓸어 올리면 메뉴가 손가락을 따라 올라온다 (사용자 2026-12-13)
   }
   // 카메라: 글자 없는 세계 장면을 찍어 오늘 성장 기록에 붙일 수 있다 (개인 사진과 구별해 '세계 사진'으로 둔다)
   function shoot() {
@@ -104,6 +104,32 @@
 
   // ---------- 메뉴 화면 ----------
   UI.screen = function (name, def) { screens[name] = def; };
+  // 메뉴를 손가락으로 끌어 올리고 내린다(아이폰의 쓸어 올리기처럼). 세로 화면에서는 판이 손가락을 따라 움직이고, 놓을 때 넘긴 거리나 빠르기로 열림/닫힘을 정한다.
+  function pull(node, opening) {
+    var m = $("menu"), y0 = null, t0 = 0, dy = 0, moved = false, H = 0, tall = true;
+    function end(e, cancel) {
+      if (y0 == null) return; var v = dy / Math.max(1, e.timeStamp - t0); y0 = null;
+      m.style.transition = ""; m.style.transform = ""; m.style.pointerEvents = "";
+      if (moved) setTimeout(function () { moved = false; }, 80);
+      if (cancel) return;
+      if (opening) { if (dy < -Math.min(70, H * 0.25) || (dy < -24 && v < -0.45) || (!moved && e.target.classList.contains("hbar"))) UI.menu(true); }
+      else if (dy > Math.min(70, H * 0.25) || (dy > 24 && v > 0.45)) UI.menu(false);
+    }
+    node.addEventListener("pointerdown", function (e) {
+      if (opening && e.target.closest("button")) return;
+      y0 = e.clientY; t0 = e.timeStamp; dy = 0; moved = false; H = m.offsetHeight; tall = window.innerHeight >= window.innerWidth;
+    });
+    node.addEventListener("pointermove", function (e) {
+      if (y0 == null) return; dy = e.clientY - y0;
+      if (!moved && Math.abs(dy) > 8) { moved = true; try { node.setPointerCapture(e.pointerId); } catch (x) { /* 없어도 된다 */ } }   // 끌기 시작한 뒤에만 잡는다(누르기만 한 버튼은 그대로 눌린다)
+      if (!moved || !tall) return;
+      var y = opening ? Math.max(0, H * 1.08 + dy) : Math.max(0, dy);
+      m.style.transition = "none"; m.style.transform = "translateY(" + y + "px)";
+    });
+    node.addEventListener("pointerup", function (e) { end(e, false); });
+    node.addEventListener("pointercancel", function (e) { end(e, true); });
+    node.addEventListener("click", function (e) { if (moved) { e.stopPropagation(); e.preventDefault(); moved = false; } }, true);   // 끌다 놓은 자리의 버튼은 눌리지 않는다
+  }
   UI.open = function (name, arg) { stack.push({ name: name, arg: arg }); render(); };
   UI.back = function () { stack.pop(); render(); };
   UI.replace = function (name, arg) { stack[stack.length - 1] = { name: name, arg: arg }; render(); };
@@ -139,8 +165,7 @@
     WD.setOptions(ST.state.settings);
     ST.on(function () { pushWorld(); drawHud(); drawMenu(); special(); UI.rerender(); });
     drawGrab();
-    var gy = null; $("grab").addEventListener("pointerdown", function (e) { gy = e.clientY; }); $("grab").addEventListener("pointerup", function (e) { if (gy != null && e.clientY - gy < -24) UI.menu(true); gy = null; });
-    swipe($("menu"), null, function () { UI.menu(false); });
+    pull($("grab"), true); pull($("menu"), false);
     $("c").addEventListener("click", function () { if (menuOpen) UI.menu(false); });
     window.addEventListener("keydown", function (e) { if (e.key === "ArrowUp" && !stack.length) UI.menu(true); if (e.key === "Escape") { if (stack.length) UI.back(); else UI.menu(false); } });
     render();
