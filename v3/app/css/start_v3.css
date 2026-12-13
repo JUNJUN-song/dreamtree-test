@@ -73,3 +73,56 @@ body.s-on:not(.s-old) .s-root:not(.s-worldview) > .s-top { color: #2b2660; text-
 /* 시작 화면이 새 UI 안(틀 속)에 들어가므로 옆의 스크롤 막대는 감춘다 (밀어서 넘기는 것은 그대로) */
 html:has(body.s-on:not(.s-old)) { scrollbar-width: none; }
 html:has(body.s-on:not(.s-old))::-webkit-scrollbar, body.s-on:not(.s-old)::-webkit-scrollbar { display: none; }
+
+/* ===== 도트 UI (사용자 2026-12-13: "지금 UI디자인을 도트로 변경. 세계관에 어울리게", "시작화면도 변경해야지") =====
+   기준 = docs/design_v1/DESIGN_RULES.md, demo_v3/dot.css 와 같은 값: 흰 테두리 유리 프레임 + 숨쉬는 빛, 흰 글씨 + 남보라 테두리, 남보라 빛 배경. 위의 연보라 규칙을 덮는다. */
+body.s-on:not(.s-old) {
+  --o: #2c2266; --ol: 1px 0 0 var(--o), -1px 0 0 var(--o), 0 1px 0 var(--o), 0 -1px 0 var(--o), 0 2px 4px rgba(30, 20, 90, .6);
+  --dfr: linear-gradient(155deg, rgba(200, 212, 255, .46) 0%, rgba(125, 145, 225, .30) 42%, rgba(150, 135, 235, .34) 100%);
+  --dwin: linear-gradient(155deg, rgba(96, 110, 212, .84), rgba(108, 94, 202, .84));
+  --dglow: 0 0 0 1px rgba(180, 160, 255, .45), 0 0 14px rgba(205, 185, 255, .8), inset 0 0 16px rgba(255, 255, 255, .32), inset 0 1px 0 rgba(255, 255, 255, .7);
+  --v3-ink: #fff; --v3-ink2: #eef0ff; --v3-pur: #d9ceff; --v3-line: rgba(255, 255, 255, .9);
+  --dt-ink: #fff; --dt-ink-2: #fff; --dt-mute: #eef0ff; --dt-faint: #dfe2ff; --dt-blue: #d9ceff; --dt-blue-hi: #fff; --dt-blue-deep: #d9ceff; --dt-violet: #d9ceff;
+  --dt-line: rgba(255, 255, 255, .9); --dt-line-2: rgba(255, 255, 255, .9); --dt-line-3: rgba(255, 255, 255, .3); --dt-track: rgba(22, 30, 90, .7);
+  --dt-tile: rgba(150, 160, 240, .3); --dt-tile-on: rgba(255, 255, 255, .3); --dt-field: rgba(22, 30, 90, .5);
+  --dt-grad-primary: var(--dfr); --dt-grad-bar: linear-gradient(180deg, #ffe680, #f7c23a 60%, #e9a826);
+  --r-lg: 20px; --r-md: 14px; --r-sm: 14px;
+}
+body.s-on:not(.s-old)::before { background: radial-gradient(120% 70% at 50% 0%, #6a5ad0, transparent 60%), linear-gradient(180deg, #34469c 0%, #5852b4 55%, #333c8c 100%); }
+html:has(body.s-on:not(.s-old)) { background: #3a4496; }
+body.s-on:not(.s-old) .s-root::before { background-image: linear-gradient(rgba(52, 60, 140, 0), #343c8c 62%, #4a4aa6 100%) !important; }
+/* 글씨 */
+body.s-on:not(.s-old) .s-root, body.s-on:not(.s-old) .s-root :is(.s-cap, .s-lead, .s-try-ask, .s-h1, .s-h2, .s-mute, .s-top, .s-title, .s-btn, .s-steps li, label, p, li, span, b, h1, h2, h3, small, td, th) {
+  color: #fff !important; text-shadow: var(--ol) !important; }
+body.s-on:not(.s-old) .s-root:not(.s-worldview) > .s-top { color: #fff; text-shadow: var(--ol) !important; }
+body.s-on:not(.s-old) .s-title { font-family: var(--dt-font) !important; font-weight: 800 !important; letter-spacing: 0 !important; }
+body.s-on:not(.s-old) :is(.s-lead, .s-try-ask, .s-mute, .s-cap) { font-weight: 700; }
+/* 프레임 */
+@keyframes sdfx-breathe { 0%, 100% { box-shadow: 0 0 0 1px rgba(180, 160, 255, .40), 0 0 10px rgba(205, 185, 255, .55), inset 0 0 16px rgba(255, 255, 255, .28), inset 0 1px 0 rgba(255, 255, 255, .7); }
+  50% { box-shadow: 0 0 0 1px rgba(200, 185, 255, .75), 0 0 22px rgba(220, 200, 255, 1), 0 0 40px rgba(170, 150, 255, .45), inset 0 0 22px rgba(255, 255, 255, .42), inset 0 1px 0 rgba(255, 255, 255, .9); } }
+body.s-on:not(.s-old) .s-win, body.s-on:not(.s-old) .s-panel { border: 2px solid rgba(255, 255, 255, .9) !important; border-radius: 20px !important; background: var(--dwin) !important; box-shadow: var(--dglow) !important; color: #fff; animation: sdfx-breathe 3.2s ease-in-out infinite; }
+body.s-on:not(.s-old) .s-hr { background: rgba(255, 255, 255, .35); }
+body.s-on:not(.s-old) .s-btn, body.s-on:not(.s-old) .s-btn.s-go, body.s-on:not(.s-old) .s-home { border: 2px solid rgba(255, 255, 255, .9) !important; border-radius: 20px !important; background: var(--dfr) !important; color: #fff !important; box-shadow: var(--dglow); font-weight: 800; }
+body.s-on:not(.s-old) .s-btn.s-go { animation: sdfx-breathe 3.2s ease-in-out infinite; }
+body.s-on:not(.s-old) .s-btn:hover:not(:disabled), body.s-on:not(.s-old) .s-btn.s-go:hover:not(:disabled) { background: var(--dfr) !important; filter: brightness(1.08); }
+body.s-on:not(.s-old) .s-btn:active:not(:disabled) { filter: brightness(.92); }
+body.s-on:not(.s-old) .s-btn.s-go:disabled, body.s-on:not(.s-old) .s-btn:disabled { opacity: .5; animation: none; box-shadow: none; }
+body.s-on:not(.s-old) .s-btn.s-try-chip { border-radius: 14px !important; background: var(--dfr) !important; box-shadow: inset 0 0 10px rgba(255, 255, 255, .25); }
+body.s-on:not(.s-old) .s-btn.s-try-chip.on { background: rgba(70, 190, 96, .6) !important; color: #fff !important; border-color: #fff !important; }
+body.s-on:not(.s-old) .s-try-done { color: #fff; }
+body.s-on:not(.s-old) .s-panel.s-collapsed::after { background: var(--dfr); border: 2px solid rgba(255, 255, 255, .9); color: #fff; text-shadow: var(--ol); box-shadow: none; }
+body.s-on:not(.s-old) .s-field, body.s-on:not(.s-old) select.s-field, body.s-on:not(.s-old) .s-panel select.s-field { border: 2px solid rgba(255, 255, 255, .9) !important; border-radius: 14px; background-color: rgba(22, 30, 90, .5) !important; color: #fff !important; -webkit-text-fill-color: #fff; box-shadow: inset 0 1px 3px rgba(0, 0, 0, .3); text-shadow: none; }
+body.s-on:not(.s-old) .s-field::placeholder { color: rgba(255, 255, 255, .7); -webkit-text-fill-color: rgba(255, 255, 255, .7); }
+body.s-on:not(.s-old) select option { color: #231d5a; background: #fff; -webkit-text-fill-color: #231d5a; text-shadow: none; }
+body.s-on:not(.s-old) .s-field:focus { border-color: #fff !important; box-shadow: 0 0 0 3px rgba(205, 185, 255, .6); }
+body.s-on:not(.s-old) .s-opt, body.s-on:not(.s-old) .s-segopt, body.s-on:not(.s-old) .s-consent, body.s-on:not(.s-old) .s-choice, body.s-on:not(.s-old) .s-cell, body.s-on:not(.s-old) .s-stat,
+body.s-on:not(.s-old) .s-questcard, body.s-on:not(.s-old) .s-sys { border: 2px solid rgba(255, 255, 255, .9); border-radius: 14px; background: var(--dfr); color: #fff; }
+body.s-on:not(.s-old) .s-opt.s-sel, body.s-on:not(.s-old) .s-segopt.s-sel, body.s-on:not(.s-old) .s-choice.s-sel { border-color: #fff; background: rgba(255, 255, 255, .34); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .9), 0 0 12px rgba(220, 200, 255, .9); }
+body.s-on:not(.s-old) input[type="checkbox"], body.s-on:not(.s-old) input[type="radio"], body.s-on:not(.s-old) input[type="range"] { accent-color: #b9a8ff; }
+body.s-on:not(.s-old) .s-lang { background: var(--dfr); border: 2px solid rgba(255, 255, 255, .9); color: #fff; }
+body.s-on:not(.s-old) .s-lang select.s-lang-sel { color: #fff !important; -webkit-text-fill-color: #fff; background-image: linear-gradient(45deg, transparent 50%, #fff 50%), linear-gradient(135deg, #fff 50%, transparent 50%) !important; }
+body.s-on:not(.s-old) .s-steps li { border-color: rgba(255, 255, 255, .45); }
+body.s-on:not(.s-old) .s-steps li.s-now { border-color: #fff; background: rgba(255, 255, 255, .28); }
+body.s-on:not(.s-old) .s-steps li:not(.s-now):not(.s-past) { opacity: .75; }
+body.s-on:not(.s-old) .s-steps li.s-past { color: #c9ffc0 !important; }
+body.s-on:not(.s-old) .s-field { color-scheme: dark; }   /* 날짜 · 시각 칸의 작은 아이콘도 흰색으로 */

@@ -95,3 +95,6 @@ body.dot :is(.card,.q,.modal .box)::before{background-size:14px}
 body.dot .card{padding:16px 18px}
 /* 얼굴 그림을 뺀 뒤에도 제목이 막대 한가운데 오게: 오른쪽 퀘스트 단추 폭만큼 왼쪽을 비운다 */
 body.dot #hud .mid{padding-left:56px}
+/* 성장 기록 종이의 글씨체: 화면의 다른 글씨와 같은 고딕 (사용자 2026-12-13 "성장 기록의 글씨체도 이상함" — 명조 글씨체가 폰에서 다르게 보였다) */
+body.dot .paper,body.dot .pi.memo{font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif}
+body.dot .pi.head{font-weight:800}body.dot .pi.line,body.dot .pi.txt{font-weight:700}
