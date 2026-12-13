@@ -2976,10 +2976,13 @@ const DreamTree = {
     TW.uTw.value.set(amp, SC.sat, SC.back, SC.dip); TW.uTf.value.set(0.5 * U, U, SC.lag, SC.tilt); TW.uTx.value.set(SC.lean, SC.tap);
     /* 줄기·가지·뿌리. 껍질 색은 원본과 같은 뜻의 값으로: uBarkTone/uBarkMix 색조, uPearl 진주빛(결 단계는 은은하게 남고 가닥 사이 홈은 한 단계 어둡다), uMoss 이끼, uTreeGlow 밤의 은은한 빛 */
     const wv = voxWood(sk, U, fx), t1 = performance.now();
-    const woodMat = voxMaterial('tree_wood', Object.assign({}, TW, this.uniforms), {
-      vHead: TREE_WIND_GLSL + 'attribute float aFx;', vBegin: 'transformed += treeWind(position, aFx);',     // 줄기·뿌리는 aFx = 0이라 그대로 서 있고 가지 끝으로 갈수록 휜다
-      fHead: 'uniform vec3 uMoss, uBarkTone, uHeart; uniform float uBarkMix, uPearl, uTreeGlow, uTime, uLvGlow;',
-      fColor: `diffuseColor.rgb = mix(diffuseColor.rgb, dot(diffuseColor.rgb, vec3(0.333)) * uBarkTone * 3.0, uBarkMix);
+    /* 이전 섬 모습의 오프닝(사용자 2026-12-13: "3번째 나무는 2번째 나무에서 살을 붙여서 지금의 나무가 되어야"): 가지가 줄기에서 뻗어 나오게,
+       유연성 장 aFx(줄기 · 뿌리 0, 가지 끝으로 갈수록 큼)가 growClip.x 보다 큰 곳은 그리지 않는다. 평소 값은 9(전부 그림). 기본 모습의 셰이더는 그대로다 */
+    const GC = this.growClip || (this.growClip = { value: new THREE.Vector2(9, 1e4) });
+    const woodMat = voxMaterial('tree_wood', Object.assign(LOOK_OLD ? { uGrowClip: GC } : {}, TW, this.uniforms), {
+      vHead: TREE_WIND_GLSL + 'attribute float aFx;' + (LOOK_OLD ? ' varying float vGrowFx;' : ''), vBegin: 'transformed += treeWind(position, aFx);' + (LOOK_OLD ? ' vGrowFx = aFx;' : ''),     // 줄기·뿌리는 aFx = 0이라 그대로 서 있고 가지 끝으로 갈수록 휜다
+      fHead: 'uniform vec3 uMoss, uBarkTone, uHeart; uniform float uBarkMix, uPearl, uTreeGlow, uTime, uLvGlow;' + (LOOK_OLD ? ' uniform vec2 uGrowClip; varying float vGrowFx;' : ''),
+      fColor: (LOOK_OLD ? 'if (vGrowFx > uGrowClip.x || vOP.y > uGrowClip.y) discard;\n' : '') + `diffuseColor.rgb = mix(diffuseColor.rgb, dot(diffuseColor.rgb, vec3(0.333)) * uBarkTone * 3.0, uBarkMix);
         vec3 wIr = mix(vec3(1.0, 0.92, 0.86), vec3(0.88, 0.88, 1.0), vM.w);                                 // 진주빛: 따뜻한 상아색과 옅은 연보라 사이를 블록 띠로 오간다
         diffuseColor.rgb *= 1.0 - 0.3 * vM.z;
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.66, 0.6, 0.58) * wIr * mix(0.86, 1.0, vM.y) * (1.0 - 0.38 * vM.z), uPearl);
@@ -2988,7 +2991,7 @@ const DreamTree = {
         totalEmissiveRadiance += wIr * uTreeGlow * breath * (0.55 + 0.45 * vM.y) * (1.0 - 0.4 * vM.z) * uPearl;
         totalEmissiveRadiance += uHeart * breath * (0.12 + 0.7 * vM.z);                                     // 속불빛(2026-12-09): 나무 안에서 나오는 빛이 가닥 사이 홈에서 가장 밝게 새어 나온다
         totalEmissiveRadiance += (diffuseColor.rgb * 0.7 + vec3(0.26, 0.21, 0.11)) * uLvGlow * 0.7;`
-    }, { roughness: 0.95 });
+    }, LOOK_OLD ? { roughness: 0.95, side: THREE.DoubleSide } : { roughness: 0.95 });   /* 자라는 가지의 끝이 뚫려 보이지 않게 안쪽 면도 그린다(이전 섬 모습) */
     const wood = new THREE.Mesh(wv.geo, woodMat); wood.castShadow = true; wood.receiveShadow = true; wood.frustumCulled = false; group.add(wood);
     wood.customDepthMaterial = treeDepthMat('wood', TW, 'attribute float aFx;', 'transformed += treeWind(position, aFx);');
     /* 잎과 꽃. 꽃 도장의 크기는 성향과 과장으로 여기서 정한다(블록 단위라 연속으로 바꿀 수 없다): 밝음은 큰 흰분홍 꽃, 순수는 작은 꽃, 고딕은 푸르게 빛나는 작은 꽃 */
@@ -8519,7 +8522,7 @@ float dtShadow( sampler2D map, vec2 size, float bias, float radius, vec4 coord )
      보이는 모습만 바꾼다: 나무 자체(성장 값 · 뼈대 · 코어)는 그대로 지어 두고, 1 · 2단계는 작은 블록 묘목을 세우고 3단계에서 진짜 나무가 묘목 크기에서 제 크기로 자라며 잎이 차오른다.
      intro(0) 나무 없음 · intro('seed') 씨앗 빛 · intro(1 | 2 | 3) 다음 단계로 자란다(바로 다음 단계가 아니면 그 모습으로 바로 바뀐다) · intro('off') 평소대로. 3단계가 끝나면 스스로 평소로 돌아간다 */
   const Intro = {
-    on: false, stage: 3, from: 3, t: 1, dur: 1, seedT: -1, leaves0: 1, g: null, moving: false, DUR: [0, 1.8, 2.2, 4.0], S0: LOOK_OLD ? 0.4 : 0.25,   /* 이전 섬 모습(사용자 2026-12-13 "너무 작은 상태에서 자람"): 2단계의 줄기가 더 크게 서고, 3단계는 그 줄기에서 이어 자란다 */
+    on: false, stage: 3, from: 3, t: 1, dur: 1, seedT: -1, leaves0: 1, g: null, moving: false, DUR: [0, 1.8, 2.2, 4.0], S0: LOOK_OLD ? 0.5 : 0.25,   /* 이전 섬 모습(사용자 2026-12-13 "너무 작은 상태에서 자람"): 2단계의 줄기가 더 크게 서고, 3단계는 그 줄기에서 이어 자란다 */
     BK: LOOK_OLD ? 0.4 : 1,   /* 빛줄기 굵기(사용자 2026-12-13, 이전 섬 모습: "빛의 기둥이 너무 크고") */
     make() {
       if (this.g) return; const g = this.g = new THREE.Group(), box = new THREE.BoxGeometry(1, 1, 1);
@@ -8546,6 +8549,7 @@ float dtShadow( sampler2D map, vec2 size, float bias, float radius, vec4 coord )
     jump(v) { if (!this.on) { this.on = true; this.leaves0 = TREE.leaves; } this.from = this.stage = v; this.t = 1; this.seedT = -1; if (v >= 3) this.finish(); },
     finish() {
       if (!this.on) return; this.on = false; this.moving = false; this.stage = this.from = 3; this.t = 1; this.seedT = -1; TREE.leaves = this.leaves0;
+      if (DreamTree.growClip) DreamTree.growClip.value.set(9, 1e4); if (DreamTree.wood && !DreamTree.wood.castShadow) { DreamTree.wood.castShadow = true; shadowDirty = 2; }
       const tg = DreamTree.group; if (tg) { tg.visible = true; tg.scale.setScalar(1); if (tg.userData.ip0) tg.position.copy(tg.userData.ip0); }
       if (this.g) { for (const c of this.g.children) if (c !== this.light) c.visible = false; this.light.intensity = 0; } shadowDirty = 3;
     },
@@ -8572,13 +8576,29 @@ float dtShadow( sampler2D map, vec2 size, float bias, float radius, vec4 coord )
         const p0 = tg.userData.ip0 || (tg.userData.ip0 = tg.position.clone()); sc = lerp(S0, 1, q); const py = gy - p0.y;
         tg.visible = q > 0.001; tg.scale.setScalar(sc); tg.position.set(p0.x, p0.y + py * (1 - sc), p0.z);
       }
-      TREE.leaves = LOOK_OLD ? this.leaves0 * smooth(0.02, 0.7, q) : this.leaves0;   /* 잎은 처음부터 다 달린 채 자란다(사용자 2026-12-10: 가지만 보이다 잎이 한꺼번에 생기는 것이 어색함) */
+      TREE.leaves = LOOK_OLD ? this.leaves0 * smooth(0.35, 0.9, q) : this.leaves0;   /* 잎은 처음부터 다 달린 채 자란다(사용자 2026-12-10: 가지만 보이다 잎이 한꺼번에 생기는 것이 어색함) */
       /* 이전 섬 모습(사용자 2026-12-13: "1→2, 2→3 의 맥락이 이어지지 않음"): 3단계는 작은 완성 나무가 튀어나오지 않고, 2단계의 줄기 그대로에서 시작해
          나무가 커지는 만큼 잎이 조금씩 붙는다(한꺼번에 생기지 않는다) */
       const a = clamp(ph, 0, 1), b = clamp(ph - 1, 0, 1), fade = 1 - smooth(0, 0.2, q), sap = ph > 0.001 && fade > 0.001;
-      const h = (b > 0 ? lerp(H1, H2, smooth(0, 1, b)) : H1 * smooth(0, 0.8, a)) * (q > 0 ? sc / S0 : 1), w = (b > 0 ? lerp(W1, W2, b) : W1 * smooth(0, 0.3, a)) * (q > 0 ? 0.9 : 1);
+      let h = (b > 0 ? lerp(H1, H2, smooth(0, 1, b)) : H1 * smooth(0, 0.8, a)) * (q > 0 ? sc / S0 : 1), w = (b > 0 ? lerp(W1, W2, b) : W1 * smooth(0, 0.3, a)) * (q > 0 ? 0.9 : 1), bark = false;
+      if (LOOK_OLD && tg && DreamTree.wood && DreamTree.growClip && tg.userData.ip0) {
+        /* 이전 섬 모습(사용자 2026-12-13): 1 새싹 → 2 새싹의 줄기가 진짜 나무의 줄기(가지 없는 밑동 · 뿌리)가 되어 자란다 → 3 바로 그 줄기에서 가지가 뻗고 잎이 붙으며 지금의 나무가 된다.
+           2단계와 3단계가 같은 나무(같은 메시)다. 줄기만 = aFx 가 6/255 이하인 곳. T0 = 그 줄기의 꼭대기 높이, gFm = 가지 끝의 aFx */
+        const wd = DreamTree.wood, ud = wd.userData, p0 = tg.userData.ip0, py = gy - p0.y;
+        if (ud.gT0 === undefined) {
+          const P = wd.geometry.attributes.position.array, F = wd.geometry.attributes.aFx.array; let t0 = -1e9, fm = 0;
+          for (let i = 0; i < F.length; i++) { if (F[i] > fm) fm = F[i]; if (F[i] <= 6 && P[i * 3 + 1] > t0) t0 = P[i * 3 + 1]; }
+          ud.gT0 = t0; ud.gFm = fm;
+        }
+        const TH = Math.max(0.5, ud.gT0 - py), s1 = 0.55 * H1 / TH;
+        sc = q > 0 ? lerp(S0, 1, q) : lerp(s1, S0, smooth(0, 1, b));
+        tg.visible = b > 0.001; tg.scale.setScalar(sc); tg.position.set(p0.x, p0.y + py * (1 - sc), p0.z);
+        DreamTree.growClip.value.set(lerp(6.5, ud.gFm + 3, smooth(0, 0.6, q)) / 255, 1e4);
+        const whole = q >= 0.62; if (wd.castShadow !== whole) { wd.castShadow = whole; shadowDirty = 2; }   // 드러나지 않은 가지의 그림자는 내지 않는다
+        if (b > 0) { h = Math.max(H1, sc * TH); w = W1; bark = sc * TH >= H1; }                              // 떡잎은 줄기 꼭대기에 얹혀 올라가고, 새싹의 연두 줄기는 나무껍질에 덮인다
+      }
       const ls = (b > 0 ? lerp(L1, L2, b) : L1 * smooth(0.4, 1, a)) * fade * (1 + 0.04 * Math.sin(tt * 2.1)), fold = lerp(1.3, 0.25, smooth(0.5, 1, a)) + 0.05 * Math.sin(tt * 1.7) + 1.1 * (1 - fade);
-      this.stem.visible = sap; this.stem.scale.set(w, Math.max(h, 0.001), w); this.stem.position.set(0, gy + h / 2, 0); this.stem.material.color.copy(this.cA).lerp(this.cB, smooth(0.3, 1, b)); this.stem.material.emissive.copy(this.stem.material.color);
+      this.stem.visible = sap && !bark; this.stem.scale.set(w, Math.max(h, 0.001), w); this.stem.position.set(0, gy + h / 2, 0); this.stem.material.color.copy(this.cA).lerp(this.cB, smooth(0.3, 1, b)); this.stem.material.emissive.copy(this.stem.material.color);
       this.bud.visible = sap && fade > 0.05; this.bud.scale.setScalar(ls * 0.8); this.bud.position.set(0, gy + h + ls * 0.3, 0);
       for (const l of this.lf) { l.visible = sap && a > 0.4 && fade > 0.05; l.position.set(l.userData.sg * w * 0.5, gy + h - ls * 0.2, 0); l.scale.setScalar(ls); l.rotation.z = l.userData.sg * fold; }
       /* 씨앗: 화면 밖 하늘에서 빛줄기가 내려와(1.5초) 땅에 닿고, 고리가 퍼지며, 빛줄기는 가늘어지며 사라진다. 땅에 빛이 남지 않는다(사용자 2026-12-10) */

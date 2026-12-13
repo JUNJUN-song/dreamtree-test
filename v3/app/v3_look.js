@@ -3,7 +3,7 @@
    기존 파일(ui.js · world_ui.js · 장면)은 고치지 않고, 장면 주소가 붙는 순간에만 표시를 덧붙인다. */
 (function () {
   "use strict";
-  var REV = "1213c", RE = /scene\/dream_block_dt\.html/, HAS = /[?&#]look=old(&|$)/;
+  var REV = "1213d", RE = /scene\/dream_block_dt\.html/, HAS = /[?&#]look=old(&|$)/;
   function fix(v) {
     v = String(v);
     if (!RE.test(v)) return v;
