@@ -48,7 +48,7 @@
       extraMax: 8, extraUnlock: [5, 10, 15, 20, 30, 40, 50, 60],  // STEP 38 (초기 테스트용)
       lockDays: 7,                         // STEP 40-42
       timeRatio: 7,                        // 현실:게임 1:7
-      fruitPerDay: 1
+      fruitPerDay: 3                       // 하루 열매 수: 완료한 퀘스트마다 하나, 이만큼까지 (사용자 2026-12-13 "일단 하루 3개로"; 기준서의 기본값은 1)
     },
     TEMP: {
       firstSleepFactor: 1,                 // 첫 수면 이전 보정 (미확정)

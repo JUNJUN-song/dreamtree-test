@@ -98,11 +98,12 @@
     log(S, now, "exp", { day: day, q: qid, amt: amt, f: def.kind === "sleep" ? 1 : S.sleepFactor });
     var lv1 = levelOf(S.exp);
     if (lv1 > lv0) { log(S, now, "level", { from: lv0, to: lv1 }); S.pendingLevel = lv1; }
-    // 열매: 그날 첫 완료 때 하루 1개
-    var D = dayOf(S, day);
-    if (!D.fruit && result(def, rec) === "PERFECT") {
+    // 열매: 퀘스트를 완료(PERFECT)할 때마다 하나, 하루 L.fruitPerDay 개까지 (사용자 2026-12-13: "일단 하루 3개로"). 같은 퀘스트는 하루에 한 번만 센다.
+    var D = dayOf(S, day), FQ = D.fruitQ || (D.fruitQ = {}), made = Object.keys(FQ).length;
+    if (!made && D.fruit) made = 1;                                   // 예전 저장(하루 1개 때)
+    if (made < L.fruitPerDay && !FQ[qid] && result(def, rec) === "PERFECT") {
       var f = { id: "f" + S.seq, day: day, born: now, dist: def.dist, state: "grow" };
-      D.fruit = f.id; S.fruits.push(f); log(S, now, "fruit_born", { id: f.id, day: day, q: qid });
+      FQ[qid] = f.id; if (!D.fruit) D.fruit = f.id; S.fruits.push(f); log(S, now, "fruit_born", { id: f.id, day: day, q: qid });
     }
     return amt;
   }
