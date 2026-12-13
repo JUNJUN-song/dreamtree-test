@@ -93,3 +93,5 @@ body.dot .btn:active,body.dot #menu .tile:active{filter:brightness(.92)}
 /* 카드 안 글씨가 모서리 꽃무늬에 닿지 않게 */
 body.dot :is(.card,.q,.modal .box)::before{background-size:14px}
 body.dot .card{padding:16px 18px}
+/* 얼굴 그림을 뺀 뒤에도 제목이 막대 한가운데 오게: 오른쪽 퀘스트 단추 폭만큼 왼쪽을 비운다 */
+body.dot #hud .mid{padding-left:56px}

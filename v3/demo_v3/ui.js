@@ -82,7 +82,7 @@
   function drawHud() {
     var S = ST.state, d = new Date(ST.now()), hud = $("hud"); hud.textContent = "";
     var p = function (n) { return (n < 10 ? "0" : "") + n; }, open = G.hasOpen(S);
-    hud.appendChild(el("div", { class: "bar" }, el("div", { class: "av" }, icon("avatar")),
+    hud.appendChild(el("div", { class: "bar" },   // 용사 얼굴 그림은 뺐다 (사용자 2026-12-13: "드림트리 옆에 이상한 도트모양 얼굴 없애")
       el("div", { class: "mid" }, el("div", { class: "ttl", text: "Dream Tree" }), el("div", { class: "sub2", text: p(d.getMonth() + 1) + "." + p(d.getDate()) + " (" + CFG.WEEK[d.getDay()] + ") " + p(d.getHours()) + ":" + p(d.getMinutes()) + " / Lv." + G.levelOf(S.exp) + " 용사" })),
       el("button", { class: "qb", "aria-label": "퀘스트", onclick: function () { UI.open("quest"); } }, icon("quest"), open ? el("span", { class: "bang", text: "!" }) : null)));
   }
