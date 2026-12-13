@@ -1,0 +1,75 @@
+/* 꿈의 나무 v3 시험판 · 시작 화면(오프닝 · 등록 · 설문 · 목표 · 입장)의 겉모습을 새 UI(demo_v3/demo.css + dreamtree.css 의 연한 보라 기운)와 같게.
+   사용자 2026-12-13: "예전 시작 화면이 보이면 안 됨" → 내용과 순서는 그대로, 겉모습만 새 UI로 ("응").
+   v3_world.html 에서만 읽힌다(맨 마지막). 기존 파일(start.css · start2.css · ui.js)은 그대로이고 문구 · 흐름 · 규칙도 그대로다. */
+body.s-on:not(.s-old) {
+  --dt-font: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", system-ui, sans-serif;
+  font-family: var(--dt-font);
+  --v3-ink: #2b2660; --v3-ink2: #5a5590; --v3-pur: #7c63ea; --v3-line: #f0ecff;
+  --dt-ink: #2b2660; --dt-ink-2: #48427e; --dt-mute: #5a5590; --dt-faint: #6f6aa2; --dt-blue: #7c63ea; --dt-blue-hi: #6b4fe0; --dt-blue-deep: #7c63ea; --dt-violet: #7c63ea;
+  --dt-line: #f0ecff; --dt-line-2: #f0ecff; --dt-line-3: rgba(81, 69, 168, .17); --dt-track: rgba(81, 69, 168, .17);
+  --dt-tile: rgba(246, 243, 255, .74); --dt-tile-on: rgba(250, 248, 255, .92); --dt-field: rgba(250, 248, 255, .92);
+  --dt-grad-primary: linear-gradient(180deg, #a68dff, #7c63ea); --dt-grad-bar: linear-gradient(90deg, #ffe59a, #ffd76a);
+  --r-lg: 20px; --r-md: 15px; --r-sm: 13px;
+}
+/* 하늘: 새 UI 화면 뒤의 색 (하늘색 → 연보라 → 분홍) */
+body.s-on:not(.s-old)::before { background: linear-gradient(180deg, #a9c4f0 0%, #c3c2ee 45%, #e6cde6 100%); }
+html:has(body.s-on:not(.s-old)) { background: #b7c9ee; }
+/* 들어 올린 세계 아래에 남는 띠: 하늘과 이어지는 연한 하늘색 */
+body.s-on:not(.s-old) .s-root::before { background-image: linear-gradient(rgba(127, 156, 192, 0), #7f9cc0 62%, #a9bfe6 100%) !important; }
+
+/* 판: 새 UI 의 유리판 (.glass) */
+body.s-on:not(.s-old) .s-win, body.s-on:not(.s-old) .s-panel {
+  border-radius: 20px !important; border: 2px solid rgba(240, 236, 255, .94) !important;
+  background: linear-gradient(160deg, rgba(244, 241, 255, .74), rgba(216, 206, 251, .54)) !important;
+  box-shadow: 0 6px 18px rgba(35, 29, 90, .17), inset 0 1px 0 #fff !important; color: var(--v3-ink); }
+body.s-on:not(.s-old) .s-cap { color: var(--v3-ink2) !important; font-weight: 800; }
+body.s-on:not(.s-old) .s-hr { background: rgba(81, 69, 168, .17); }
+
+/* 제목: 새 UI 위 막대의 "Dream Tree" 글씨 */
+body.s-on:not(.s-old) .s-title { font-family: Georgia, "Times New Roman", "Nanum Myeongjo", serif !important; font-weight: 700 !important; letter-spacing: .3px !important;
+  color: #fffbea !important; text-shadow: 0 1px 0 #8a7fd0, 0 2px 6px rgba(35, 29, 90, .5) !important; }
+body.s-on:not(.s-old) .s-lead, body.s-on:not(.s-old) .s-try-ask { color: #48427e !important; font-weight: 700; }
+body.s-on:not(.s-old) .s-h1, body.s-on:not(.s-old) .s-h2 { color: var(--v3-ink); font-weight: 800; }
+body.s-on:not(.s-old) .s-mute { color: var(--v3-ink2); }
+body.s-on:not(.s-old) .s-top { color: #fff; text-shadow: 0 1px 0 #8a7fd0, 0 2px 5px rgba(35, 29, 90, .45) !important; }
+body.s-on:not(.s-old) .s-home { background: rgba(246, 243, 255, .8) !important; border: 2px solid #f0ecff !important; color: var(--v3-ink) !important; border-radius: 13px !important; }
+body.s-on:not(.s-old) .s-panel.s-collapsed::after { background: rgba(246, 243, 255, .86); border: 2px solid #f0ecff; color: var(--v3-ink2); box-shadow: 0 2px 6px rgba(35, 29, 90, .14); }
+
+/* 버튼: 새 UI 의 .btn.g (연한 유리) 와 .btn (보라) */
+body.s-on:not(.s-old) .s-btn { border-radius: 15px; border: 2px solid #f0ecff; background: linear-gradient(170deg, rgba(248, 246, 255, .86), rgba(230, 224, 252, .66)); color: var(--v3-ink); font-weight: 800;
+  box-shadow: 0 4px 10px rgba(35, 29, 90, .14); }
+body.s-on:not(.s-old) .s-btn:hover:not(:disabled) { background: linear-gradient(170deg, rgba(252, 250, 255, .92), rgba(236, 231, 253, .74)); border-color: #f0ecff; }
+body.s-on:not(.s-old) .s-btn.s-go { border: 2px solid #f0ecff; border-radius: 15px; color: #fff; font-size: 17px; font-weight: 800;
+  background: linear-gradient(180deg, #a68dff, #7c63ea); box-shadow: 0 5px 14px rgba(81, 69, 168, .28); }
+body.s-on:not(.s-old) .s-btn.s-go:hover:not(:disabled) { background: linear-gradient(180deg, #b09aff, #8468ee); }
+body.s-on:not(.s-old) .s-btn.s-go:disabled { background: rgba(240, 236, 255, .6); color: #6f6aa2; box-shadow: none; }
+body.s-on:not(.s-old) .s-btn.s-try-chip { border-radius: 14px; background: rgba(246, 243, 255, .74) !important; border: 2px solid #f0ecff; color: var(--v3-ink); box-shadow: 0 2px 6px rgba(35, 29, 90, .1); }
+body.s-on:not(.s-old) .s-btn.s-try-chip.on { background: #e4f8dc !important; color: #2c8a2c !important; border-color: #8fdc7d !important; box-shadow: none; }
+body.s-on:not(.s-old) .s-try-chip .ok { background: #5fbf4d; }
+body.s-on:not(.s-old) .s-try-done { color: #2c8a2c; }
+
+/* 입력칸 · 선택지: 새 UI 의 .field / .seg button */
+body.s-on:not(.s-old) .s-field, body.s-on:not(.s-old) select.s-field { border: 2px solid #f0ecff; border-radius: 13px; background: rgba(250, 248, 255, .92); color: var(--v3-ink); font-weight: 700;
+  box-shadow: inset 0 1px 3px rgba(35, 29, 90, .12); }
+body.s-on:not(.s-old) .s-field:focus { border-color: #a68dff; box-shadow: 0 0 0 3px rgba(124, 99, 234, .22); }
+body.s-on:not(.s-old) .s-opt, body.s-on:not(.s-old) .s-segopt, body.s-on:not(.s-old) .s-consent, body.s-on:not(.s-old) .s-choice, body.s-on:not(.s-old) .s-cell, body.s-on:not(.s-old) .s-stat,
+body.s-on:not(.s-old) .s-questcard, body.s-on:not(.s-old) .s-sys { border-radius: 14px; background: rgba(246, 243, 255, .74); border-color: #f0ecff; color: var(--v3-ink); }
+body.s-on:not(.s-old) .s-opt.s-sel { border-color: #7c63ea; background: rgba(250, 248, 255, .95); box-shadow: inset 0 0 0 1px #7c63ea; }
+body.s-on:not(.s-old) :focus-visible { outline-color: #a68dff; }
+body.s-on:not(.s-old) input[type="checkbox"], body.s-on:not(.s-old) input[type="radio"], body.s-on:not(.s-old) input[type="range"] { accent-color: #7c63ea; }
+body.s-on:not(.s-old) ::selection { background: rgba(166, 141, 255, .4); color: #231d5a; }
+body.s-on:not(.s-old) .s-lang { background: rgba(246, 243, 255, .8); border: 2px solid #f0ecff; color: var(--v3-ink2); }
+body.s-on:not(.s-old) .s-lang select.s-lang-sel { color: var(--v3-ink) !important;
+  background-image: linear-gradient(45deg, transparent 50%, #6f6aa2 50%), linear-gradient(135deg, #6f6aa2 50%, transparent 50%) !important; }
+body.s-on:not(.s-old) .s-panel select.s-field { background-color: rgba(246, 243, 255, .8) !important; border: 2px solid #f0ecff !important; color: var(--v3-ink) !important; }
+
+/* 단계 표시 (근원 · 능력 · 목표 · 세계): 밝은 바탕 위라서 새 UI 처럼 짙은 글자 */
+body.s-on:not(.s-old) .s-steps li { border-color: rgba(81, 69, 168, .22); }
+body.s-on:not(.s-old) .s-steps li.s-now { color: #2b2660; border-color: #7c63ea; text-shadow: none; }
+body.s-on:not(.s-old) .s-steps li:not(.s-now):not(.s-past) { color: #6f6aa2; text-shadow: none; }
+body.s-on:not(.s-old) .s-steps li.s-past { color: #2c8a2c; text-shadow: none; }
+/* 세계 장면이 없는 화면(등록 · 설문 · 목표)의 머리 글자도 짙게 */
+body.s-on:not(.s-old) .s-root:not(.s-worldview) > .s-top { color: #2b2660; text-shadow: none !important; }
+/* 시작 화면이 새 UI 안(틀 속)에 들어가므로 옆의 스크롤 막대는 감춘다 (밀어서 넘기는 것은 그대로) */
+html:has(body.s-on:not(.s-old)) { scrollbar-width: none; }
+html:has(body.s-on:not(.s-old))::-webkit-scrollbar, body.s-on:not(.s-old)::-webkit-scrollbar { display: none; }

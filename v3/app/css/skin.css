@@ -1,0 +1,96 @@
+/* Dream Tree skin (2026-12-04, after the user's "UI & Font Sample"): night-violet crystal look. Loaded LAST; it only resets the
+   tokens of system.css and a few shared components, so every screen changes together.
+   - colours: deep indigo page, periwinkle lines with a soft glow, violet / pink / cyan crystal accents (liked by anyone)
+   - windows and text boxes are translucent glass over the world (blur behind)
+   - point text (captions, titles, levels, numbers, buttons, tabs) uses the pixel face --dt-pixel; body text stays the clean face.
+     The pixel font files go in app/fonts/ (see the @font-face block at the end); without them the clean face shows. */
+:root {
+  --dt-page: #0c0a22; --dt-page-glow: #3b2b80;
+  --dt-win: rgba(18, 18, 50, .56); --dt-win-top: rgba(40, 36, 96, .6);
+  --dt-tile: rgba(34, 36, 88, .46); --dt-tile-on: rgba(86, 84, 190, .5);
+  --dt-raise: rgba(44, 46, 110, .5); --dt-raise-hover: rgba(72, 74, 160, .62);
+  --dt-field: rgba(12, 12, 38, .55); --dt-track: rgba(70, 74, 150, .55); --dt-glass: rgba(16, 16, 46, .58);
+  --dt-line: rgba(150, 172, 255, .78); --dt-line-2: rgba(140, 150, 240, .4); --dt-line-3: rgba(140, 150, 240, .2);
+  --dt-ink: #f3f2ff; --dt-ink-2: #d9daf7; --dt-mute: #aeb2de; --dt-faint: #9196c8; --dt-on-accent: #ffffff;
+  --dt-blue: #a6c4ff; --dt-blue-hi: #dbe6ff; --dt-blue-deep: #7a84f2;
+  --dt-green: #86f0c4; --dt-gold: #ffdc95; --dt-gold-hi: #fff0c4; --dt-red: #ff9bb0; --dt-alarm: #ff6387; --dt-violet: #c8a8ff;
+  --dt-blue-a: rgba(166, 196, 255, .1); --dt-green-a: rgba(134, 240, 196, .1); --dt-gold-a: rgba(255, 220, 149, .1); --dt-red-a: rgba(255, 99, 135, .1);
+  --dt-grad-primary: linear-gradient(180deg, rgba(150, 168, 255, .62) 0%, rgba(112, 104, 236, .56) 100%);
+  --dt-grad-bar: linear-gradient(90deg, #b99cff, #8fd2ff);
+  --sh-win: inset 0 0 0 1px rgba(200, 212, 255, .1), inset 0 0 28px rgba(120, 124, 255, .1), 0 0 22px rgba(124, 136, 255, .38), 0 12px 30px rgba(4, 2, 20, .4);
+  --sh-pop: 0 0 18px rgba(124, 136, 255, .35), 0 12px 32px rgba(4, 2, 20, .55);
+  --sh-primary: 0 0 16px rgba(150, 170, 255, .5), inset 0 1px 0 rgba(255, 255, 255, .3);
+  --win-hairline: linear-gradient(90deg, transparent, rgba(214, 226, 255, .95), transparent);
+  --r-lg: 16px; --r-md: 12px;
+}
+html { background: var(--dt-page); }
+body::before { background:
+    radial-gradient(1.5px 1.5px at 12% 18%, #fff 50%, transparent 51%), radial-gradient(1.5px 1.5px at 78% 9%, #dfe6ff 50%, transparent 51%),
+    radial-gradient(2px 2px at 64% 31%, #c9b4ff 50%, transparent 51%), radial-gradient(1.5px 1.5px at 31% 44%, #bfe0ff 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 88% 57%, #fff 50%, transparent 51%), radial-gradient(2px 2px at 9% 71%, #ffd0f2 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 47% 83%, #dfe6ff 50%, transparent 51%), radial-gradient(1.5px 1.5px at 71% 92%, #c9b4ff 50%, transparent 51%),
+    radial-gradient(120% 70% at 50% -12%, var(--dt-page-glow) 0%, #1a1446 40%, var(--dt-page) 100%); }
+
+/* glass windows, tiles, fields, toasts, the tab bar */
+.sys-win { -webkit-backdrop-filter: blur(12px) saturate(1.25); backdrop-filter: blur(12px) saturate(1.25); border-width: 1.5px; }
+.sys-win::before { left: 18%; right: 18%; height: 2px; top: -1px; opacity: 1; filter: drop-shadow(0 0 6px rgba(190, 206, 255, .9)); }
+.sys-tile, .sys-btn { -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+.sys-btn { border-color: var(--dt-line-2); border-radius: var(--r-pill); }
+.sys-btn:hover:not(:disabled) { border-color: var(--dt-line); box-shadow: 0 0 12px rgba(150, 170, 255, .35); }
+.sys-primary { border: 1.5px solid var(--dt-blue-hi); border-radius: var(--r-pill); text-shadow: 0 1px 0 rgba(20, 16, 70, .6); }
+.shell-nav { background: rgba(16, 16, 46, .62); border-color: var(--dt-line-2); box-shadow: 0 0 18px rgba(124, 136, 255, .25); }
+.shell-nav button:hover:not(.on) { background: rgba(166, 196, 255, .1); }
+.shell-nav button .dot { background: #ff7fa6; box-shadow: 0 0 8px #ff7fa6; }
+.shell-hud .lv { border-color: rgba(200, 168, 255, .6); background: rgba(200, 168, 255, .12); color: #e9dcff; }
+.toast { background: rgba(22, 20, 60, .72); border-color: var(--dt-line-2); border-left-color: var(--dt-violet); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+:where(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea) { background-color: var(--dt-field) !important; border-color: var(--dt-line-2) !important; color: var(--dt-ink) !important; }
+.sys-bar { box-shadow: inset 0 0 0 1px rgba(160, 170, 255, .25); }
+.sys-bar > i { box-shadow: 0 0 10px rgba(170, 160, 255, .7); }
+
+/* type (2026-12-04, third pass; user: the text must be a dot face, and a good-looking one): every text is drawn in Galmuri11
+   (11 px grid). Sizes are 11 x n / 3, so each font pixel is a whole number of screen pixels on a 3x phone: 14.667 (4), 18.333 (5),
+   22 (6), 29.333 (8). Only these four sizes exist. Chinese falls to the Fusion Pixel files (Galmuri has no simplified Chinese). */
+:root { --fs-11: 14.667px; --fs-12: 14.667px; --fs-13: 14.667px; --fs-15: 18.333px; --fs-17: 18.333px; --fs-input: 18.333px;
+  --fs-20: 22px; --fs-24: 22px; --fs-title: 22px; --fs-30: 29.333px;
+  --dt-font: "DT Dot", "DT Dot zh", "Pretendard Variable", "Pretendard", -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", "Hiragino Sans", "PingFang SC", system-ui, sans-serif; }
+@media (min-width: 600px) { :root { --fs-title: 22px; } }
+body { -webkit-font-smoothing: none; font-smooth: never; text-rendering: optimizeSpeed; }
+.sys-cap, .s-cap, .s-top, .s-talk-name, .s-qid { font-size: 14.667px; letter-spacing: .14em; }
+.sys-cap { color: var(--dt-blue-hi); text-shadow: 0 0 10px rgba(160, 180, 255, .8); }
+.sys-cap::before { content: "\2726\00a0"; color: var(--dt-violet); }
+.sys-title, .sys-win h1 { text-shadow: 0 0 14px rgba(170, 170, 255, .55); }
+.s-title { text-shadow: 0 0 18px rgba(170, 170, 255, .6); }
+
+/* stat gems: the colour swatch of each stat is a cut crystal (own shape: tall hexagon, lit upper-left facet, dark lower-right facet, glow) */
+.sname .sw, .s-stat::before { position: relative; flex: none; width: 14px !important; height: 20px !important; border-radius: 0 !important;
+  clip-path: polygon(50% 0, 100% 27%, 100% 73%, 50% 100%, 0 73%, 0 27%); filter: saturate(1.25) brightness(1.12); }
+.sname .sw::after { content: ""; position: absolute; inset: 0; background:
+    linear-gradient(115deg, rgba(255, 255, 255, .85) 0 22%, rgba(255, 255, 255, .25) 22% 50%, rgba(20, 10, 70, .12) 50% 74%, rgba(20, 10, 70, .42) 74%),
+    linear-gradient(180deg, rgba(255, 255, 255, .35), transparent 30%, transparent 70%, rgba(10, 6, 50, .35)); }
+.sname { gap: 10px; }
+.s-stat::before { left: 50% !important; right: auto !important; top: 8px !important; margin-left: -7px;
+  background: linear-gradient(115deg, rgba(255, 255, 255, .85) 0 22%, rgba(255, 255, 255, .25) 22% 50%, rgba(20, 10, 70, .12) 50% 74%, rgba(20, 10, 70, .42) 74%), var(--s-c, var(--dt-blue)) !important; }
+.s-stat { padding-top: 34px !important; }
+.green { color: var(--dt-green) !important; } .gold { color: var(--dt-gold) !important; } .blue { color: var(--dt-blue) !important; }
+
+/* dot fonts (both OFL 1.1, licences beside the files): Galmuri11 for Latin, Korean, Japanese; Fusion Pixel for Chinese only */
+@font-face { font-family: "DT Dot"; src: url("../fonts/galmuri/Galmuri11.woff2") format("woff2"); font-weight: 100 500; font-display: swap; }
+@font-face { font-family: "DT Dot"; src: url("../fonts/galmuri/Galmuri11-Bold.woff2") format("woff2"); font-weight: 600 900; font-display: swap; }
+@font-face { font-family: "DT Dot zh"; src: url("../fonts/dt-pixel-zh_hans.woff2") format("woff2"); font-display: swap; unicode-range: U+2E80-9FFF, U+3000-303F, U+FF00-FFEF; }
+html[lang="zh-Hans"] { --dt-font: "DT Dot zh", "DT Dot", "PingFang SC", system-ui, sans-serif; }   /* Chinese letters from one file, so shapes do not mix */
+html[lang="zh-Hant"] { --dt-font: "DT Dot zh-Hant", "DT Dot", "PingFang TC", system-ui, sans-serif; }
+@font-face { font-family: "DT Dot zh-Hant"; src: url("../fonts/dt-pixel-zh_hant.woff2") format("woff2"); font-display: swap; unicode-range: U+2E80-9FFF, U+3000-303F, U+FF00-FFEF; }
+/* title screen type (user 2026-12-04): the two lines a little smaller, the title a little larger and thinner */
+.s-lead, .s-try-ask { font-size: var(--t-lead, 16.5px) !important; }
+.s-title { font-size: var(--t-title, 42px) !important; font-weight: 500 !important; text-shadow: 0 0 10px rgba(170, 170, 255, .35) !important; }
+
+/* Chinese on the start page (2026-12-04, user: the Chinese in the boxes is thick and smeared). The Chinese dot face has one weight and is drawn on a
+   12-dot grid: a fake bold doubles the strokes, and a size that is not a whole multiple of the grid smears them. So on the start page the Chinese
+   text is one weight and 16px (4 screen dots per font dot on a 3x phone; 24px and 18px were tried and were too big). */
+html[lang="zh-Hans"] body, html[lang="zh-Hant"] body { font-synthesis: none; }
+html[lang="zh-Hans"] .s-root, html[lang="zh-Hant"] .s-root { --fs-11: 16px; --fs-12: 16px; --fs-13: 16px; --fs-15: 16px; --fs-17: 16px; --fs-input: 16px; }
+html[lang="zh-Hans"] .s-root *, html[lang="zh-Hant"] .s-root * { font-weight: 400 !important; }
+html[lang="zh-Hans"] .s-lead, html[lang="zh-Hans"] .s-try-ask, html[lang="zh-Hant"] .s-lead, html[lang="zh-Hant"] .s-try-ask { font-size: 16px !important; }
+/* the Chinese dot face has no side room around its characters: give Chinese and Japanese letters air so neighbouring strokes do not touch (user 2026-12-04) */
+html[lang="zh-Hans"] body, html[lang="zh-Hant"] body, html[lang="ja"] body { letter-spacing: 0.12em; line-height: 1.6; }
+html[lang="zh-Hans"] .sj-ch, html[lang="zh-Hant"] .sj-ch, html[lang="ja"] .sj-ch { letter-spacing: 0; }

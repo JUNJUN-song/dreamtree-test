@@ -1,0 +1,26 @@
+{
+  "version": "demo-1",
+  "status": "데모 시험값 (결정 138). 확정 문서의 예시 연결(01_LATEST_DECISIONS 40줄)과 브레이브 메이커의 기존 배점을 조합한 초안이며, 사용자 시험 뒤 확정한다.",
+  "A": { "complete": "1", "attempt": "0.25", "rest": null, "miss": null },
+  "special": { "bands": [["5", "0.02"], ["8", "0.03"], ["10", "0.01"]], "attemptFactor": "0.5", "maxEventsPerDay": "2" },
+  "missions": [
+    { "id": "M01", "name": "침구 정리", "general": { "WIL": "1" } },
+    { "id": "M02", "name": "아침 양치", "special": { "CHA": "1" } },
+    { "id": "M03", "name": "세수", "special": { "CHA": "1" } },
+    { "id": "M04", "name": "운동", "exercise": true,
+      "byRoute": { "STR": { "STR": "1", "WIL": "1" }, "END": { "END": "1", "WIL": "1" }, "BOTH": { "STR": "0.5", "END": "0.5", "WIL": "1" } } },
+    { "id": "M05", "name": "청소", "general": { "WIL": "1" }, "special": { "SEF": "1" } },
+    { "id": "M06", "name": "식사", "general": { "WIL": "1", "REC": "1" }, "special": { "CHA": "1" } },
+    { "id": "M07", "name": "샤워", "special": { "CHA": "1", "SEF": "0.5" } },
+    { "id": "M08", "name": "저녁 양치", "special": { "CHA": "1" } },
+    { "id": "M09", "name": "하루 돌아보기", "special": { "SEF": "1" } },
+    { "id": "M10", "name": "수면", "sleep": true, "general": { "REC": "1" } }
+  ],
+  "statusText": {
+    "complete": { "label": "완료", "short": "목표를 해냈어요", "detail": "이 미션의 경험치를 모두 받고 연속 기록이 1 늘어요. 연결된 능력치가 오릅니다." },
+    "attempt": { "label": "시도", "short": "시작했지만 목표에 못 미쳤어요", "detail": "경험치의 40%를 받고 연속 기록은 그대로예요. 연결된 능력치가 조금(완료의 1/4) 오릅니다." },
+    "rest": { "label": "휴식", "short": "몸 상태나 일정 때문에 계획해서 쉬었어요", "detail": "경험치는 없지만 연속 기록은 그대로예요. 능력치는 변하지 않습니다." },
+    "miss": { "label": "미수행", "short": "할 예정이었지만 하지 못했어요", "detail": "경험치가 없고 이 미션의 연속 기록이 0이 돼요. 능력치는 줄지 않습니다(데모)." },
+    "unrecorded": { "label": "미기록", "short": "새벽 4시까지 기록하지 않았어요", "detail": "미수행처럼 경험치가 없고 연속 기록이 0이 되며, 기록은 '미기록'으로 남아요." }
+  }
+}

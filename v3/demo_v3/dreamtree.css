@@ -1,0 +1,34 @@
+/* 꿈의 나무 — 기존 세계 + 새 UI (시험판). demo.css 위에 얹는 몇 줄 */
+#c{border:0;background:linear-gradient(180deg,#5d9be6,#a9d0f5)}
+/* 기존 앱의 시작 흐름(오프닝 · 등록 · 설문)이 도는 동안에는 위의 UI를 보이지 않는다 */
+body.boot #hud,body.boot #grab,body.boot #menu{display:none}
+/* 오늘의 운세: 기존 앱의 운세 카드(app/fortune.html) */
+.fcard{display:block;width:100%;height:1100px;border:0;border-radius:20px;background:#f6f1ea;margin:0 0 10px}
+
+/* ---- UI 색감: 예전 용사키우기(brave-maker/css/pixel.css)의 색을 은은하게 (사용자 2026-12-13 "색감만 은은하게, 지금은 너무 흰색" → 같은 날 "조금더 연한 색상으로") ----
+   가져온 색: 남보라 #231d5a · #2e2672 · #5145a8, 보라 #9a7bff · #6b4fe0, 연보라 #d7d1ff · #f4f0ff, 금색 #ffd76a.
+   모양 · 크기 · 배치 · 글꼴은 그대로 두고 흰 판에 연보라 기운만 얹고, 글자를 남보라로 바꾼다. (v3: 첫 판보다 흰색 쪽으로 절반쯤 되돌림) */
+:root{--ink:#2b2660;--ink2:#5a5590;--pur:#7c63ea;--line:rgba(240,236,255,.94);--soft:rgba(81,69,168,.17)}
+.glass{background:linear-gradient(160deg,rgba(244,241,255,.72),rgba(216,206,251,.5));box-shadow:0 6px 18px rgba(35,29,90,.17),inset 0 1px 0 #fff}
+#hud .bar{background:linear-gradient(90deg,rgba(214,222,252,.88),rgba(228,220,250,.86) 55%,rgba(222,206,246,.88));border-color:#f0ecff;box-shadow:0 6px 18px rgba(35,29,90,.2),inset 0 1px 0 #fff}
+#hud .ttl{color:#fffbea;text-shadow:0 1px 0 #8a7fd0,0 2px 5px rgba(35,29,90,.5)}
+#hud .sub2{color:#3a3478}
+#hud .av{border-color:#f0ecff}
+#hud .qb{background:rgba(246,243,255,.84);border-color:#f0ecff}
+#menu .panel{background:linear-gradient(180deg,rgba(236,231,255,.52),rgba(222,214,251,.62));border-color:#f0ecff;box-shadow:0 10px 30px rgba(35,29,90,.22),inset 0 1px 0 #fff}
+#menu .tile,#menu .close{background:linear-gradient(170deg,rgba(248,246,255,.8),rgba(228,221,252,.6));border-color:#f0ecff;box-shadow:0 4px 10px rgba(35,29,90,.15),inset 0 1px 0 #fff}
+#sheet{background:linear-gradient(180deg,rgba(186,200,243,.52),rgba(214,204,242,.64) 45%,rgba(226,204,238,.7))}
+#sheet header .back,.seg button,.wk button,.dnav button{background:rgba(246,243,255,.74);border-color:#f0ecff}
+.chip{background:rgba(246,243,255,.82);border-color:#f0ecff}
+.btn{background:linear-gradient(180deg,#a68dff,#7c63ea);border-color:#f0ecff;box-shadow:0 5px 14px rgba(81,69,168,.28)}
+.btn.g{background:linear-gradient(170deg,rgba(248,246,255,.86),rgba(230,224,252,.66));color:var(--ink);box-shadow:0 4px 10px rgba(35,29,90,.14)}
+.field{border-color:#f0ecff;background:rgba(250,248,255,.92)}
+.kv div{background:rgba(240,236,255,.6)}
+.fold{background:rgba(240,236,255,.4);border-color:#f0ecff}
+.ico,.ring .in .gl{background:linear-gradient(150deg,#c2b2ff,#8468ee)}
+.go{background:linear-gradient(180deg,#a68dff,#7c63ea);border-color:#f0ecff}
+.q .bar b,.pbar b{background:linear-gradient(90deg,#ffe59a,#ffd76a)}
+.modal{background:rgba(60,54,120,.28)}
+.modal .box{background:linear-gradient(160deg,rgba(250,248,255,.95),rgba(232,226,255,.88))}
+#over .res b{color:#7c63ea}
+svg.chart text{fill:#5a5590}

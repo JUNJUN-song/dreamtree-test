@@ -1,0 +1,68 @@
+// Dream Tree 통합 데모 v3 — 설정값.
+// LOCKED: 기준서(2026-12-13, 퀘스트 v3)에서 확정된 값. 바꾸지 않는다.
+// TEMP  : 원본 미확인/미확정 → 데모 임시값. 제품 기준이 아니다. 화면에 "임시"로 표시한다.
+(function (root, f) { if (typeof module === "object" && module.exports) module.exports = f(); else root.DT_CFG = f(); })(this, function () {
+  var STATS = [
+    // 일반 9종 (STEP 37 LOCKED). 색: 기존 원본 §3.3. 집중력 색은 미확정(TEMP).
+    { id: "STR", ko: "체력", hex: "#ED4656" }, { id: "INT", ko: "지능", hex: "#398CF5" },
+    { id: "CRE", ko: "창조력", hex: "#A469F5" }, { id: "ECO", ko: "경제력", hex: "#F39A35" },
+    { id: "CHR", ko: "인격력", hex: "#30C4B9" }, { id: "LED", ko: "지도력", hex: "#E5BC55" },
+    { id: "WIL", ko: "절제력", hex: "#AAB5C4" }, { id: "REC", ko: "회복력", hex: "#58C67A" },
+    { id: "FOC", ko: "집중력", hex: "#7FD6F2", temp: true },
+    // 희귀 3종
+    { id: "CHA", ko: "매력", hex: "#F17EAF", rare: true }, { id: "DIV", ko: "신성력", hex: "#FFFFFF", rare: true },
+    { id: "SEF", ko: "자존감", hex: "#2B2B33", rare: true }
+  ];
+  // 기본 퀘스트 10개 (기존 원본 §3.1의 이름·종류). kind: cum 누적형 / single 단일형 / sleep 수면.
+  // exp·target·dist·rare 는 TEMP (10점 모델 제안 ×10, 분배는 STEP 37 유형 100/95:5/90:7:3 에 맞춘 임시값).
+  var BASIC = [
+    { id: "BED_AM", name: "침구 정리", cat: "잠자리 정비", desc: "일어나서 이불을 정리해요.", icon: "bed", kind: "single", exp: 6, dist: { WIL: 100 }, rare: { SEF: 0.02 } },
+    { id: "BRUSH_AM", name: "아침 양치", cat: "아침 방어 준비", desc: "아침 양치를 해요.", icon: "tooth", kind: "single", exp: 2, dist: { WIL: 100 }, rare: { CHA: 0.01 } },
+    { id: "WASH_FACE", name: "세수", cat: "정신 각성", desc: "세수로 하루를 깨워요.", icon: "drop", kind: "single", exp: 2, dist: { WIL: 100 }, rare: { CHA: 0.01 } },
+    { id: "EXERCISE", name: "운동하기", cat: "기초 신체 단련", desc: "가벼운 운동으로 몸을 움직여요.", icon: "dumbbell", kind: "cum", target: 30, exp: 30, dist: { STR: 90, WIL: 7, REC: 3 }, rare: { CHA: 0.03 } },
+    { id: "CLEAN", name: "주변 정리", cat: "거점 정비", desc: "내 주변을 정리하고 청소해요.", icon: "broom", kind: "cum", target: 10, exp: 10, dist: { WIL: 100 }, rare: { SEF: 0.02 } },
+    { id: "MEALS", name: "규칙적인 식사", cat: "보급", desc: "끼니를 챙겨 먹어요.", icon: "bowl", kind: "single", exp: 8, dist: { REC: 95, WIL: 5 } },
+    { id: "SHOWER", name: "샤워", cat: "정화", desc: "샤워로 몸을 씻어요.", icon: "shower", kind: "single", exp: 4, dist: { WIL: 100 }, rare: { CHA: 0.02 } },
+    { id: "BRUSH_PM", name: "저녁 양치", cat: "저녁 방어 준비", desc: "자기 전 양치를 해요.", icon: "tooth", kind: "single", exp: 2, dist: { WIL: 100 }, rare: { CHA: 0.01 } },
+    { id: "REFLECT", name: "하루 돌아보기", cat: "성찰", desc: "오늘 하루를 잠깐 돌아봐요.", icon: "book", kind: "single", exp: 6, dist: { INT: 95, WIL: 5 }, rare: { SEF: 0.02 } },
+    { id: "SLEEP", name: "충분한 수면", cat: "회복", desc: "잠들기 전에 시작, 일어나서 정지해요.", icon: "moon", kind: "sleep", target: 420, exp: 30, dist: { REC: 100 } }
+  ];
+  // 추가 퀘스트 활동 목록. 분배는 기준서의 "활동 배점 초기안 (검증 전)" 그대로. baseExpPerMin·기본 목표는 TEMP.
+  var ACTS = [
+    { id: "strength", name: "근력 운동", icon: "dumbbell", dist: { STR: 90, WIL: 7, REC: 3 } },
+    { id: "language", name: "외국어", icon: "globe", dist: { INT: 95, FOC: 5 } },
+    { id: "reading", name: "독서", icon: "book", dist: { INT: 95, FOC: 5 } },
+    { id: "instrument", name: "악기", icon: "note", dist: { CRE: 90, FOC: 7, WIL: 3 } },
+    { id: "compose", name: "작곡", icon: "note", dist: { CRE: 95, INT: 5 } },
+    { id: "coding", name: "프로그래밍", icon: "code", dist: { INT: 90, CRE: 7, FOC: 3 } },
+    { id: "focus", name: "집중력 훈련", icon: "target", dist: { FOC: 95, WIL: 5 } },
+    { id: "meditate", name: "명상", icon: "lotus", dist: { REC: 90, FOC: 7, WIL: 3 } }
+  ];
+  return {
+    VERSION: "demo-v3/0.1",
+    LOCKED: {
+      resetHour: 4,                        // STEP 03
+      overRate: 0.5,                       // STEP 08 (실시간만)
+      sleepLo: 6, sleepHi: 9, sleepSpan: 6, sleepBase: 1.3,   // STEP 26: S = 2 - 1.3^(d/6)
+      sleepMiss: 0.85,                     // STEP 28
+      extraMax: 8, extraUnlock: [5, 10, 15, 20, 30, 40, 50, 60],  // STEP 38 (초기 테스트용)
+      lockDays: 7,                         // STEP 40-42
+      timeRatio: 7,                        // 현실:게임 1:7
+      fruitPerDay: 1
+    },
+    TEMP: {
+      firstSleepFactor: 1,                 // 첫 수면 이전 보정 (미확정)
+      levelCoef: 18.2, levelPow: 1.5,      // 기존 앱 규칙(결정 93) 그대로 사용
+      extraExpPerMin: 0.5,                 // 추가 퀘스트 목표 1분당 기본 EXP (원본 미확인)
+      extraTargetBase: 30,                 // 추가 퀘스트 최대 목표(분) 기본
+      extraTargetPerStat: 6,               // 주 능력치 1당 최대 목표 증가(분) — 연속 증가 함수 미확정
+      statPerExp: 0.01,                    // EXP 1 → 능력치 0.01 (분배 비율대로)
+      fruitRipenSec: 40,                   // 열매 완숙까지(데모용, 현실 초)
+      fruitP: 1,                           // 열매 1개 섭취 시 P
+      sleepQuestion: "오늘 하루, 기억에 남는 순간이 있었나요?",   // 일일 질문 원문 미확보 → 임시 문장
+      fortuneMock: true                    // 오늘의 운세: Core 미연결, 모의 데이터
+    },
+    STATS: STATS, BASIC: BASIC, ACTS: ACTS,
+    WEEK: ["일", "월", "화", "수", "목", "금", "토"]
+  };
+});

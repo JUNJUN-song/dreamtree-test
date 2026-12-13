@@ -1,0 +1,82 @@
+/* Dream Tree design system (2026-12-04): ONE set of tokens for every screen. Loaded last.
+   Base look = the user's SYSTEM INTERFACE prototype (DreamTree_UI_Prototype.html, v3 spec 12): page #070e18, window #091321,
+   border #365d80, radius 12+, glow 0 0 35px #183d622c, caption #8acaff 12px spaced, primary #8acaff with dark text,
+   tiles #293e53, growth #6be6a0, reward #e5bc55, warning #f07676/#ed4656, muted #91a7bd.
+   Where things live: tokens and the page base here; shared components (sys-*, shell, status, dev) in style.css; each
+   screen module (s-, q-, p-, w-, d-, wf-, sj-, fx-) styles its own classes in its own file with these tokens only.
+   Rules: type scale 11/12/13/15/17/20/24/30 (inputs 16 so iOS does not zoom), spacing 4/8/12/16/20/24, one font family,
+   tabular numbers, text contrast >= 4.5:1 on the window colour, tap targets >= 44px, motion off under reduced motion. */
+:root {
+  color-scheme: dark;
+  /* surfaces */
+  --dt-page: #070e18; --dt-page-glow: #12304f;
+  --dt-win: #091321; --dt-win-top: #0d1b2e;
+  --dt-tile: #0b1829; --dt-tile-on: #10243a;
+  --dt-raise: #10233a; --dt-raise-hover: #183251;
+  --dt-field: #0b1a2c; --dt-track: #1b3049; --dt-glass: rgba(9, 19, 33, .72);
+  /* lines */
+  --dt-line: #365d80;          /* window border */
+  --dt-line-2: #293e53;        /* tile, chip, field border (prototype tile) */
+  --dt-line-3: #16283c;        /* row divider */
+  /* text */
+  --dt-ink: #e4eef9; --dt-ink-2: #c4d4e6; --dt-mute: #91a7bd; --dt-faint: #7a90a8; --dt-on-accent: #071321;
+  /* accents */
+  --dt-blue: #8acaff; --dt-blue-hi: #b7dfff; --dt-blue-deep: #4f8fc4;
+  --dt-green: #6be6a0; --dt-gold: #e5bc55; --dt-gold-hi: #ffe49a; --dt-red: #f07676; --dt-alarm: #ed4656; --dt-violet: #b9a8ff;
+  --dt-blue-a: rgba(138, 202, 255, .08); --dt-green-a: rgba(107, 230, 160, .08); --dt-gold-a: rgba(229, 188, 85, .08); --dt-red-a: rgba(237, 70, 86, .08);
+  --dt-grad-primary: linear-gradient(180deg, #a9dcff 0%, #82c4f7 100%);
+  --dt-grad-bar: linear-gradient(90deg, var(--dt-blue-deep), var(--dt-blue));
+  /* type */
+  --dt-font: "Pretendard Variable", "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR",
+             "Malgun Gothic", "Segoe UI", "Hiragino Sans", "Noto Sans JP", "PingFang SC", "Noto Sans SC", system-ui, sans-serif;
+  --dt-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --fs-11: 11px; --fs-12: 12px; --fs-13: 13px; --fs-15: 15px; --fs-17: 17px; --fs-20: 20px; --fs-24: 24px; --fs-30: 30px; --fs-input: 16px;
+  --fs-title: var(--fs-20);
+  --fw-4: 400; --fw-5: 500; --fw-6: 600; --fw-7: 700;
+  --lh-tight: 1.2; --lh-head: 1.35; --lh-ui: 1.45; --lh-body: 1.6;
+  --ls-cap: .14em; --ls-label: .06em; --ls-head: .2em;
+  /* space */
+  --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-5: 20px; --sp-6: 24px;
+  --gutter: 12px; --win-pad-y: 20px; --win-pad-x: 16px;
+  /* shape */
+  --r-xs: 6px; --r-sm: 8px; --r-md: 10px; --r-lg: 14px; --r-pill: 999px;
+  /* controls */
+  --h-tap: 44px; --h-primary: 48px; --h-compact: 36px; --h-chip: 28px; --h-tag: 22px;
+  /* depth */
+  --sh-win: inset 0 1px 0 rgba(183, 223, 255, .05), 0 10px 28px rgba(0, 0, 0, .32), 0 0 35px #183d622c;
+  --sh-pop: 0 12px 32px rgba(0, 0, 0, .5);
+  --sh-primary: 0 6px 18px rgba(138, 202, 255, .2), inset 0 1px 0 rgba(255, 255, 255, .4);
+  --win-hairline: linear-gradient(90deg, transparent, rgba(138, 202, 255, .7), transparent);
+  /* motion */
+  --ease: cubic-bezier(.2, .8, .2, 1); --t-fast: .15s; --t-med: .25s;
+}
+@media (min-width: 600px) { :root { --fs-title: var(--fs-24); --gutter: 16px; --win-pad-y: 24px; --win-pad-x: 24px; } }
+
+/* page: one dark sky, a soft glow at the top (a fixed layer, so phones and long pages keep it) */
+html { background: var(--dt-page); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+html, body { margin: 0; min-height: 100%; }
+body { background: transparent; color: var(--dt-ink); font-family: var(--dt-font); font-size: var(--fs-15);
+  line-height: var(--lh-body); font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale;
+  word-break: keep-all; overflow-wrap: break-word; -webkit-tap-highlight-color: transparent; }
+body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background: radial-gradient(120% 70% at 50% -12%, var(--dt-page-glow) 0%, #0a1828 42%, var(--dt-page) 100%); }
+/* one family everywhere (the diary paper too); the developer log keeps a monospace face */
+body, body *:not(svg):not(svg *):not(.devlog):not(.devlog *) { font-family: var(--dt-font) !important; }
+.devlog, .devlog * { font-family: var(--dt-mono) !important; }
+::selection { background: rgba(138, 202, 255, .35); color: #fff; }
+
+/* keyboard focus: one visible ring on every control */
+:focus { outline: none; }
+:focus-visible { outline: 2px solid var(--dt-blue); outline-offset: 2px; }
+:where(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea):focus-visible { outline-offset: 0; }   /* fields: the ring hugs the border */
+
+/* form controls: dark native widgets, blue checks */
+input[type="checkbox"], input[type="radio"] { accent-color: var(--dt-blue); }
+input[type="range"] { accent-color: var(--dt-blue); }
+::placeholder { color: var(--dt-faint); opacity: 1; }
+
+/* reduced motion: every animation and transition stops (each module also has its own static fallback) */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; animation-delay: 0s !important;
+    transition-duration: .01ms !important; transition-delay: 0s !important; scroll-behavior: auto !important; }
+}

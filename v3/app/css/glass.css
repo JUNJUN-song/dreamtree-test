@@ -1,0 +1,62 @@
+/* 꿈의 나무 · 유리(글래스) 모양 (2026-12-11, 사용자 참고 이미지 docs/ref_ui_20261211: 1 메뉴, 2 퀘스트 화면, 3 세계 그림). 맨 마지막에 읽힌다.
+   메뉴 안의 모든 화면: 불투명한 종이 판 대신, 흐리게 보이는 세계 위에 뜬 반투명 유리 카드. 보라 강조, 노란 수락 버튼.
+   규칙 · 문구 · 흐름은 그대로이고 겉모습만. 예전(종이) 모양은 ?paper=1 (body.sh2-paper 이면 적용 안 됨). */
+body.sh2:not(.sh2-paper) .sh2-veil { background: rgba(120, 150, 230, .10); -webkit-backdrop-filter: blur(16px) saturate(1.35) brightness(1.04); backdrop-filter: blur(16px) saturate(1.35) brightness(1.04); }
+body.sh2:not(.sh2-paper) .sh2-sheet {
+  --dt-win: rgba(255, 255, 255, .34); --dt-win-top: rgba(255, 255, 255, .42);
+  --dt-tile: rgba(255, 255, 255, .36); --dt-tile-on: rgba(255, 255, 255, .62);
+  --dt-raise: rgba(255, 255, 255, .5); --dt-raise-hover: rgba(255, 255, 255, .66);
+  --dt-field: rgba(255, 255, 255, .6); --dt-track: rgba(255, 255, 255, .4); --dt-glass: rgba(255, 255, 255, .34);
+  --dt-line: rgba(255, 255, 255, .65); --dt-line-2: rgba(255, 255, 255, .6); --dt-line-3: rgba(255, 255, 255, .45);
+  --dt-ink: #232a52; --dt-ink-2: #3a4270; --dt-mute: #4d5585; --dt-faint: #6a72a0; --dt-on-accent: #ffffff;
+  --dt-blue: #6a4fd8; --dt-blue-hi: #5a3fc8; --dt-blue-deep: #7c5cf0;
+  --dt-green: #2f9a4a; --dt-gold: #b87a00; --dt-gold-hi: #8a5a00; --dt-red: #d0465a; --dt-violet: #7c5cf0;
+  --dt-blue-a: rgba(124, 92, 240, .12); --dt-green-a: rgba(190, 240, 190, .55);
+  --dt-grad-primary: linear-gradient(180deg, #9a7cf6, #7654e6);
+  --dt-grad-bar: linear-gradient(90deg, #ffd84a, #f6b93a);
+  --sh-win: 0 10px 30px rgba(60, 70, 150, .18), inset 0 1.5px 0 rgba(255, 255, 255, .7); --sh-primary: 0 8px 18px rgba(110, 80, 220, .35), inset 0 1px 0 rgba(255, 255, 255, .4);
+}
+/* 판을 없애고 카드만 띄운다 */
+body.sh2:not(.sh2-paper) .sh2-body { background: none; border: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; padding: 0; border-radius: 0; }
+body.sh2:not(.sh2-paper) .sh2-body .sh2-card, body.sh2:not(.sh2-paper) .sh2-body .sys-win, body.sh2:not(.sh2-paper) .sh2-card {
+  background: linear-gradient(170deg, rgba(255, 255, 255, .46), rgba(255, 255, 255, .28)); border: 1.5px solid rgba(255, 255, 255, .7); border-radius: 26px;
+  box-shadow: 0 10px 30px rgba(60, 70, 150, .18), inset 0 1.5px 0 rgba(255, 255, 255, .75); -webkit-backdrop-filter: blur(14px) saturate(1.2); backdrop-filter: blur(14px) saturate(1.2); color: var(--dt-ink); }
+body.sh2:not(.sh2-paper) .sh2-body .sys-win::before { display: none; }
+/* 판 밖의 글자(머리, 구역 이름, 안내)는 흰색 */
+body.sh2:not(.sh2-paper) .sh2-sec.sh2-out, body.sh2:not(.sh2-paper) .q-tab > div > .q-head, body.sh2:not(.sh2-paper) .q-tab > div > p, body.sh2:not(.sh2-paper) .q-list > .q-label,
+body.sh2:not(.sh2-paper) .q-list > p { color: #fff !important; text-shadow: 0 1px 5px rgba(40, 50, 120, .45); }
+body.sh2:not(.sh2-paper) .q-tab > div > .q-head b { color: #fff; }
+body.sh2:not(.sh2-paper) .sh2-x { background: rgba(255, 255, 255, .4); color: #fff; border: 1.5px solid rgba(255, 255, 255, .6); }
+/* SYSTEM 표지 글자와 구분선은 감춘다 (참고 이미지에 없음) */
+body.sh2:not(.sh2-paper) .sh2-body .sys-cap:not(summary), body.sh2:not(.sh2-paper) .sh2-body .sys-sub, body.sh2:not(.sh2-paper) .sh2-body .sys-hr { display: none; }
+body.sh2:not(.sh2-paper) .sh2-body summary.sys-cap { color: var(--dt-ink); letter-spacing: 0; text-shadow: none; }
+body.sh2:not(.sh2-paper) .sh2-body summary.sys-cap::before { content: none; }
+body.sh2:not(.sh2-paper) .sh2-body .sys-title, body.sh2:not(.sh2-paper) .sh2-body .sys-win h1 { color: var(--dt-ink); text-shadow: none; text-align: left; font-size: 24px; font-weight: 800; }
+body.sh2:not(.sh2-paper) .q-win .q-notice { text-align: left; color: var(--dt-mute); font-size: 13px; margin: 0 0 2px; }
+body.sh2:not(.sh2-paper) .q-win .q-lines { text-align: left; color: var(--dt-ink-2); }
+/* 버튼: 기본은 보라, 퀘스트 수락은 노랑 */
+body.sh2:not(.sh2-paper) .sh2-body .sys-primary, body.sh2:not(.sh2-paper) .sh2-body .q-primary { min-height: 54px; border: 0; border-radius: 18px; color: #fff; font-size: 17px; font-weight: 800;
+  background: linear-gradient(180deg, #9a7cf6, #7654e6); box-shadow: 0 8px 18px rgba(110, 80, 220, .35), inset 0 1px 0 rgba(255, 255, 255, .4); text-shadow: none; }
+body.sh2:not(.sh2-paper) .sh2-body .q-win.fx-newquest .q-primary { color: #3a2c00; background: linear-gradient(180deg, #ffe06a, #f7bd3c); box-shadow: 0 8px 18px rgba(230, 170, 40, .35), inset 0 1px 0 rgba(255, 255, 255, .6); }
+body.sh2:not(.sh2-paper) .sh2-body .q-primary:disabled, body.sh2:not(.sh2-paper) .sh2-body .sys-primary:disabled { background: rgba(255, 255, 255, .45); color: var(--dt-mute); box-shadow: none; }
+body.sh2:not(.sh2-paper) .sh2-body .sys-btn { background: rgba(255, 255, 255, .5); border: 1.5px solid rgba(255, 255, 255, .7); color: var(--dt-ink); border-radius: 999px; box-shadow: none; }
+/* 퀘스트 목록: 유리 줄 + 오른쪽 화살표 */
+body.sh2:not(.sh2-paper) .q-item { min-height: 64px; padding: 10px 14px; border-radius: 20px; border: 1.5px solid rgba(255, 255, 255, .65); background: linear-gradient(170deg, rgba(255, 255, 255, .42), rgba(255, 255, 255, .26));
+  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); box-shadow: 0 6px 18px rgba(60, 70, 150, .14), inset 0 1px 0 rgba(255, 255, 255, .7); color: var(--dt-ink); }
+body.sh2:not(.sh2-paper) .q-item::after { content: ""; flex: none; width: 8px; height: 8px; margin-left: 6px; border-right: 2.5px solid #6a72a0; border-top: 2.5px solid #6a72a0; transform: rotate(45deg); }
+body.sh2:not(.sh2-paper) .q-item.q-cur { background: linear-gradient(170deg, rgba(255, 255, 255, .7), rgba(255, 255, 255, .5)); border-color: #fff; }
+body.sh2:not(.sh2-paper) .q-it-title { font-weight: 800; font-size: 16px; }
+body.sh2:not(.sh2-paper) .q-it-name { padding: 4px 10px; border-radius: 999px; background: rgba(255, 255, 255, .6); color: var(--dt-ink-2); font-size: 12.5px; }
+body.sh2:not(.sh2-paper) .q-st { border-radius: 10px; border: 0; background: linear-gradient(180deg, #a48cf8, #7c5cf0); color: #fff; }
+body.sh2:not(.sh2-paper) .q-task, body.sh2:not(.sh2-paper) .q-chip { background: rgba(255, 255, 255, .55); border: 1.5px solid rgba(255, 255, 255, .75); border-radius: 999px; }
+body.sh2:not(.sh2-paper) .q-task b { color: var(--dt-ink); }
+body.sh2:not(.sh2-paper) .sh2-body input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), body.sh2:not(.sh2-paper) .sh2-body textarea, body.sh2:not(.sh2-paper) .sh2-body select {
+  background: rgba(255, 255, 255, .6); border: 1.5px solid rgba(255, 255, 255, .8); border-radius: 16px; color: var(--dt-ink); }
+body.sh2:not(.sh2-paper) .sh2-body :focus-visible { outline-color: #7c5cf0; }
+
+/* 확정 메뉴(참고 이미지 1): 타일 아홉 개가 한 쪽, 옆으로 넘기면 둘째 쪽, 아래 점 두 개 */
+.sh2-pages { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch; scrollbar-width: none; gap: 14px; margin: 0 -14px; padding: 6px 14px 10px; }
+.sh2-pages::-webkit-scrollbar { display: none; }
+.sh2-pages > .sh2-tiles { flex: 0 0 100%; scroll-snap-align: center; align-content: start; }
+.sh2-dots { display: flex; justify-content: center; gap: 9px; padding: 8px 0 2px; }
+.sh2-dots i { width: 9px; height: 9px; border-radius: 50%; background: rgba(255, 255, 255, .45); transition: background .2s; } .sh2-dots i.on { background: #fff; }

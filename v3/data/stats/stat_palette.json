@@ -1,0 +1,255 @@
+{
+  "version": "2026-12-03",
+  "general_count": 8,
+  "special_count": 4,
+  "stats": [
+    {
+      "id": "STR",
+      "name_ko": "근력",
+      "name_en": "Strength",
+      "hex": "#F05264",
+      "color_name_ko": "루비 레드",
+      "category": "general"
+    },
+    {
+      "id": "END",
+      "name_ko": "지구력",
+      "name_en": "Endurance",
+      "hex": "#FFAD66",
+      "color_name_ko": "선셋 오렌지",
+      "category": "general"
+    },
+    {
+      "id": "INT",
+      "name_ko": "지능",
+      "name_en": "Intelligence",
+      "hex": "#508EFA",
+      "color_name_ko": "사파이어 블루",
+      "category": "general"
+    },
+    {
+      "id": "CRE",
+      "name_ko": "창조력",
+      "name_en": "Creativity",
+      "hex": "#A579F2",
+      "color_name_ko": "아메시스트 퍼플",
+      "category": "general"
+    },
+    {
+      "id": "EMP",
+      "name_ko": "공감",
+      "name_en": "Empathy",
+      "hex": "#49D9D5",
+      "color_name_ko": "아쿠아마린",
+      "category": "general"
+    },
+    {
+      "id": "FOC",
+      "name_ko": "집중력",
+      "name_en": "Focus",
+      "hex": "#F7DD70",
+      "color_name_ko": "골든 옐로",
+      "category": "general"
+    },
+    {
+      "id": "WIL",
+      "name_ko": "절제력",
+      "name_en": "Self-control",
+      "hex": "#AAB5C4",
+      "color_name_ko": "티타늄 실버",
+      "category": "general"
+    },
+    {
+      "id": "REC",
+      "name_ko": "회복",
+      "name_en": "Recovery",
+      "hex": "#79DC8D",
+      "color_name_ko": "스프링 그린",
+      "category": "general"
+    },
+    {
+      "id": "CHA",
+      "name_ko": "매력",
+      "name_en": "Charisma",
+      "hex": "#F6A1D5",
+      "color_name_ko": "로즈 핑크",
+      "category": "special"
+    },
+    {
+      "id": "DIV",
+      "name_ko": "신성력",
+      "name_en": "Divinity",
+      "hex": "#FFFFFF",
+      "color_name_ko": "순백색",
+      "category": "special"
+    },
+    {
+      "id": "SEF",
+      "name_ko": "자존감",
+      "name_en": "Self-esteem",
+      "hex": "#252039",
+      "color_name_ko": "흑요석",
+      "category": "special"
+    },
+    {
+      "id": "LUK",
+      "name_ko": "운",
+      "name_en": "Luck",
+      "hex": "#B8F579",
+      "color_name_ko": "라임 그린",
+      "category": "special"
+    }
+  ],
+  "palettes": [
+    {
+      "id": "P01",
+      "name_ko": "노을",
+      "name_en": "Sunset",
+      "stat_ids": [
+        "STR",
+        "END",
+        "FOC"
+      ],
+      "hex": [
+        "#F05264",
+        "#FFAD66",
+        "#F7DD70"
+      ]
+    },
+    {
+      "id": "P02",
+      "name_ko": "새벽하늘",
+      "name_en": "Dawn",
+      "stat_ids": [
+        "INT",
+        "CRE",
+        "CHA"
+      ],
+      "hex": [
+        "#508EFA",
+        "#A579F2",
+        "#F6A1D5"
+      ]
+    },
+    {
+      "id": "P03",
+      "name_ko": "오로라",
+      "name_en": "Aurora",
+      "stat_ids": [
+        "CRE",
+        "INT",
+        "EMP",
+        "REC"
+      ],
+      "hex": [
+        "#A579F2",
+        "#508EFA",
+        "#49D9D5",
+        "#79DC8D"
+      ]
+    },
+    {
+      "id": "P04",
+      "name_ko": "달빛",
+      "name_en": "Moonlight",
+      "stat_ids": [
+        "WIL",
+        "INT",
+        "DIV"
+      ],
+      "hex": [
+        "#AAB5C4",
+        "#508EFA",
+        "#FFFFFF"
+      ]
+    },
+    {
+      "id": "P05",
+      "name_ko": "봄의 숲",
+      "name_en": "Spring Forest",
+      "stat_ids": [
+        "EMP",
+        "REC",
+        "LUK"
+      ],
+      "hex": [
+        "#49D9D5",
+        "#79DC8D",
+        "#B8F579"
+      ]
+    },
+    {
+      "id": "P06",
+      "name_ko": "벚꽃",
+      "name_en": "Cherry Blossom",
+      "stat_ids": [
+        "STR",
+        "CHA",
+        "DIV"
+      ],
+      "hex": [
+        "#F05264",
+        "#F6A1D5",
+        "#FFFFFF"
+      ]
+    },
+    {
+      "id": "P07",
+      "name_ko": "별이 빛나는 밤",
+      "name_en": "Starry Night",
+      "stat_ids": [
+        "SEF",
+        "CRE",
+        "WIL"
+      ],
+      "hex": [
+        "#252039",
+        "#A579F2",
+        "#AAB5C4"
+      ]
+    },
+    {
+      "id": "P08",
+      "name_ko": "햇살",
+      "name_en": "Sunshine",
+      "stat_ids": [
+        "REC",
+        "FOC",
+        "DIV"
+      ],
+      "hex": [
+        "#79DC8D",
+        "#F7DD70",
+        "#FFFFFF"
+      ]
+    },
+    {
+      "id": "P09",
+      "name_ko": "황혼",
+      "name_en": "Twilight",
+      "stat_ids": [
+        "STR",
+        "CRE",
+        "INT"
+      ],
+      "hex": [
+        "#F05264",
+        "#A579F2",
+        "#508EFA"
+      ]
+    }
+  ],
+  "render": {
+    "body": "smooth_faceted_gem",
+    "voxel": "sparkle_only",
+    "body_voxels": false,
+    "status_gem_rotation": false,
+    "palette_force_fit": false
+  },
+  "retired_ids": [
+    "ECO",
+    "LDR",
+    "VIT"
+  ],
+  "migration_requires_validation": true
+}

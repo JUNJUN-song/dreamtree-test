@@ -1,0 +1,62 @@
+/* Dream Tree world tab (app/world_ui.js). Every class here starts with "w-"; the SYSTEM window look itself comes from the
+   shared sys- classes in app/style.css and the tokens in app/css/system.css. Layout and colours are display choices,
+   not rules. */
+.w-world { display: flex; flex-direction: column; gap: var(--sp-3); }
+.w-center { text-align: center; }
+.w-small { margin: var(--sp-2) 0 0; font-size: var(--fs-12); line-height: var(--lh-ui); }
+
+/* block world */
+.w-scene { border: 1px solid var(--dt-line); border-radius: var(--r-lg); overflow: hidden; background: #000; box-shadow: var(--sh-win); }
+.w-frame { display: block; width: 100%; height: min(62vh, 420px); border: 0; background: #000; }
+/* the world mood: one segmented control */
+.w-moods { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--sp-1); margin: 0 auto; padding: var(--sp-1); border: 1px solid var(--dt-line-2);
+  border-radius: var(--r-lg); background: rgba(9, 19, 33, .88); }
+.w-mood { flex: 1 1 auto; min-height: var(--h-tap); margin: 0; padding: 0 var(--sp-3); border: 1px solid transparent; border-radius: var(--r-md);
+  background: transparent; color: var(--dt-mute); font-size: var(--fs-13); font-weight: var(--fw-6); white-space: nowrap; cursor: pointer;
+  transition: background-color var(--t-fast), color var(--t-fast); }
+.w-mood:hover:not(.w-on) { background: rgba(138, 202, 255, .07); color: var(--dt-ink); }
+.w-moods .w-mood.w-on { border-color: rgba(138, 202, 255, .55); background: var(--dt-tile-on); color: var(--dt-ink); }
+.w-world > .w-small { margin-top: calc(-1 * var(--sp-1)); }
+
+/* system windows */
+.w-win { margin: 0 0 var(--sp-3); }
+.w-world .w-win { margin: 0; }
+.w-chain { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; margin: var(--sp-1) 0 var(--sp-4); font-size: var(--fs-12); }
+.w-step { display: inline-flex; align-items: center; height: var(--h-chip); padding: 0 var(--sp-3); border: 1px solid var(--dt-line-2); border-radius: var(--r-pill);
+  background: var(--dt-tile); color: var(--dt-blue); font-size: var(--fs-12); font-weight: var(--fw-6); white-space: nowrap; }
+.w-arrow { color: var(--dt-mute); }
+.w-tile { margin: var(--sp-2) 0; }
+.w-row { display: flex; align-items: baseline; justify-content: space-between; gap: var(--sp-3); margin: var(--sp-2) 0; }
+.w-label { color: var(--dt-mute); font-size: var(--fs-13); }
+.w-val { font-weight: var(--fw-7); text-align: right; }
+.w-meter { height: 6px; margin: var(--sp-1) 0 2px; border-radius: var(--r-pill); background: var(--dt-track); overflow: hidden; }
+.w-meter > i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #3fae78, var(--dt-green)); }
+.w-count { display: flex; align-items: baseline; gap: var(--sp-2); margin: var(--sp-2) 0 var(--sp-1); }
+.w-count .w-label { flex: 1; }
+.w-big { font-size: var(--fs-30); font-weight: var(--fw-7); line-height: var(--lh-tight); }
+.w-unit { color: var(--dt-mute); font-size: var(--fs-13); }
+.w-events { margin: var(--sp-1) 0 0; padding: 0; list-style: none; }
+.w-ev { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); min-height: 40px; padding: var(--sp-1) 0;
+  border-top: 1px solid var(--dt-line-3); font-size: var(--fs-13); }
+.w-chan { display: inline-flex; align-items: center; height: var(--h-tag); padding: 0 var(--sp-2); border: 1px solid; border-radius: var(--r-pill);
+  font-size: var(--fs-11); font-weight: var(--fw-6); white-space: nowrap; }
+.w-plus { color: var(--dt-gold); }
+.w-minus { color: var(--dt-violet); }
+.w-pips { display: flex; flex-wrap: wrap; gap: 6px; margin: var(--sp-2) 0 var(--sp-1); }
+.w-pip { width: 12px; height: 12px; border-radius: 50%; border: 1px solid #3b2a12; }
+.w-growing { background: #d9e58a; }
+.w-ripe { background: #ff9f2e; box-shadow: 0 0 8px rgba(255, 159, 46, .55); }
+
+/* emergency quest */
+.w-win.w-emergency { border-color: rgba(240, 118, 118, .75); animation: w-alarm 2.4s ease-in-out infinite; }
+.w-win.w-emergency::before { background: linear-gradient(90deg, transparent, var(--dt-alarm), transparent); }
+.w-alert { margin: 0 0 var(--sp-1); color: var(--dt-red); font-size: var(--fs-13); font-weight: var(--fw-6); letter-spacing: .02em; }
+.w-text { line-height: var(--lh-body); }
+.w-task { border-color: rgba(138, 202, 255, .5); }
+.w-taskname { margin: 0 0 var(--sp-1); font-size: var(--fs-15); font-weight: var(--fw-7); }
+.w-demo { display: inline-flex; align-items: center; height: 20px; margin: 0 6px 0 0; padding: 0 var(--sp-2); border: 1px solid rgba(229, 188, 85, .6);
+  border-radius: var(--r-pill); color: var(--dt-gold); font-size: var(--fs-11); font-weight: var(--fw-6); vertical-align: 1px; }
+.w-actions { display: flex; flex-direction: column; gap: var(--sp-2); margin: var(--sp-4) 0 0; }
+.w-actions button { width: 100%; margin: 0; }
+@keyframes w-alarm { 0%, 100% { box-shadow: var(--sh-win); } 50% { box-shadow: 0 0 28px rgba(240, 118, 118, .33); } }
+@media (prefers-reduced-motion: reduce) { .w-win.w-emergency { animation: none; box-shadow: 0 0 28px rgba(240, 118, 118, .27); } }

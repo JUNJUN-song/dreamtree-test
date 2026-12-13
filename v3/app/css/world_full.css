@@ -1,0 +1,46 @@
+/* The world screen: the world only (app/world_full.js). Classes "wf-". The block world fills the screen; one glass button
+   in the corner opens the menu panel, which uses the same windows, buttons and tokens (app/css/system.css) as every screen. */
+body.world-full { overflow: hidden; }
+body.world-full::before { background: #000; }
+body.world-full .sys-head-bar, body.world-full .shell-hud, body.world-full .shell-nav, body.world-full .shell-foot { display: none !important; }
+body.world-full main { max-width: none; padding: 0; }
+.wf-layer { position: fixed; inset: 0; z-index: 30; background: #000; }
+.wf-layer .w-scene { position: absolute; inset: 0; margin: 0; border: 0; border-radius: 0; box-shadow: none; }
+.wf-layer .w-frame { display: block; width: 100vw; height: 100vh; height: 100dvh; border: 0; border-radius: 0; }
+
+/* the corner button: three short lines on dark glass */
+.wf-menu { position: absolute; z-index: 32; top: calc(env(safe-area-inset-top, 0px) + var(--sp-3)); left: calc(env(safe-area-inset-left, 0px) + var(--sp-3));
+  display: grid; place-items: center; width: var(--h-tap); height: var(--h-tap); margin: 0; padding: 0; border: 1px solid rgba(255, 255, 255, .22);
+  border-radius: var(--r-lg); background: var(--dt-glass); box-shadow: 0 6px 18px rgba(0, 0, 0, .28); cursor: pointer;
+  -webkit-backdrop-filter: blur(10px) saturate(1.2); backdrop-filter: blur(10px) saturate(1.2); transition: opacity var(--t-med), transform var(--t-fast); }
+.wf-menu:hover { transform: translateY(-1px); }
+.wf-bars, .wf-bars::before, .wf-bars::after { content: ""; position: relative; display: block; width: 18px; height: 2px; border-radius: 2px; background: var(--dt-ink); }
+.wf-bars::before { position: absolute; top: -6px; } .wf-bars::after { position: absolute; top: 6px; }
+.wf-menu.wf-alert { border-color: var(--dt-alarm); box-shadow: 0 0 0 0 rgba(237, 70, 86, .6); animation: wf-ping 1.2s ease-out infinite; }
+@keyframes wf-ping { 0% { box-shadow: 0 0 0 0 rgba(237, 70, 86, .67); } 100% { box-shadow: 0 0 0 14px rgba(237, 70, 86, 0); } }
+.wf-layer:has(.wf-panel.on) .wf-menu { opacity: 0; pointer-events: none; }
+
+/* the panel slides in over the world, the world stays faintly visible behind it */
+.wf-panel { position: absolute; inset: 0; z-index: 33; display: flex; flex-direction: column; overflow-y: auto; -webkit-overflow-scrolling: touch;
+  padding: calc(env(safe-area-inset-top, 0px) + var(--sp-2)) var(--gutter) calc(env(safe-area-inset-bottom, 0px) + var(--sp-6));
+  background: linear-gradient(180deg, rgba(5, 11, 20, .94), rgba(5, 11, 20, .88)); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+  opacity: 0; pointer-events: none; transform: translateY(-8px); transition: opacity .22s ease, transform .22s ease; }
+.wf-panel.on { opacity: 1; pointer-events: auto; transform: none; }
+.wf-panel .w-world { width: 100%; max-width: 568px; margin: 0 auto; }
+.wf-head { display: flex; align-items: center; justify-content: space-between; width: 100%; max-width: 568px; min-height: var(--h-tap); margin: 0 auto var(--sp-2); }
+.wf-head .sys-cap { margin: 0; letter-spacing: var(--ls-head); }
+.wf-close { display: grid; place-items: center; width: var(--h-tap); height: var(--h-tap); margin: 0; padding: 0; border: 1px solid var(--dt-line);
+  border-radius: var(--r-md); background: var(--dt-raise); color: var(--dt-ink); font-size: var(--fs-15); cursor: pointer; }
+.wf-close:hover { background: var(--dt-raise-hover); }
+.wf-nav { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-2); width: 100%; max-width: 568px; margin: 0 auto var(--sp-3); }
+.wf-nav .sys-btn { min-height: var(--h-primary); margin: 0; padding: 0 var(--sp-1); }
+.wf-admin { width: 100%; max-width: 568px; margin: 0 auto var(--sp-3); padding: var(--sp-3); border: 1px dashed rgba(229, 188, 85, .35); border-radius: var(--r-md); }
+.wf-admin .sys-cap { display: block; margin: 0 0 var(--sp-2); color: var(--dt-gold); }
+.wf-nav.wf-nav2 { grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 0; }
+.wf-nav.wf-nav2 .sys-btn { min-height: var(--h-tap); font-size: var(--fs-13); }
+.wf-prev { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--sp-2) var(--sp-3); margin-top: var(--sp-3); }
+.wf-prev .wf-range { grid-column: 1 / -1; width: 100%; height: var(--h-tap); margin: 0; accent-color: var(--dt-gold); }
+.wf-prev .wf-go { grid-column: 1 / -1; min-height: var(--h-tap); font-size: var(--fs-13); }
+@media (prefers-reduced-motion: reduce) { .wf-panel { transition: none; } .wf-menu.wf-alert { animation: none; } }
+.wf-head .wf-lang { width: auto; min-height: var(--h-tap); margin: 0 var(--sp-2) 0 auto; padding: 0 34px 0 var(--sp-3); border-radius: var(--r-pill);
+  font-size: var(--fs-input); font-weight: var(--fw-6); }   /* 16px: iOS does not zoom on a smaller select */
