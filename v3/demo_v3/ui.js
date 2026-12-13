@@ -43,7 +43,12 @@
     target: '<circle cx="32" cy="32" r="23" fill="none" stroke="#fff" stroke-width="5"/><circle cx="32" cy="32" r="12" fill="none" stroke="#fff" stroke-width="5"/><circle cx="32" cy="32" r="4" fill="#fff"/>',
     lotus: '<path d="M32 12c8 9 8 22 0 34-8-12-8-25 0-34z" fill="#fff"/><path d="M12 26c11 0 18 8 20 20-12-1-20-8-20-20zM52 26c-11 0-18 8-20 20 12-1 20-8 20-20z" fill="#fff" opacity=".85"/><path d="M8 50h48" stroke="#fff" stroke-width="4" stroke-linecap="round"/>'
   };
-  function icon(name) { return svg(IC[name] || IC.target); }
+  /* 도트 아이콘 (사용자 2026-12-13: "지금 UI디자인을 도트로 변경. 세계관에 어울리게"). 기준 = docs/design_v1/DESIGN_RULES.md.
+     사용자가 준 그림: quest status diary time world photo settings qs_*. 그림이 없는 것(gen_*)은 qs_* 와 같은 32칸 방식으로 tools/make_dot_icons.py 가 만든 임시 그림 */
+  var PIX = { quest: "quest", status: "status", record: "diary", fortune: "time", goal: "world", analysis: "gen_analysis", codex: "photo", achieve: "gen_achieve", setting: "settings",
+    camera: "gen_camera", avatar: "gen_avatar", bed: "qs_bed", tooth: "qs_tooth", drop: "qs_drop", dumbbell: "qs_gym", moon: "qs_rest",
+    broom: "gen_broom", bowl: "gen_bowl", shower: "gen_shower", book: "gen_book", note: "gen_note", code: "gen_code", lotus: "gen_lotus", target: "gen_target", globe: "gen_globe" };
+  function icon(name) { var f = PIX[name] || PIX.target; return el("img", { class: "pix", src: "dot/" + f + ".png?v=1", alt: "", draggable: "false" }); }
   function qicon(name, big) { return el("div", { class: "ico" + (big ? " big" : "") }, icon(name)); }
 
   // ---------- 표시용 계산 ----------
@@ -85,7 +90,7 @@
   function drawMenu() {
     var m = $("menu"), S = ST.state; m.textContent = "";
     var g = el("div", { class: "grid" });
-    MENU.forEach(function (it) { g.appendChild(el("button", { class: "tile", onclick: function () { UI.open(it[0]); } }, icon(it[0]), el("span", { text: it[1] }), it[0] === "quest" && G.hasOpen(S) ? el("span", { class: "bang", text: "!" }) : null)); });
+    MENU.forEach(function (it) { g.appendChild(el("button", { class: "tile", onclick: function () { UI.open(it[0]); } }, el("i", { class: "fx" }), icon(it[0]), el("span", { text: it[1] }), it[0] === "quest" && G.hasOpen(S) ? el("span", { class: "bang", text: "!" }) : null)); });
     m.appendChild(el("div", { class: "panel" }, g, el("button", { class: "close", onclick: function () { UI.menu(false); } }, el("span", { text: "〈" }), el("span", { text: "닫기" }))));
   }
   function drawGrab() {
