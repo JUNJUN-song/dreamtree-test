@@ -15,10 +15,10 @@ body.dot svg.chart text{fill:#fff}
 /* 아이콘: 정사각 칸에 꽉 차게, 가운데 */
 body.dot img.pix{display:block;object-fit:contain;-webkit-user-drag:none;pointer-events:none;filter:drop-shadow(0 3px 3px rgba(30,20,80,.35))}
 /* 프레임: 모든 카드 · 칸 · 버튼 하나의 모양 (모서리 20 / 안쪽 칸 14 / 알약 99) */
-body.dot :is(.glass,#hud .bar,#menu .tile,#menu .close,.btn,.btn.g,.modal .box,.go){border:2px solid rgba(255,255,255,.9);border-radius:20px;background:var(--frame);box-shadow:var(--glow);color:#fff}
+body.dot :is(.glass,#hud .bar,#menu .tile,#menu .close,.btn,.btn.g,.modal .box,.go){border:4px solid transparent;border-radius:0;border-image:var(--pf) 5 / 10px stretch;image-rendering:pixelated;background:var(--frame) padding-box;box-shadow:0 0 12px rgba(205,185,255,.55);color:#fff}
 body.dot :is(.card,.q,.ach,.cod div){-webkit-backdrop-filter:none;backdrop-filter:none}
-body.dot :is(#sheet header .back,.seg button,.wk button,.dnav button,.field,.kv div,.ico,.ico.big,.fold,.ring .in .gl,#hud .qb,.pol.add){border:2px solid rgba(255,255,255,.9);border-radius:14px;background:var(--frame);box-shadow:inset 0 0 10px rgba(255,255,255,.25);color:#fff}
-body.dot .chip{border:2px solid rgba(255,255,255,.9);border-radius:99px;background:var(--frame);color:#fff;box-shadow:none}
+body.dot :is(#sheet header .back,.seg button,.wk button,.dnav button,.field,.kv div,.ico,.ico.big,.fold,.ring .in .gl,#hud .qb,.pol.add){border:4px solid transparent;border-radius:0;border-image:var(--pf) 5 / 10px stretch;image-rendering:pixelated;background:var(--frame) padding-box;box-shadow:none;color:#fff}
+body.dot .chip{border:4px solid transparent;border-radius:0;border-image:var(--pf) 5 / 10px stretch;image-rendering:pixelated;background:var(--frame) padding-box;color:#fff;box-shadow:none;padding:3px 8px}
 body.dot .chip.ok{background:rgba(70,190,96,.6)}body.dot .chip.step{background:rgba(240,176,50,.62)}body.dot .chip.rest{background:rgba(140,124,240,.62)}body.dot .chip.run{background:rgba(240,96,140,.62)}body.dot .chip.temp{background:rgba(240,196,70,.6)}
 body.dot :is(.seg button.on,.wk button.on,.tools .chip.on){background:rgba(255,255,255,.3);box-shadow:inset 0 0 0 2px rgba(255,255,255,.9);color:#fff;border-color:#fff}
 body.dot .seg button.on.rest{background:rgba(150,135,245,.55)}
@@ -86,9 +86,9 @@ body.dot .tbl td{border-bottom-color:rgba(255,255,255,.3)}
 body.dot .dots i{border-color:rgba(255,255,255,.5)}
 body.dot .ach .m{border:2px solid rgba(255,255,255,.9)}
 body.dot .modal{background:rgba(30,28,100,.45)}
-body.dot .modal .box{background:linear-gradient(155deg,rgba(104,116,214,.94),rgba(112,98,206,.94))}
+body.dot .modal .box{background:var(--frame);-webkit-backdrop-filter:blur(10px) saturate(1.2);backdrop-filter:blur(10px) saturate(1.2)}
 body.dot #over .res b{color:#fff}
-body.dot :is(#over .res,#over .toast){background:linear-gradient(155deg,rgba(104,116,214,.86),rgba(112,98,206,.86))}
+body.dot :is(#over .res,#over .toast){background:var(--frame);-webkit-backdrop-filter:blur(8px) saturate(1.2);backdrop-filter:blur(8px) saturate(1.2)}
 body.dot .btn:active,body.dot #menu .tile:active{filter:brightness(.92)}
 /* 카드 안 글씨가 모서리 꽃무늬에 닿지 않게 */
 body.dot :is(.card,.q,.modal .box)::before{background-size:14px}
@@ -96,5 +96,31 @@ body.dot .card{padding:16px 18px}
 /* 얼굴 그림을 뺀 뒤에도 제목이 막대 한가운데 오게: 오른쪽 퀘스트 단추 폭만큼 왼쪽을 비운다 */
 body.dot #hud .mid{padding-left:56px}
 /* 성장 기록 종이의 글씨체: 화면의 다른 글씨와 같은 고딕 (사용자 2026-12-13 "성장 기록의 글씨체도 이상함" — 명조 글씨체가 폰에서 다르게 보였다) */
-body.dot .paper,body.dot .pi.memo{font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif}
+body.dot .paper,body.dot .pi.memo{font-family:var(--dotf)}
 body.dot .pi.head{font-weight:800}body.dot .pi.line,body.dot .pi.txt{font-weight:700}
+
+/* 글씨도 도트 (사용자 2026-12-13: "텍스트도 도트로 가야지"). 글꼴 = 앱에 이미 있는 Galmuri11 (app/fonts/galmuri, app/css/skin.css 의 "DT Dot" 과 같은 파일). 12-11의 "매끈한 고딕" 규칙을 이 말이 대신한다. */
+@font-face{font-family:"DT Dot";src:url("../app/fonts/galmuri/Galmuri11.woff2") format("woff2");font-weight:100 500;font-display:swap}
+@font-face{font-family:"DT Dot";src:url("../app/fonts/galmuri/Galmuri11-Bold.woff2") format("woff2");font-weight:600 900;font-display:swap}
+@font-face{font-family:"DT Dot zh";src:url("../app/fonts/dt-pixel-zh_hans.woff2") format("woff2");font-display:swap;unicode-range:U+2E80-9FFF,U+3000-303F,U+FF00-FFEF}
+body.dot{--dotf:"DT Dot","DT Dot zh","Pretendard","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif;font-family:var(--dotf)}
+body.dot :is(button,input,textarea,select,#hud .ttl,.pi.line small,.stamp){font-family:var(--dotf)}
+body.dot svg.chart text{font-family:var(--dotf)}
+
+/* ===== 도트 프레임 (사용자 2026-12-13: "그래픽이랑 안어울려서 도트느낌으로 변경하는 건데", "투명도를 줘야한다니까 글라스처럼") =====
+   둥근 모서리 · 곡선 꽃무늬를 빼고, 계단 모서리의 도트 테두리(남보라 외곽선 + 흰 선, 2px 단위) 안에 비치는 유리. 모든 카드 · 칸 · 버튼 · 칩이 같은 테두리 그림 하나를 쓴다. */
+body.dot{--pf:url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAwAAAAMCAYAAABWdVznAAAAZklEQVR4nGNkQAI6Smn/GbCAK/dmMcLYLMgKL9+diU09g64yw38UjSANMICu+D8UwG3HpxibJiaYICMjI9yd6IARSQ6ugVjARD8N/wl4GkWAlGCF26CrnI6iANkAmBwIoAQlMUkDAJrEYwuK6pw8AAAAAElFTkSuQmCC")}
+body.dot :is(.glass,#hud .bar,#menu .tile,#menu .close,.btn,.modal .box,.go,#sheet header .back,.seg button,.wk button,.dnav button,.field,.kv div,.ico,.fold,.ring .in .gl,#hud .qb,.pol.add,.chip,#grab .cam){border-radius:0!important;background-clip:padding-box!important;border:4px solid transparent;border-image:var(--pf) 5 / 10px stretch;image-rendering:pixelated}
+body.dot :is(#menu .tile,.card,.q,#hud .bar,.modal .box)::before{display:none}
+body.dot img.pix{image-rendering:auto}
+body.dot :is(#menu .tile,#hud .bar)::after{width:2px;height:2px;background:#fff;filter:none;box-shadow:0 -2px #fff,0 2px #fff,-2px 0 #fff,2px 0 #fff,0 -4px #fff,0 4px #fff,-4px 0 #fff,4px 0 #fff,0 0 6px 2px rgba(200,182,255,.9);animation:dfx-pix 2.4s steps(1,end) infinite;left:-1px;top:-1px}
+@keyframes dfx-pix{0%,100%{opacity:1;transform:scale(1)}40%{opacity:.35;transform:scale(1)}55%{opacity:1;transform:scale(1.5)}70%{opacity:.6;transform:scale(1)}}
+body.dot #menu .tile:nth-child(3n+2)::after{right:-1px;bottom:-1px;left:auto;top:auto}body.dot #menu .tile:nth-child(3n)::after{right:-1px;left:auto}body.dot #hud .bar::after{right:-1px;left:auto}
+body.dot .fx{inset:-4px}
+body.dot .fx::before{display:none}
+body.dot #menu .panel{border-radius:0;background:var(--veil)}
+body.dot :is(.q .bar,.pbar,.stat .tr,.q .bar b,.pbar b,.stat .tr b){border-radius:0}
+body.dot :is(.q .bar,.pbar,.stat .tr){outline:2px solid var(--o)}
+body.dot .dots i,body.dot .ach .m,body.dot .cod .gem{border-radius:0}
+body.dot .go{border-width:4px}
+body.dot .card{padding:12px 14px}

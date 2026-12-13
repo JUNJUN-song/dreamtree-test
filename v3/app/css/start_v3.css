@@ -79,12 +79,12 @@ html:has(body.s-on:not(.s-old))::-webkit-scrollbar, body.s-on:not(.s-old)::-webk
 body.s-on:not(.s-old) {
   --o: #2c2266; --ol: 1px 0 0 var(--o), -1px 0 0 var(--o), 0 1px 0 var(--o), 0 -1px 0 var(--o), 0 2px 4px rgba(30, 20, 90, .6);
   --dfr: linear-gradient(155deg, rgba(200, 212, 255, .46) 0%, rgba(125, 145, 225, .30) 42%, rgba(150, 135, 235, .34) 100%);
-  --dwin: linear-gradient(155deg, rgba(96, 110, 212, .84), rgba(108, 94, 202, .84));
+  --dwin: var(--dfr);   /* 판도 유리처럼 비치게 (사용자 2026-12-13: "투명도를 줘야한다니까 글라스처럼") */
   --dglow: 0 0 0 1px rgba(180, 160, 255, .45), 0 0 14px rgba(205, 185, 255, .8), inset 0 0 16px rgba(255, 255, 255, .32), inset 0 1px 0 rgba(255, 255, 255, .7);
   --v3-ink: #fff; --v3-ink2: #eef0ff; --v3-pur: #d9ceff; --v3-line: rgba(255, 255, 255, .9);
   --dt-ink: #fff; --dt-ink-2: #fff; --dt-mute: #eef0ff; --dt-faint: #dfe2ff; --dt-blue: #d9ceff; --dt-blue-hi: #fff; --dt-blue-deep: #d9ceff; --dt-violet: #d9ceff;
   --dt-line: rgba(255, 255, 255, .9); --dt-line-2: rgba(255, 255, 255, .9); --dt-line-3: rgba(255, 255, 255, .3); --dt-track: rgba(22, 30, 90, .7);
-  --dt-tile: rgba(150, 160, 240, .3); --dt-tile-on: rgba(255, 255, 255, .3); --dt-field: rgba(22, 30, 90, .5);
+  --dt-tile: rgba(150, 160, 240, .3); --dt-tile-on: rgba(255, 255, 255, .3); --dt-field: rgba(22, 30, 90, .3);
   --dt-grad-primary: var(--dfr); --dt-grad-bar: linear-gradient(180deg, #ffe680, #f7c23a 60%, #e9a826);
   --r-lg: 20px; --r-md: 14px; --r-sm: 14px;
 }
@@ -111,7 +111,7 @@ body.s-on:not(.s-old) .s-btn.s-try-chip { border-radius: 14px !important; backgr
 body.s-on:not(.s-old) .s-btn.s-try-chip.on { background: rgba(70, 190, 96, .6) !important; color: #fff !important; border-color: #fff !important; }
 body.s-on:not(.s-old) .s-try-done { color: #fff; }
 body.s-on:not(.s-old) .s-panel.s-collapsed::after { background: var(--dfr); border: 2px solid rgba(255, 255, 255, .9); color: #fff; text-shadow: var(--ol); box-shadow: none; }
-body.s-on:not(.s-old) .s-field, body.s-on:not(.s-old) select.s-field, body.s-on:not(.s-old) .s-panel select.s-field { border: 2px solid rgba(255, 255, 255, .9) !important; border-radius: 14px; background-color: rgba(22, 30, 90, .5) !important; color: #fff !important; -webkit-text-fill-color: #fff; box-shadow: inset 0 1px 3px rgba(0, 0, 0, .3); text-shadow: none; }
+body.s-on:not(.s-old) .s-field, body.s-on:not(.s-old) select.s-field, body.s-on:not(.s-old) .s-panel select.s-field { border: 2px solid rgba(255, 255, 255, .9) !important; border-radius: 14px; background-color: rgba(22, 30, 90, .3) !important; color: #fff !important; -webkit-text-fill-color: #fff; box-shadow: inset 0 1px 3px rgba(0, 0, 0, .3); text-shadow: none; }
 body.s-on:not(.s-old) .s-field::placeholder { color: rgba(255, 255, 255, .7); -webkit-text-fill-color: rgba(255, 255, 255, .7); }
 body.s-on:not(.s-old) select option { color: #231d5a; background: #fff; -webkit-text-fill-color: #231d5a; text-shadow: none; }
 body.s-on:not(.s-old) .s-field:focus { border-color: #fff !important; box-shadow: 0 0 0 3px rgba(205, 185, 255, .6); }
@@ -126,3 +126,13 @@ body.s-on:not(.s-old) .s-steps li.s-now { border-color: #fff; background: rgba(2
 body.s-on:not(.s-old) .s-steps li:not(.s-now):not(.s-past) { opacity: .75; }
 body.s-on:not(.s-old) .s-steps li.s-past { color: #c9ffc0 !important; }
 body.s-on:not(.s-old) .s-field { color-scheme: dark; }   /* 날짜 · 시각 칸의 작은 아이콘도 흰색으로 */
+body.s-on:not(.s-old) .s-win, body.s-on:not(.s-old) .s-panel { -webkit-backdrop-filter: blur(8px) saturate(1.2); backdrop-filter: blur(8px) saturate(1.2); }
+/* 글씨도 도트 (사용자 2026-12-13: "텍스트도 도트로 가야지"): 앱에 있는 Galmuri11 = skin.css 의 "DT Dot" */
+body.s-on:not(.s-old) { --dt-font: "DT Dot", "DT Dot zh", "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", system-ui, sans-serif; }
+body.s-on:not(.s-old) .s-root, body.s-on:not(.s-old) .s-root * { font-family: var(--dt-font) !important; }
+/* 도트 프레임: demo_v3/dot.css 와 같은 테두리 그림(계단 모서리 · 남보라 외곽선 + 흰 선) 안에 비치는 유리 */
+body.s-on:not(.s-old) { --pf: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAwAAAAMCAYAAABWdVznAAAAZklEQVR4nGNkQAI6Smn/GbCAK/dmMcLYLMgKL9+diU09g64yw38UjSANMICu+D8UwG3HpxibJiaYICMjI9yd6IARSQ6ugVjARD8N/wl4GkWAlGCF26CrnI6iANkAmBwIoAQlMUkDAJrEYwuK6pw8AAAAAElFTkSuQmCC"); }
+body.s-on:not(.s-old) :is(.s-win, .s-panel, .s-btn, .s-home, .s-field, .s-opt, .s-segopt, .s-consent, .s-choice, .s-cell, .s-stat, .s-questcard, .s-sys, .s-lang) {
+  border: 4px solid transparent !important; border-image: var(--pf) 5 / 10px stretch !important; border-radius: 0 !important; image-rendering: pixelated; background-clip: padding-box !important; }
+body.s-on:not(.s-old) .s-panel.s-collapsed::after { border: 4px solid transparent; border-image: var(--pf) 5 / 10px stretch; border-radius: 0; image-rendering: pixelated; background-clip: padding-box; }
+body.s-on:not(.s-old) .s-steps li { border-radius: 0; }
