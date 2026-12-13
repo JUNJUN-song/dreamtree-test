@@ -3039,6 +3039,9 @@ const DreamTree = {
       const fI = Math.round(lg.ox / U) + ci, fJ = Math.round(lg.oy / U) + cj + 1, fK = Math.round(lg.oz / U) + ck;                                     // 꼭지 윗면(잎에 닿는 자리)의 유연성
       fr.push([lg.ox + ci * U, lg.oy + cj * U, lg.oz + ck * U, rng(), rng(), (fx.at(fI, fJ, fK) + fx.at(fI + 1, fJ, fK) + fx.at(fI, fJ, fK + 1) + fx.at(fI + 1, fJ, fK + 1)) / 1020]);
     });
+    /* 이전 섬 모습(사용자 2026-12-13: "퀘스트를 해결했는데 열매가 안 열려 있음, 즉각적으로 열려야"): 첫 열매가 수관 뒤쪽 자리에 달려 처음 시점에서 보이지 않았다.
+       열매가 달리는 순서를 처음 시점(카메라 방향 0.55)에서 잘 보이는 자리부터로 바꾼다. 자리 · 개수 · 순서값 자체는 그대로이고 어느 자리가 먼저인지만 바뀐다 */
+    if (LOOK_OLD) { const face = f => f[0] * Math.sin(0.55) + f[2] * Math.cos(0.55), rs = fr.map(f => f[3]).sort((p, q) => p - q); fr.slice().sort((p, q) => face(q) - face(p)).forEach((f, i) => { f[3] = rs[i]; }); }
     fr.sort((p, q) => p[3] - q[3]);
     let fruit = null;
     if (fr.length) {

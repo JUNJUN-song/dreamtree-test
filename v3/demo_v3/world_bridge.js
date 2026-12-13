@@ -12,7 +12,16 @@
   function inner() { try { return fr && fr.contentWindow && fr.contentWindow.DT_WORLD_ONLY || null; } catch (e) { return null; } }
   function live() { var I = inner(); return I && I.ready() ? I : null; }
   function levelNow() { var ST = window.DT_STORE, G = window.DT_LOGIC; if (view.level) return view.level; try { return ST && ST.state ? G.levelOf(ST.state.exp) : 0; } catch (e) { return 0; } }
-  function onTree() { var n = 0; view.fruits.forEach(function (f) { if (f.phase === "grow") n++; }); return n; }
+  // 열매는 퀘스트를 끝낸 그 자리에서 바로 나무에 달리고, 세계 화면에서 적어도 SHOW_MS 동안 달린 모습을 보인 뒤에 떨어진다
+  // (사용자 2026-12-13: "나무에 열매가 열려야 함. 즉각적으로"). 기록 화면을 오래 보다 돌아와도 열매가 이미 사라져 있지 않다. 화면 연출 값이고 규칙(완숙 시간 · P)은 그대로다.
+  var SHOW_MS = 12000, seenMs = {}, seenAt = 0;
+  function held(f) { return f.phase === "ground" && (seenMs[f.id] || 0) < SHOW_MS; }
+  function onTree() { var n = 0; view.fruits.forEach(function (f) { if (f.phase === "grow" || held(f)) n++; }); return n; }
+  function watch() {
+    var t = Date.now(), dt = Math.min(1500, t - (seenAt || t)), B = document.body.classList; seenAt = t;
+    if (!live() || B.contains("boot") || B.contains("menu") || B.contains("sheet") || document.hidden) return;
+    view.fruits.forEach(function (f) { if (f.phase === "grow" || f.phase === "ground") seenMs[f.id] = (seenMs[f.id] || 0) + dt; });
+  }
 
   // 안쪽 창(기존 앱)이 읽어 가는 값
   window.DT_V3_HOST = {
@@ -44,11 +53,11 @@
 
   function flush() {
     var I = live(); if (!I) return;
-    story();
+    story(); watch();
     var n = onTree(); if (n !== sentTree) { sentTree = n; I.fruit(n); }
     if (gifts > 0 && !I.swapping()) { I.post({ gift: gifts }); gifts = 0; }
     view.fruits.forEach(function (f) {                                          // 다 익어 떨어진 열매: 기존 세계의 먹으러 가기 → 잠시 뒤 P
-      if (f.phase !== "ground" || eating[f.id]) return;
+      if (f.phase !== "ground" || held(f) || eating[f.id]) return;
       eating[f.id] = 1; I.post({ petEat: 1 });
       setTimeout(function () { delete eating[f.id]; if (onEat) onEat(f.id); }, EAT_MS);
     });
@@ -62,7 +71,7 @@
         ks.forEach(function (k) { if (/^dreamtree\.v[13]\./.test(k) && k !== "dreamtree.v1.lang") localStorage.removeItem(k); });
         window.DT_STORE.reset(); history.replaceState(null, "", location.pathname); } catch (e) { /* 저장을 못 쓰는 기기: 그대로 연다 */ }
     }
-    fr.src = "../app/v3_world.html?v=19" + (/[?&]dev=1/.test(location.search) ? "&dev=1" : "");   // 판 번호: 고친 뒤에 예전 파일이 남아 보이지 않게
+    fr.src = "../app/v3_world.html?v=20" + (/[?&]dev=1/.test(location.search) ? "&dev=1" : "");   // 판 번호: 고친 뒤에 예전 파일이 남아 보이지 않게
     setInterval(flush, 1000);
   };
   W.setOptions = function (o) { var f = +o.fps === 30 ? 30 : 60, first = !opt.fps; opt.fps = f; var I = live(); if (I && !first) I.post({ fps: f }); };
