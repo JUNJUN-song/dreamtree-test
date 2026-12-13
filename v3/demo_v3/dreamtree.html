@@ -7,7 +7,7 @@
 <script>
 /* 올린 뒤 폰에 예전 화면이 남는 것을 막는다 (사용자 2026-12-13 "적용이 안되어있음": 이 문서가 10분 동안 기기에 저장돼 있었다).
    build.txt 를 저장 없이 읽어 이 문서의 번호와 다르면 새 주소로 다시 연다. 올릴 때마다 두 곳의 번호를 같이 올린다. */
-(function(){var B="20261213-11";try{fetch("build.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():"";}).then(function(t){t=(t||"").trim();
+(function(){var B="20261213-12";try{fetch("build.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():"";}).then(function(t){t=(t||"").trim();
   if(!t||t===B||new RegExp("[?&]b="+t+"(&|$)").test(location.search))return;var q=location.search.replace(/[?&]b=[^&]*/g,"").replace(/^&/,"?");location.replace(location.pathname+q+(q?"&":"?")+"b="+t+location.hash);}).catch(function(){});}catch(e){}})();
 </script>
 <link rel="stylesheet" href="demo.css?v=8">
@@ -29,7 +29,7 @@
 <script src="config.js?v=9"></script>
 <script src="logic.js?v=8"></script>
 <script src="store.js?v=7"></script>
-<script src="world_bridge.js?v=14"></script>
+<script src="world_bridge.js?v=15"></script>
 <script src="ui.js?v=11"></script>
 <script>/* 화면 정의를 받아 둔다: dt_screens.js 가 설정 화면을 감싸는 데 쓴다 */ (function () { var U = window.DT_UI, reg = U.screen; U.defs = {}; U.screen = function (n, d) { U.defs[n] = d; reg(n, d); }; })();</script>
 <script src="screens.js?v=7"></script>

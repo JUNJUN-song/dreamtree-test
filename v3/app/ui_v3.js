@@ -434,8 +434,7 @@
         done.textContent = staged ? tr("start.try.d" + Math.min(grown, 3)) : tr("start.try.done");
         if (grown >= 3) {   // the start button comes after the last growth has finished (the scene's own clock; 9 s at most)
           if (!staged) setTimeout(function () { begin.style.display = ""; }, 700);
-          else { var b0 = Date.now(); (function wait3() { var st = null; try { st = D.introState(); } catch (e) { st = null; }
-            if (!st || !st.on || Date.now() - b0 > 9000) { setTimeout(function () { begin.style.display = ""; }, 400); return; } setTimeout(wait3, 150); })(); }
+          else setTimeout(function () { begin.style.display = ""; }, 300);   // v3 (사용자 2026-12-13 "게임시작 버튼까지의 시간이 너무 오래걸림"): 나무가 다 자라기를 기다리지 않고 세 번째를 누르면 바로 버튼이 나온다(전에는 최대 9초 기다림)
         }   // the start button appears only after the three missions (user 2026-12-09)
       }
       var prog = el("div", { class: "s-try-prog", "aria-hidden": "true" }, [0, 1, 2].map(function () { return svgSpan("", S_IC.leaf, "i"); }));
@@ -497,13 +496,13 @@
         function openRest() {
           zoomIn(); if (shown || !tOpened) return; shown = true;
           if (tPanel) tPanel.classList.remove("s-collapsed"); tRest.forEach(function (n) { n.classList.remove("s-fold"); });
-          reveal(tRest, 140); tFit(); setTimeout(tFit, 200);
+          reveal(tRest, 50); tFit(); setTimeout(tFit, 200);
         }
         if (wait <= 140) openRest();
         else (function poll() {
           var st = null; try { st = SD.introState(); } catch (er) { st = null; }
-          if (!st || st.seed < 0 || st.seed > 1.85 || Date.now() - t0 > 6000) { if (Date.now() - t0 < 600 && st && st.seed < 0) { setTimeout(poll, 120); return; } openRest(); return; }
-          if (st && st.seed > 1.7) zoomIn();
+          if (!st || st.seed < 0 || st.seed > 1.2 || Date.now() - t0 > 2500) {   /* v3: 빛이 거의 닿으면 바로(1.85 → 1.2), 늦어도 2.5초(전 6초) */ if (Date.now() - t0 < 600 && st && st.seed < 0) { setTimeout(poll, 120); return; } openRest(); return; }
+          if (st && st.seed > 1.1) zoomIn();
           setTimeout(poll, 120);
         })();
       }
