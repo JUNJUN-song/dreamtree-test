@@ -183,9 +183,11 @@
   // admin preview: show the tree as it would be at level L (growth by level, decision 6, and G(L) after 60); data unchanged
   function preview(fr, L, k) {
     try {
-      var W = fr.contentWindow, r = Math.max(0, Math.min(1, (L - 1) / 59)) * (1 + 0.15 * Math.log(Math.max(1, k || 1)));
-      W.__dtPreview = L; W.dreamScene.set({ growth: 0.3 + 0.7 * Math.min(1, r), islandScale: islandFor(L) });   // the land of that level too, or the roots hang past the edge
-      return { growth: 0.3 + 0.7 * Math.min(1, r), G: bigG(L) };
+      /* the same law as the world (world_ui.js growthOf: square root of the level share, user 2026-12-20); the copy below only if that file is missing */
+      var W = fr.contentWindow, GL = window.DT_WORLD_UI && window.DT_WORLD_UI._logic, r = Math.sqrt(Math.max(0, Math.min(1, (L - 1) / 59))) * (1 + 0.15 * Math.log(Math.max(1, k || 1)));
+      var g = GL && GL.growthOf ? GL.growthOf(L, k) : 0.3 + 0.7 * Math.min(1, r);
+      W.__dtPreview = L; W.dreamScene.set({ growth: g, islandScale: islandFor(L) });   // the land of that level too, or the roots hang past the edge
+      return { growth: g, G: bigG(L) };
     } catch (e) { return null; }
   }
   window.DT_WORLD_LINK = { apply: apply, preview: preview, bigG: bigG, ELEMENT_KO: ELEMENT_KO, LEAF: LEAF, GROUND: GROUND };

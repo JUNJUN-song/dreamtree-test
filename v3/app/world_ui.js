@@ -19,10 +19,13 @@
   ];
 
   // ---------------------------------------------------------------- pure parts (tests/check_world_logic.js)
-  // tree size by level (decision 6): in proportion up to Lv 60; the scene's own range is 0.3..1
-  function ratioOf(L) { return Math.max(0, Math.min(1, (L - 1) / 59)); }
+  // tree size by level (decision 6, changed by the user 2026-12-20: "레벨 하나에 나무가 더 눈에 띄게 자라도록 … 성장량을 변경해 줘"):
+  // the share grows as the square root of the level share - fast while the tree is young, slower as it matures.
+  // Lv 1 = 0 and Lv 60 = 1 stay (the scene's own range is 0.3..1; the tree scale G(L) after Lv 60, master spec 05, is unchanged).
+  // Earlier: in proportion, (L - 1)/59 (about one block of height per level; backup/world_ui_pre_sqrtgrowth_20261220.js).
+  function ratioOf(L) { return Math.sqrt(Math.max(0, Math.min(1, (L - 1) / 59))); }
   // tree size (decision 6 by level) with the Core's own-growth amplitude k (F-own, k = 1 + g >= 1, decision 70):
-  // size share = min(1, (L - 1)/59 x (1 + 0.15 ln k)) - the main agent's demo rule (decision 141 follow-up: "니가 정해서")
+  // size share = min(1, sqrt((L - 1)/59) x (1 + 0.15 ln k)) - the main agent's demo rule (decision 141 follow-up: "니가 정해서")
   function growthOf(L, k) { var r = ratioOf(L) * (1 + 0.15 * Math.log(Math.max(1, k || 1))); return 0.3 + 0.7 * Math.min(1, r); }
   function growthPct(L) { return Math.round(100 * ratioOf(L)); }
   // local month, northern hemisphere
