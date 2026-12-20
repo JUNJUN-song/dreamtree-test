@@ -153,3 +153,54 @@ body.s-on:not(.s-old) .s-root.s-touch.s-worldview::before { background-image: li
 .s-opline { margin: 9px 0 0; font-size: 15.5px; line-height: 1.6; text-align: center; word-break: keep-all; }
 .s-opline.s-op1 { font-size: 17px; margin-top: 14px; }
 .s-opline + .s-btn.s-go { margin-top: 18px; }
+/* ===== 첫 화면과 오프닝 연출을 나눔 (사용자 2026-12-20: "오프닝 대사는 연출로 분리하는 게 좋겠어") =====
+   첫 화면(.s-tv): 큰 반투명 판 없이 살아 있는 세계 위에 제목 · 소개 한 줄 · 세 가지 미션 · GAME START · 언어가 떠 있다(판은 자리만 잡고 보이지 않는다).
+   오프닝(.s-op): 세계가 천천히 어두워지고 대사가 한 화면에 한 문장씩. 문장 뒤 판 · 배경색 없음. 글씨는 기존 도트 글꼴(DT Dot) + 흰 글씨 + 남보라 테두리.
+   움직임은 투명도 · 위치 전환만 쓴다(흐림 필터 없음: 폰에서 끊기지 않게). */
+body.s-on:not(.s-old) .s-root.s-tv > .s-top { display: none; }
+body.s-on:not(.s-old) .s-root.s-tv .s-stage { justify-content: flex-start; padding-top: calc(env(safe-area-inset-top, 0px) + 7vh); }
+body.s-on:not(.s-old) .s-root.s-tv .s-panel { flex: 1 1 auto; display: flex; flex-direction: column; justify-content: space-between; gap: 12px; padding: 0 14px !important;
+  background: none !important; border: 0 !important; border-image: none !important; border-radius: 0 !important; box-shadow: none !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important; animation: none !important; pointer-events: none; }
+body.s-on:not(.s-old) .s-root.s-tv .s-panel > * { pointer-events: auto; }
+body.s-on:not(.s-old) .s-root.s-tv.s-tv-a .s-stage { pointer-events: auto; cursor: pointer; -webkit-tap-highlight-color: transparent; }   /* first look: a tap anywhere starts */
+.s-tv-top { text-align: center; animation: s-tv-float 5.5s ease-in-out infinite; }
+@keyframes s-tv-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+body.s-on:not(.s-old) .s-root.s-tv .s-title { margin: 0 !important; font-size: clamp(44px, 13.5vw, 62px) !important; line-height: 1.08 !important; cursor: pointer; -webkit-tap-highlight-color: transparent;
+  text-shadow: 3px 0 0 #2c2266, -3px 0 0 #2c2266, 0 3px 0 #2c2266, 0 -3px 0 #2c2266, 3px 3px 0 #2c2266, -3px 3px 0 #2c2266, 3px -3px 0 #2c2266, -3px -3px 0 #2c2266,
+    0 6px 0 #2c2266, 0 0 26px rgba(222, 206, 255, .95), 0 0 56px rgba(160, 140, 255, .55) !important; }
+body.s-on:not(.s-old) .s-root.s-tv .s-lead { margin: 14px auto 0 !important; max-width: 22em; font-size: 16px !important; line-height: 1.5; word-break: keep-all; }
+.s-tv-bot { display: flex; flex-direction: column; align-items: center; width: 100%; max-width: 420px; margin: 0 auto; }
+.s-tv-bot > .s-try { width: 100%; box-sizing: border-box; }
+.s-tv-hint { margin: 0 0 6px; font-size: 16px; letter-spacing: .04em; animation: s-tv-blink 1.8s ease-in-out infinite; }
+@keyframes s-tv-blink { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
+.s-root.s-tv:not(.s-tv-a) .s-tv-hint { display: none; }
+.s-root.s-tv.s-tv-a :is(.s-try, .s-try-prog, .s-try-done, .s-tv-go) { display: none !important; }
+body.s-on:not(.s-old) .s-root.s-tv .s-btn.s-tv-go { width: auto; min-width: min(260px, 80vw); margin: 10px auto 0; padding: 14px 30px; font-size: 19px !important; letter-spacing: .08em; transition: opacity .7s ease, transform .7s ease; }
+body.s-on:not(.s-old) .s-root.s-tv .s-btn.s-tv-go.s-tv-wait { visibility: hidden; opacity: 0; transform: translateY(6px); }   /* 자리는 비워 두고 안 보이게: 세 번째 미션 뒤 그 자리에서 서서히 */
+body.s-on:not(.s-old) .s-root.s-tv .s-lang { margin-top: 14px; }
+@media (prefers-reduced-motion: reduce) { .s-tv-top, .s-tv-hint { animation: none; } }
+/* Opening */
+.s-root.s-op-on .s-stage { opacity: 0; pointer-events: none !important; transition: opacity .8s ease; }
+.s-op { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; cursor: pointer; outline: none; -webkit-tap-highlight-color: transparent; }
+.s-op-veil { position: absolute; inset: 0; opacity: 0; transition: opacity 2.6s ease;
+  background: radial-gradient(120% 85% at 50% 42%, rgba(26, 18, 66, .66) 0%, rgba(10, 7, 32, .9) 72%, rgba(6, 4, 22, .95) 100%); }
+.s-op.on .s-op-veil { opacity: 1; }
+.s-op-mid { position: relative; display: flex; flex-direction: column; align-items: center; width: min(88vw, 440px); margin-top: -4vh; transition: opacity .55s ease; }
+body.s-on:not(.s-old) .s-op .s-op-line { display: flex; align-items: center; justify-content: center; min-height: 3.4em; margin: 0; text-align: center; word-break: keep-all;
+  font-size: clamp(18px, 5.3vw, 22px); line-height: 1.7; opacity: 0; transform: translateY(10px); transition: opacity 1s ease, transform 1.2s ease;
+  text-shadow: var(--ol), 0 0 18px rgba(196, 176, 255, .6) !important; }
+body.s-on:not(.s-old) .s-op .s-op-line.in { opacity: 1; transform: none; }
+body.s-on:not(.s-old) .s-op .s-op-line.out { opacity: 0; transform: translateY(-8px); transition: opacity .45s ease, transform .45s ease; }
+.s-op-more { display: block; width: 0; height: 0; margin: 16px auto 0; border-left: 7px solid transparent; border-right: 7px solid transparent; border-top: 9px solid #fff;
+  filter: drop-shadow(0 0 4px rgba(214, 196, 255, .9)); opacity: 0; transition: opacity .5s ease; }
+.s-op-more.in { opacity: 1; animation: s-op-bob 1.4s ease-in-out infinite; }
+@keyframes s-op-bob { 0%, 100% { transform: translateY(0); opacity: 1; } 50% { transform: translateY(4px); opacity: .45; } }
+body.s-on:not(.s-old) .s-op .s-btn.s-op-go { width: auto; min-width: min(260px, 78vw); margin: 22px auto 0; padding: 14px 26px; font-size: 18px !important;
+  opacity: 0; visibility: hidden; transform: translateY(8px); transition: opacity .8s ease, transform .8s ease, visibility 0s linear .8s; }
+body.s-on:not(.s-old) .s-op .s-btn.s-op-go.in { opacity: 1; visibility: visible; transform: none; transition: opacity .8s ease, transform .8s ease; }
+.s-op-skip { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 10px); right: 8px; min-height: 40px; padding: 8px 12px; border: 0; background: none; cursor: pointer;
+  color: #fff; font-size: 14px; letter-spacing: .04em; opacity: .8; text-shadow: var(--ol); transition: opacity .55s ease; -webkit-tap-highlight-color: transparent; }
+.s-op-skip:hover, .s-op-skip:focus-visible { opacity: 1; }
+.s-op.bye .s-op-mid, .s-op.bye .s-op-skip { opacity: 0; }
+@media (prefers-reduced-motion: reduce) { .s-op-veil, .s-op .s-op-line, .s-op-more, body.s-on:not(.s-old) .s-op .s-btn.s-op-go { transition: none !important; animation: none !important; } }

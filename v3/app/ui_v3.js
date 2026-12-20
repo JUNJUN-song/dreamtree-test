@@ -350,6 +350,46 @@
     skipper = all;
     later(step, gap);
   }
+  /* 오프닝 연출 (사용자 2026-12-20: "GAME START를 누르면 세계가 천천히 어두워지고 음악과 함께 대사가 한 문장씩 등장해"): 첫 화면의 글과 버튼이 사라지고
+     세계 위에 어두운 막이 2.6초 동안 천천히 내려앉는다(세계는 그 뒤에서 계속 움직인다). 음악(v3_start.js DT_V3_SOUND.music)이 함께 시작한다.
+     대사는 한 화면에 한 문장씩, 문장 뒤에 판 · 배경색이 없다. 화면 어디를 눌러도 다음 문장(막 나온 문장은 0.5초 동안 누름을 받지 않는다: 두 번 눌러
+     넘어가는 일을 막는다). 마지막 문장 아래 [이야기를 시작한다]. 오른쪽 위 건너뛰기는 언제든. 처음 실행할 때만 나온다(OP_KEY = "seen" 을 적는다;
+     미리보기 ?opening 은 늘 나오고 아무것도 적지 않는다). 그림은 투명도 · 위치 전환만 쓴다(폰에서 끊기지 않게, 흐림 필터 없음). */
+  var OP_KEY = "dreamtree.v3.opening", TV_LIFT = 0.13;   // TV_LIFT: 새 첫 화면에서 세계를 올리는 몫(화면 높이에 곱한다)
+  function opSeen() { try { return localStorage.getItem(OP_KEY) === "seen"; } catch (e) { return false; } }
+  function playOpening(root, finish) {
+    var N = 5, at = -1, t0 = 0, ended = false, M = window.DT_V3_SOUND && window.DT_V3_SOUND.music;
+    var line = el("p", { class: "s-op-line", "aria-live": "polite" }), more = el("i", { class: "s-op-more", "aria-hidden": "true" });
+    var goB = el("button", { class: "s-btn s-go s-op-go", type: "button", text: tr("start.op.go"), disabled: "" });
+    var skip = el("button", { class: "s-op-skip", type: "button", text: tr("start.op.skip") + " \u00bb" });
+    var box = el("div", { class: "s-op", tabindex: "-1" }, [el("div", { class: "s-op-veil", "aria-hidden": "true" }), el("div", { class: "s-op-mid" }, [line, more, goB]), skip]);
+    function say(i) {
+      at = i; t0 = Date.now(); line.textContent = tr("start.op.l" + (i + 1)); line.className = "s-op-line"; void line.offsetWidth; line.className = "s-op-line in"; more.className = "s-op-more";
+      if (i < N - 1) later(function () { if (at === i && !ended) more.className = "s-op-more in"; }, reduced() ? 0 : 1100);
+      else later(function () { if (!ended) { goB.disabled = false; goB.classList.add("in"); } }, reduced() ? 0 : 1000);
+    }
+    function next() {
+      if (ended || at < 0 || at >= N - 1 || Date.now() - t0 < 500) return;   // the last line waits for its button
+      var i = at; at = -1; line.className = "s-op-line out"; more.className = "s-op-more";
+      later(function () { if (!ended) say(i + 1); }, reduced() ? 0 : 450);
+    }
+    function end() {
+      if (ended) return; ended = true; keyHandler = null;
+      if (!OPENING_DEMO) try { localStorage.setItem(OP_KEY, "seen"); } catch (e) { /* private mode: it shows again next time */ }
+      try { if (M) M.stop(1.6); } catch (e) { /* sound is optional */ }
+      box.classList.add("bye"); later(finish, reduced() ? 0 : 650);
+    }
+    box.addEventListener("click", function (e) { e.stopPropagation(); if (e.target === skip || e.target === goB) { if (e.target === skip || !goB.disabled) end(); return; } next(); });
+    keyHandler = function (ev) {
+      if (ev.key === "Escape") { ev.preventDefault(); end(); }
+      else if (ev.key === "Enter" || ev.key === " " || ev.key === "ArrowRight") { ev.preventDefault(); if (at >= N - 1 && !goB.disabled) end(); else next(); }
+    };
+    skipper = null;
+    root.classList.add("s-op-on"); root.appendChild(box); void box.offsetWidth; box.classList.add("on");
+    try { box.focus({ preventScroll: true }); } catch (e) { /* old browsers */ }
+    try { if (M) M.start(); } catch (e) { /* sound is optional */ }
+    later(function () { if (!ended) say(0); }, reduced() ? 200 : 2000);
+  }
   // progress bar from one fraction to another (the move is drawn when motion is allowed)
   function bar(from, to) {
     var fill = el("i", { class: "s-fill" }), b = el("div", { class: "s-bar", "aria-hidden": "true" }, [fill]);
@@ -552,8 +592,8 @@
           X.rise(0, window.innerWidth, window.innerHeight * 0.55, ["#c8a8ff", "#a6c4ff", "#ffdc95"], 18 + 10 * grown); } catch (e) { /* effects are optional */ } }
         done.textContent = staged ? tr("start.try.d" + Math.min(grown, 3)) : tr("start.try.done");
         if (grown >= 3) {   // the start button comes after the last growth has finished (the scene's own clock; 9 s at most)
-          if (!staged) setTimeout(function () { begin.style.display = ""; }, 700);
-          else setTimeout(function () { begin.style.display = ""; }, 300);   // v3 (사용자 2026-12-13 "게임시작 버튼까지의 시간이 너무 오래걸림"): 나무가 다 자라기를 기다리지 않고 세 번째를 누르면 바로 버튼이 나온다(전에는 최대 9초 기다림)
+          if (!staged) setTimeout(function () { begin.style.display = ""; begin.classList.remove("s-tv-wait"); }, 700);
+          else setTimeout(function () { begin.style.display = ""; begin.classList.remove("s-tv-wait"); }, 300);   // v3 (사용자 2026-12-13 "게임시작 버튼까지의 시간이 너무 오래걸림"): 나무가 다 자라기를 기다리지 않고 세 번째를 누르면 바로 버튼이 나온다(전에는 최대 9초 기다림)
         }   // the start button appears only after the three missions (user 2026-12-09)
       }
       var prog = el("div", { class: "s-try-prog", "aria-hidden": "true" }, [0, 1, 2].map(function () { return svgSpan("", S_IC.leaf, "i"); }));
@@ -564,26 +604,39 @@
         b.addEventListener("click", function () { grow(b); });
         return b;
       }));
+      /* 첫 화면과 오프닝을 나눈다 (사용자 2026-12-20: "오프닝 대사를 인터페이스에 전부 넣어버렸어. 그래서 게임 시작 화면이 설명문처럼 보여.",
+         "오프닝 대사는 연출로 분리하는 게 좋겠어"). 새 첫 화면(NEWT) = 살아 움직이는 세계 위에 뜬 제목 · 소개 한 줄 · 세 가지 미션(예전 방식: 누를 때마다
+         나무가 자란다) · GAME START · 언어. 큰 반투명 판은 없다(판은 자리만 잡고 보이지 않는다, css/start_v3.css 의 .s-tv).
+         GAME START → 처음 한 번만 오프닝 연출(playOpening: 대사 다섯 줄을 한 화면에 한 줄씩) → 근원 등록. 주소에 oldstart=1 을 붙인 예전 화면은 그대로다. */
+      var NEWT = !OLD_START, starting = false;
       window.DT_INTRO_RESET = function () {   // tuning panel: the three buttons and the tree back to the first state
         grown = 0; done.textContent = ""; begin.style.display = "none"; Array.prototype.forEach.call(prog.children, function (i) { i.classList.remove("on"); });
         Array.prototype.forEach.call(chips.querySelectorAll("button"), function (b) { b.disabled = false; b.classList.remove("on"); });
         try { var RD = document.querySelector("iframe.s-world").contentWindow.dreamScene; RD.set({ growth: 0.3 }); if (RD.snap) RD.snap(); if (RD.intro) { RD.intro(0); if (RD.zoomTo) RD.zoomTo(1, 0.6); } } catch (e) { /* scene not ready */ }
-        tOpened = false; tTitle.classList.add("s-call"); if (tPanel) tPanel.classList.add("s-collapsed"); tRest.forEach(function (n) { n.classList.add("s-fold"); });
+        tOpened = false;
+        if (NEWT) { begin.style.display = ""; begin.classList.add("s-tv-wait"); if (troot) troot.classList.add("s-tv-a"); return; }
+        tTitle.classList.add("s-call"); if (tPanel) tPanel.classList.add("s-collapsed"); tRest.forEach(function (n) { n.classList.add("s-fold"); });
       };
-      var begin = el("button", { class: "s-btn s-go", type: "button", text: tr("start.begin"), onclick: function () { go(); } });
+      function startGame() {   // GAME START: the opening plays on the first run only (the preview link ?opening always shows it and writes nothing)
+        if (starting) return; starting = true;
+        if (!OPENING_DEMO && opSeen()) { go(); return; }
+        playOpening(troot, function () { go(); });
+      }
+      var begin = el("button", { class: "s-btn s-go" + (NEWT ? " s-tv-go" : ""), type: "button", text: tr(NEWT ? "start.gamestart" : "start.begin"), onclick: function () { if (NEWT) startGame(); else go(); } });
       begin.style.display = "none";   // shown after all three missions are done (user 2026-12-09)
-      /* v4 확정 오프닝 (사용자 2026-12-20): 다섯 줄과 버튼 하나. 입력칸도 점수도 없다. 버튼을 누르면 근원 등록으로 간다.
-         예전의 "세 가지를 눌러 나무 키우기"(+EXP 표시가 있었다)는 새 시작에서 나오지 않는다(주소에 oldstart=1 을 붙이면 예전 화면). */
-      var V4OPEN = !OLD_START;
-      var opLines = [1, 2, 3, 4, 5].map(function (n) { return el("p", { class: "s-opline" + (n === 1 ? " s-op1" : ""), text: tr("start.op.l" + n) }); });
-      var opGo = el("button", { class: "s-btn s-go", type: "button", text: tr("start.op.go"), onclick: function () { go(); } });
-      var nodes = V4OPEN ? [el("h1", { class: "s-title", text: tr("start.title") })].concat(opLines, [opGo]) : [el("h1", { class: "s-title", text: tr("start.title") }), el("p", { class: "s-lead", text: tr("start.lead") }),
-                   chips, OLD_START ? null : prog, done,   /* the prompt line above the chips was removed (user 2026-12-04: the panel was cut off at the bottom on a phone) */
-                   begin];
-      var pick = langPicker();
-      if (pick) nodes.push(pick);
-      var troot = show({ world: "scene/dream_block_dt.html?r=1211w#embed&world=pure&growth=0.3&level=1&time=" + (OLD_START ? "evening" : "day") + "&genesis=0&slimes=0&fruit=0&pets=0&character=none&intro=0" + (V4OPEN ? "&sky=lilac" : "") + NOBUILD() }, nodes);   /* the title has the tree and the island only (user 2026-12-09); pets come after the registration */   // the app scene (it has the resonance light wave); no build buttons, the view can be turned and zoomed
-      if (troot && troot.classList) troot.classList.add("s-touch");   // the title opens at dusk with clouds (user 2026-12-04: "황혼이 더 좋음", "구름이라도")
+      if (NEWT) { begin.style.display = ""; begin.classList.add("s-tv-wait"); }   // 새 첫 화면: 버튼 자리를 미리 비워 둔다(안 보임) — 버튼이 나올 때 미션 줄이 위로 튀지 않고 그 자리에서 버튼만 서서히 나타난다
+      var tTitle = el("h1", { class: "s-title", text: tr("start.title") }), lead = el("p", { class: "s-lead", text: tr("start.lead") }), pick = langPicker(), nodes, tRest;
+      if (NEWT) {
+        tRest = [chips, prog];
+        nodes = [el("div", { class: "s-tv-top" }, [tTitle, lead]),
+                 el("div", { class: "s-tv-bot" }, [el("p", { class: "s-tv-hint", "aria-hidden": "true", text: tr("start.tap") }), chips, prog, done, begin, pick])];
+      } else {
+        nodes = [tTitle, lead, chips, done, begin];   /* the prompt line above the chips was removed (user 2026-12-04: the panel was cut off at the bottom on a phone) */
+        if (pick) nodes.push(pick);
+        tRest = nodes.slice(1);
+      }
+      var troot = show({ world: "scene/dream_block_dt.html?r=1211w#embed&world=pure&growth=0.3&level=1&time=" + (OLD_START ? "evening" : "day") + "&genesis=0&slimes=0&fruit=0&pets=0&character=none&intro=0" + (NEWT ? "&sky=lilac" : "") + NOBUILD() }, nodes);   /* the title has the tree and the island only (user 2026-12-09); pets come after the registration */   // the app scene (it has the resonance light wave); no build buttons, the view can be turned and zoomed
+      if (troot && troot.classList) { troot.classList.add("s-touch"); if (NEWT) { troot.classList.add("s-tv"); troot.classList.add("s-tv-a"); } }   // the title opens at dusk with clouds (user 2026-12-04: "황혼이 더 좋음", "구름이라도")
       var tries = 0, ti = setInterval(function () {
         tries++;
         try { document.querySelector("iframe.s-world").contentWindow.dreamScene.set({ cloud: 0 }); clearInterval(ti); } catch (e) { if (tries > 40) clearInterval(ti); }
@@ -597,14 +650,19 @@
         var fr = troot && troot.querySelector("iframe.s-world"), p = troot && troot.querySelector(".s-panel");
         if (!fr || !p) return;
         if (window.innerWidth > 600) { fr.style.height = ""; fr.style.transform = ""; return; }
-        var H = window.innerHeight, pt = p.getBoundingClientRect().top;
+        var H = window.innerHeight;
+        if (NEWT) { fr.style.height = H + "px"; fr.style.transform = "translateY(-" + Math.round(TV_LIFT * H) + "px)"; return; }   // 새 첫 화면: 판이 없으므로 제목과 아래 버튼 사이에 섬이 오도록 늘 같은 만큼(화면 높이의 몫)만 올린다 — 버튼이 늘어도 세계가 움직이지 않는다
+        var pt = p.getBoundingClientRect().top;
         fr.style.height = H + "px"; fr.style.transform = "translateY(-" + Math.max(0, Math.min(Math.round(0.56 * H + 0.2 * H - pt + 10 + 0.09 * H), Math.round(0.22 * H - 40))) + "px)";   /* never lift so far that a grown tree is cut at the top: the island underside may go behind the panel (user 2026-12-04) */   /* lift only as far as needed: the island bottom (about 0.2 of the height below its centre) stays above the panel */
       }
       window.addEventListener("resize", tFit); [100, 600, 1500].forEach(function (ms) { setTimeout(tFit, ms); });
-      var tTitle = nodes[0], tRest = nodes.slice(1), tOpened = false;
-      tRest.forEach(function (n) { n.classList.add("s-fold"); });
-      var tPanel = troot && troot.querySelector(".s-panel"); if (tPanel) { tPanel.classList.add("s-collapsed"); tPanel.setAttribute("data-tap", OLD_START ? "" : tr("start.tap")); }
-      tTitle.classList.add("s-call"); tTitle.setAttribute("role", "button"); tTitle.setAttribute("tabindex", "0");
+      var tOpened = false, tPanel = troot && troot.querySelector(".s-panel");
+      if (!NEWT) {
+        tRest.forEach(function (n) { n.classList.add("s-fold"); });
+        if (tPanel) { tPanel.classList.add("s-collapsed"); tPanel.setAttribute("data-tap", ""); }
+        tTitle.classList.add("s-call");
+      }
+      tTitle.setAttribute("role", "button"); tTitle.setAttribute("tabindex", "0");
       function tOpen(e) {
         if (e) { e.stopPropagation(); if (e.preventDefault && e.type === "keydown") e.preventDefault(); }
         if (tOpened) return; tOpened = true;
@@ -619,8 +677,9 @@
         function zoomIn() { if (zoomed || !tOpened) return; zoomed = true; try { if (SD && SD.zoomTo) SD.zoomTo(0.42, 0.9); } catch (er) { /* optional */ } }   // after the light is in the ground, so the light falls inside one still frame
         function openRest() {
           zoomIn(); if (shown || !tOpened) return; shown = true;
+          if (NEWT) { troot.classList.remove("s-tv-a"); reveal(tRest, 140); return; }   // 새 첫 화면: "눌러서 시작해요" 가 빠지고 세 가지 미션이 아래에 나온다
           if (tPanel) tPanel.classList.remove("s-collapsed"); tRest.forEach(function (n) { n.classList.remove("s-fold"); });
-          reveal(tRest, V4OPEN ? 700 : 50); tFit(); setTimeout(tFit, 200);
+          reveal(tRest, 50); tFit(); setTimeout(tFit, 200);
         }
         if (wait <= 140) openRest();
         else (function poll() {
@@ -632,7 +691,8 @@
       }
       tTitle.addEventListener("click", tOpen);
       tTitle.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") tOpen(e); });
-      reveal([tTitle], 300);
+      if (NEWT && troot) troot.addEventListener("click", function (e) { if (!tOpened && troot.classList.contains("s-tv-a")) tOpen(e); });   // 새 첫 화면: 화면 어디를 눌러도 시작(언어 고르기는 빼고)
+      reveal(NEWT ? nodes : [tTitle], 300);
     },
     origin: function () {
       var MODES = ["eight", "six", "none"], NUM = { eight: "8", six: "6", none: "5" };
