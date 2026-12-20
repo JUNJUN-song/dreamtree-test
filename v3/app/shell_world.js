@@ -52,16 +52,64 @@
   }
   /* v4 (사용자 2026-12-20: "세계 → 나무를 처음 터치"): 장면은 누른 곳이 무엇인지 알려 주지 않는다(장면 파일은 고치지 않는다).
      그래서 끌지 않고 짧게 톡 누른 자리가 화면 가운데(처음 시점에서 나무가 서 있는 자리)면 나무를 누른 것으로 보고 바깥 창에 알린다. 어림 판정이다. */
+  /* 나무 터치 (v5.2 7장, 사용자 2026-12-20): 화면 가운데 근사 영역을 없애고, 지금 화면에 실제로 보이는 나무를 눌렀는지 본다.
+     카메라에서 누른 점으로 광선을 쏜다(three.js Raycaster). 나무(줄기 · 가지 · 잎 덩어리)가 맞고, 그보다 앞에서 가린 물체가 없을 때만 반응한다.
+     - 빈 가운데 · 가지 사이 빈틈: 나무가 맞지 않는다 → 반응 없음. 용사 · 바위 · 땅 · 다른 블록이 앞을 가리면 → 반응 없음. UI 가 덮은 곳은 장면까지 누름이 오지 않는다.
+     - 셰이더가 자리를 정하는 인스턴스 기하(꽃 · 열매 · 슬라임 · 효과)와 반투명 · 하늘 안쪽 면 · 점 · 선 · 스프라이트는 판정에 넣지 않는다(자리를 알 수 없거나 가리지 않는 것).
+     - 끌기 · 두 손가락(핀치) · 길게 누르기 · 취소된 누름은 누름으로 세지 않는다. 확대 · 회전 · 화면 크기가 바뀌어도 그 순간의 카메라로 판정한다.
+     장면 파일은 고치지 않는다: 첫 그리기에서 장면과 카메라를 받아 둔다(debug.Post.render 를 한 번 감쌌다가 되돌린다). */
+  function grab(w) {
+    try {
+      var P = w.dreamScene && w.dreamScene.debug && w.dreamScene.debug.Post; if (!P || w.__v3pickWrap) return;
+      w.__v3pickWrap = true; var orig = P.render;
+      P.render = function (sc, cam) { w.__v3pick = { scene: sc, camera: cam }; P.render = orig; return orig.apply(this, arguments); };
+    } catch (e) { /* 장면을 읽지 못함 */ }
+  }
+  function shown(o) { for (var p = o; p; p = p.parent) if (!p.visible) return false; return true; }
+  function under(o, g) { for (var p = o; p; p = p.parent) if (p === g) return true; return false; }
+  function solid(w, o) {                          // 화면에서 실제로 앞을 가리는 물체인가
+    if (!o.isMesh || !shown(o) || (o.geometry && o.geometry.isInstancedBufferGeometry)) return false;
+    var ms = Array.isArray(o.material) ? o.material : [o.material];
+    return ms.some(function (m) { return m && m.visible !== false && m.colorWrite !== false && !m.transparent && !(m.opacity < 0.99) && m.side !== w.THREE.BackSide; });
+  }
+  function pickAt(w, cx, cy) {
+    var c = w.__v3pick, ds = w.dreamScene, T = ds && ds.debug && ds.debug.DreamTree, TH = w.THREE;
+    if (!c || !T || !T.group || !TH || !shown(T.group)) return { tree: false, why: "no-tree" };
+    var cv = w.document.querySelector("canvas"), r = cv ? cv.getBoundingClientRect() : { left: 0, top: 0, width: w.innerWidth, height: w.innerHeight };
+    var nd = new TH.Vector2(((cx - r.left) / Math.max(1, r.width)) * 2 - 1, -((cy - r.top) / Math.max(1, r.height)) * 2 + 1);
+    var rc = w.__v3rc || (w.__v3rc = new TH.Raycaster()); rc.setFromCamera(nd, c.camera); rc.near = c.camera.near || 0; rc.far = c.camera.far || Infinity;
+    var parts = [T.wood, T.foliage].filter(function (o) { return o; }), hit = null;
+    rc.intersectObjects(parts, true).some(function (h) { var o = h.object; if (o.isMesh && shown(o) && !(o.geometry && o.geometry.isInstancedBufferGeometry)) { hit = h; return true; } return false; });
+    if (!hit) return { tree: false, why: "miss" };
+    rc.far = hit.distance - 0.01;                // 나무보다 앞에서 가린 것이 있는가 (나무 자신은 빼고)
+    var by = null;
+    rc.intersectObject(c.scene, true).some(function (h) { if (under(h.object, T.group) || !solid(w, h.object)) return false; by = h; return true; });
+    rc.far = c.camera.far || Infinity;
+    if (by) return { tree: false, why: "covered", by: by.object.name || by.object.type, dist: +by.distance.toFixed(2), treeDist: +hit.distance.toFixed(2) };
+    return { tree: true, part: under(hit.object, T.wood) ? "wood" : "leaves", dist: +hit.distance.toFixed(2) };
+  }
+  var taps = 0;
   function watchTaps(f) {
     try {
-      var w = f.contentWindow, d = w.document, st = null; if (d.__v3tap) return; d.__v3tap = true;
-      d.addEventListener("pointerdown", function (e) { st = { x: e.clientX, y: e.clientY, t: e.timeStamp }; }, true);
-      d.addEventListener("pointerup", function (e) {
-        if (!st) return; var dx = e.clientX - st.x, dy = e.clientY - st.y, dt = e.timeStamp - st.t; st = null;
-        if (dx * dx + dy * dy > 100 || dt > 450) return;
-        var x = e.clientX / Math.max(1, w.innerWidth), y = e.clientY / Math.max(1, w.innerHeight);
-        if (Math.abs(x - 0.5) < 0.3 && y > 0.2 && y < 0.72) tell("treeTap");
+      var w = f.contentWindow, d = w.document; grab(w); if (d.__v3tap) return; d.__v3tap = true;
+      var down = {}, n = 0, st = null, multi = false;
+      d.addEventListener("pointerdown", function (e) {
+        if (!down[e.pointerId]) { down[e.pointerId] = 1; n++; }
+        if (n === 1 && !multi && (e.pointerType !== "mouse" || e.button === 0)) st = { id: e.pointerId, x: e.clientX, y: e.clientY, t: e.timeStamp, moved: false };
+        else { multi = n > 1; st = null; }       // 두 번째 손가락: 이 몸짓은 누름이 아니다(모두 뗄 때까지)
       }, true);
+      d.addEventListener("pointermove", function (e) { if (st && st.id === e.pointerId) { var dx = e.clientX - st.x, dy = e.clientY - st.y; if (dx * dx + dy * dy > 100) st.moved = true; } }, true);
+      function end(e, cancel) {
+        if (down[e.pointerId]) { delete down[e.pointerId]; n = Math.max(0, n - 1); }
+        var s = st; if (n === 0) multi = false;
+        if (!s || s.id !== e.pointerId) return;
+        st = null; if (cancel || s.moved) return;
+        var dx = e.clientX - s.x, dy = e.clientY - s.y; if (dx * dx + dy * dy > 100 || e.timeStamp - s.t > 450) return;
+        grab(w); var h = pickAt(w, e.clientX, e.clientY); w.__v3lastPick = h;
+        if (h.tree) { taps++; tell("treeTap"); }
+      }
+      d.addEventListener("pointerup", function (e) { end(e, false); }, true);
+      d.addEventListener("pointercancel", function (e) { end(e, true); }, true);
     } catch (e) { /* 장면 창을 읽지 못함: 나무 대화는 성장 목표에서 열 수 있다 */ }
   }
   function onReady(e) {
@@ -134,7 +182,10 @@
 
   window.DT_SHELL2 = { mount: mount, refresh: refresh, alive: alive, go: function () { /* 화면 이동은 바깥 창의 몫 */ }, KO: {},
     state: function () { return { open: false, view: "world", building: false }; }, close: function () { }, open: function () { } };
-  window.DT_WORLD_ONLY = { sync: sync, post: post, fruit: fruit, snapshot: snapshot, fortune: fortune, scene: scene,
+  // 확인용: 장면 창 좌표 (x, y) 를 누르면 무엇이 맞는지 (나무를 눌렀는지 · 무엇이 가렸는지). 실제 누름과 같은 판정 함수다
+  function pickTest(x, y) { var f = frameOf(cur); try { grab(f.contentWindow); return pickAt(f.contentWindow, x, y); } catch (e) { return { tree: false, why: "no-scene" }; } }
+  function tapCount() { return taps; }
+  window.DT_WORLD_ONLY = { sync: sync, post: post, fruit: fruit, snapshot: snapshot, fortune: fortune, scene: scene, pickTest: pickTest, tapCount: tapCount,
     ready: function () { return ready; }, swapping: function () { return !!pend; },
     info: function () { var s = scene(); try { return s ? s.info() : null; } catch (e) { return null; } },
     level: function () { return ctx ? ctx.level() : null; } };

@@ -4,10 +4,11 @@
 // - 방향 대화 네 단계: 퀘스트나 하루 돌아보기의 작은 제안으로 시작한다. 다른 화면을 막지 않고 언제든 닫는다. "방향 돌아보기"로 직접 열 수도 있다.
 // - 며칠(awayDays) 쉬었다 돌아온 날: 환영 대화만 한 번. 그날은 방향 질문을 띄우지 않는다.
 // 기록은 말을 걸 시점을 정하는 데만 쓴다. 판단은 플레이어가 한다. 보상 · 벌점 · 경험치 · 능력치 · 나무는 건드리지 않는다.
+// v5.2 (사용자 2026-12-20): 단추 이름 · 방향 확인 짧은 문구 · 하루 3개 상한과 하나 바꾸기 · 다시 시작하기. v5.2 글은 언어 리소스 ui_text.js(TX).
 (function () {
-  var G = window.DT_LOGIC, CFG = window.DT_CFG, ST = window.DT_STORE, UI = window.DT_UI, el = UI.el, TD = window.DT_TALK_DATA, DD = window.DT_DIR_DATA, GL = DD.glue, TK = window.DT_TALK, K = {};
+  var G = window.DT_LOGIC, CFG = window.DT_CFG, ST = window.DT_STORE, UI = window.DT_UI, el = UI.el, TD = window.DT_TALK_DATA, DD = window.DT_DIR_DATA, GL = DD.glue, TK = window.DT_TALK, TXT = window.DT_TEXT, TX = TXT.t, K = {};
   function S() { return ST.state; }
-  function act(fn) { try { return ST.act(fn); } catch (e) { UI.toast(e.code === "ACT_FULL" ? GL.full : "저장하지 못했어. 다시 한번 해 볼래?"); return null; } }
+  function act(fn) { try { return ST.act(fn); } catch (e) { UI.toast("저장하지 못했어. 다시 한번 해 볼래?"); return null; } }
   function blur() { var a = document.activeElement; if (a && a.blur) a.blur(); }
   function fill(t, p) { return t.replace(/\{(\w+)\}/g, function (m, k) { return p[k]; }); }
   function speech(lines) { return (lines || []).map(function (t, i) { return el("p", { class: "tq-say" + (i ? "" : " first"), text: t }); }); }
@@ -15,8 +16,40 @@
   function area(ph, rows) { var t = el("textarea", { class: "field tq-in", rows: String(rows || 3), maxlength: "600", placeholder: ph || "" }); t.style.minHeight = "72px"; return t; }
   function note(id, q, a) { if (String(a || "").trim()) act(function (s, now) { G.addNote(s, id, q, a, now); return 1; }); }
   function dayName(d) { var n = G.dayDiff(d, S().day); return n === 0 ? GL.today : n === 1 ? GL.yesterday : fill(GL.daysAgo, { n: n }); }
-  function stName(st) { for (var i = 0; i < DD.states.length; i++) if (DD.states[i][0] === st) return DD.states[i][1]; return ""; }
+  var STATES = ["done", "prog", "miss", "later"];
+  function stName(st) { return STATES.indexOf(st) >= 0 ? TX("st." + st) : ""; }
   function done() { UI.back(); if (!document.body.classList.contains("sheet")) UI.open("quest"); }       // 고른 일이 보이는 퀘스트 화면으로
+
+  /* 오늘 목록에 넣기 — '오늘 해 볼래' · '다시 시작하기' 가 함께 쓴다 (v5.2 4장).
+     같은 행동이면 새로 만들지 않고 그 항목을 연다(퀘스트 화면에서 그 줄을 잠깐 밝힌다). 하루 3개가 차 있으면 하나를 바꿀지 묻는다.
+     [그대로 둘래] 는 목록을 그대로 두고 닫는다. 바꾼 항목은 지우지 않고 오늘 목록에서만 내린다(기록은 남는다, logic.js replaceAct). */
+  var flashId = null;
+  function addToday(text, id, after) {
+    var before = (G.todayActs(S()) || { list: [] }).list.map(function (x) { return x.id; }), r;
+    try { r = ST.act(function (s2, t) { return G.addAct(s2, text, t, id); }); }
+    catch (e) { if (e.code === "ACT_FULL") return swapAsk(text, id, after); UI.toast("저장하지 못했어. 다시 한번 해 볼래?"); return; }
+    if (!r) return;
+    flashId = r.id;
+    after(before.indexOf(r.id) < 0);
+  }
+  function swapAsk(text, id, after) {
+    var list = G.todayActs(S()).list, m = el("div", { class: "modal" }), box = el("div", { class: "box glass sh dr-swap" });
+    function close() { m.remove(); }
+    function pickStep() {                          // 바꿀 일을 고른다. 고르지 않고 닫으면 그대로다
+      box.textContent = "";
+      box.appendChild(el("p", { class: "tq-say first", text: TX("swapPick") }));
+      list.forEach(function (x) {
+        box.appendChild(el("button", { class: "dr-pick", onclick: function () {
+          var r = act(function (s2, t) { return G.replaceAct(s2, x.id, text, t, id); }); close(); if (r) { flashId = r.id; after(true); } } },
+          el("b", { text: x.text }), x.st ? el("small", { text: stName(x.st) }) : null));
+      });
+      box.appendChild(btns([[TX("btn.keep"), close]]));
+    }
+    box.appendChild(el("p", { class: "tq-say first", text: TXT.full(list.length) }));
+    box.appendChild(btns([[TX("btn.swap"), pickStep, true], [TX("btn.keep"), close]]));
+    m.appendChild(box); document.body.appendChild(m);
+  }
+  function added(isNew) { if (isNew) UI.toast(TX("added")); done(); }
 
   // ================= 오늘 시간을 내기로 한 일 =================
   K.actsCard = function (s, lead) {
@@ -24,16 +57,17 @@
     var card = el("div", { class: "card glass sh", style: "margin-bottom:10px" }, el("div", { class: "tq-cap", text: DD.label.acts }));
     if (lead && !a.list.some(function (x) { return x.st; }) && a.list.some(function (x) { return x.from === "plan"; })) card.appendChild(el("div", { class: "tq-m", style: "margin:0 0 6px", text: DD.morning }));
     a.list.forEach(function (x, i) {
-      card.appendChild(el("button", { class: "chip dr-act" + (x.did ? " ok" : ""), text: (x.did ? "✓ " : "□ ") + x.text + (x.st && !x.did ? " · " + stName(x.st) : ""),
+      card.appendChild(el("button", { class: "chip dr-act" + (x.did ? " ok" : "") + (flashId === x.id ? " flash" : ""), text: (x.did ? "✓ " : "□ ") + x.text + (x.st && !x.did ? " · " + stName(x.st) : ""),
         onclick: function () { act(function (s2, t) { return G.setDid(s2, i, !x.did, t); }); UI.rerender(true); if (!x.did && TK) TK.actChecked(); } }));
     });
+    flashId = null;
     return card;
   };
   function pickOne(s) {            // 계획이 없는 날: 빈 목록을 실패로 보이지 않고, 오늘 바로 시작할 일 하나를 고르게 한다
     var inp = el("input", { class: "field", maxlength: "40", style: "margin-top:10px", "aria-label": DD.label.acts });
-    function put() { var v = inp.value.trim(); if (!v) return; blur(); if (act(function (s2, t) { return G.addAct(s2, v, t); }) != null) UI.rerender(true); }
+    function put() { var v = inp.value.trim(); if (!v) return; blur(); addToday(v, null, function (isNew) { if (isNew) UI.toast(TX("added")); UI.rerender(true); }); }
     return el("div", { class: "card glass sh", style: "margin-bottom:10px" }, el("div", { class: "tq-cap", text: DD.label.acts }), el("div", { class: "tq-m", style: "margin:0", text: DD.pickOne }), inp,
-      btns([G.openActs(s).length ? [DD.label.resume, function () { UI.open("dir", "cont"); }] : null, [GL.put, put, true]]));
+      btns([G.openActs(s).length ? [DD.label.resume, function () { UI.open("dir", "cont"); }] : null, [TX("btn.today"), put, true]]));
   }
   // 퀘스트 맨 위: 내가 어디로 가고 있고(메인 퀘스트 · 보스전), 오늘 뭘 하면 되는지
   K.questTop = function (body, s) {
@@ -53,14 +87,16 @@
     if (document.querySelector(".modal")) return null;        // 다른 대화(D02 · 수면 · 나무 대화)가 떠 있으면 같이 띄우지 않는다. 다음에 화면에 들어올 때까지 미룬다
     var p = G.dirSuggest(s); if (!p) return null;
     if (!(s.dir && s.dir.offer && s.dir.offer.day === s.day)) { G.dirOffer(s, p, ST.now()); ST.save(); }     // 건넨 것으로 적는다(화면만 다시 그릴 뿐 다른 값은 그대로)
-    var sig = G.signals(s), fact = "", close = function (ans) { act(function (s2, t) { G.dirClose(s2, ans, t); return 1; }); };
-    if (p.sig === "avoid") fact = fill(GL.fact.avoid, { n: p.key.split(":")[1].split(",").length });
-    else if (p.sig === "miss") fact = fill(GL.fact.miss, { n: CFG.DIRECTION.missDays });
-    else if (p.sig === "post") { var id = p.key.split(":")[1], t = ""; Object.keys(s.days).forEach(function (d) { (s.days[d].acts || []).forEach(function (a) { if (a.id === id) t = a.text; }); }); fact = fill(GL.fact.post, { text: t }); }
-    if (p.sig === "basic") return el("div", { class: "card glass sh dr-sug" }, el("p", { class: "tq-say first", text: DD.basicAsk }),
-      btns([[DD.s1.skip, function () { close("skip"); UI.rerender(true); }], [GL.notYet, function () { UI.open("dir", "1"); }], [GL.had, function () { close("had"); UI.open("dir", "prog"); }, true]]));
-    return el("div", { class: "card glass sh dr-sug" }, el("p", { class: "tq-say first", text: DD.s1.lines[0] }), fact ? el("p", { class: "tq-m", style: "margin-top:0", text: fact }) : null,
-      btns([[DD.s1.skip, function () { close("skip"); UI.rerender(true); }], [GL.talk, function () { UI.open("dir", "1"); }, true]]));
+    var close = function (ans) { act(function (s2, t) { G.dirClose(s2, ans, t); return 1; }); },
+      skip = [TX("btn.skip"), function () { close("skip"); UI.rerender(true); }], talk = [TX("btn.talk"), function () { UI.open("dir", "1"); }, true];
+    function card(kids, list) { var c = el("div", { class: "card glass sh dr-sug" }); kids.forEach(function (k) { if (k) c.appendChild(k); }); c.appendChild(btns(list)); return c; }
+    function say(t) { return el("p", { class: "tq-say first", text: t }); }
+    // v5.2: 아래 세 장면은 짧은 문구 하나만(같은 뜻의 사실 안내를 덧붙이지 않는다). 감지 조건 · 중복 방지는 v5 그대로(logic.js)
+    if (p.sig === "miss") return card([say(TX("dir.miss"))], [talk, skip]);
+    if (p.sig === "post") { var id = p.key.split(":")[1], t = ""; Object.keys(s.days).forEach(function (d) { (s.days[d].acts || []).forEach(function (a) { if (a.id === id) t = a.text; }); });
+      return card([t ? el("div", { class: "tq-cap dr-subj", text: t }) : null, say(TX("dir.post"))], [talk, skip]); }      // ‘이 일’이 무엇인지만 보인다
+    if (p.sig === "basic") return card([say(TX("dir.basic"))], [[GL.had, function () { close("had"); UI.open("dir", "prog"); }, true], [GL.notYet, function () { UI.open("dir", "1"); }], skip]);
+    return card([say(DD.s1.lines[0]), el("p", { class: "tq-m", style: "margin-top:0", text: fill(GL.fact.avoid, { n: p.key.split(":")[1].split(",").length }) })], [talk, skip]);   // 스스로 고른 '피하고 싶은 하루'(v5 안내 그대로)
   };
 
   // ================= 그때 쓴 이야기 =================
@@ -130,15 +166,16 @@
     } else if (arg === "cont") {                // 지난번 일 이어서 하기: 직접 고른 일만 오늘 목록에 넣는다. 지난 미완료 전체를 넘기지 않는다
       var list = G.openActs(s);
       card.appendChild(el("p", { class: "tq-say first", text: list.length ? DD.s4.cont : GL.noOpen }));
-      list.forEach(function (x) {
-        card.appendChild(el("button", { class: "dr-pick", onclick: function () { if (act(function (s2, t) { return G.addAct(s2, x.text, t, x.id); }) != null) { UI.toast(GL.added); done(); } } },
-          el("b", { text: x.text }), el("small", { text: UI.dayLabel(x.day) + (x.st ? " · " + stName(x.st) : "") + (x.note ? " · " + x.note : "") })));
+      list.forEach(function (x) {                // 멈춰 둔 일마다 [다시 시작하기]. 지난 기록(결과 · 메모)은 그대로 두고 오늘 목록에만 넣는다
+        card.appendChild(el("div", { class: "dr-res" },
+          el("div", { class: "dr-rest" }, el("b", { text: x.text }), el("small", { text: UI.dayLabel(x.day) + (x.st ? " · " + stName(x.st) : "") + (x.note ? " · " + x.note : "") })),
+          el("button", { class: "btn g dr-resb", text: TX("btn.resume"), onclick: function () { addToday(x.text, x.id, added); } })));
       });
       card.appendChild(btns([[DD.s4.stop, UI.back], [DD.s4.fresh, go("fresh"), !list.length]]));
     } else if (arg === "fresh") {               // 새로 한 가지 정하기
       var inp = el("input", { class: "field", maxlength: "40", style: "margin-top:10px" });
       card.appendChild(el("p", { class: "tq-say first", text: DD.s4.lines[1] })); card.appendChild(inp);
-      card.appendChild(btns([[DD.s4.stop, UI.back], [GL.put, function () { var v = inp.value.trim(); if (!v) return; blur(); if (act(function (s2, t) { return G.addAct(s2, v, t); }) != null) { UI.toast(GL.added); done(); } }, true]]));
+      card.appendChild(btns([[DD.s4.stop, UI.back], [TX("btn.today"), function () { var v = inp.value.trim(); if (!v) return; blur(); addToday(v, null, added); }, true]]));
     } else if (arg === "prog") progForm(card);
     body.appendChild(card);
   } });
@@ -155,7 +192,7 @@
     K.touch();
     var s = S(), b = s && s.dir && s.dir.back; if (!b || b.seen || b.day !== s.day || !TK || !TK.worldFree()) return;   // 다른 대화가 열려 있으면 기다린다. 그날이 지나면 띄우지 않는다(쌓지 않는다)
     ST.act(function (s2, t) { G.backSeen(s2, t); });
-    TK.say({ lines: DD.back.lines, buttons: [[DD.back.rest, null], [DD.back.go, function () { UI.open("dir", "where"); }], [DD.back.read, function () { UI.open("dir", "read:w"); }, true]] });   // 쉬어 가기 = 닫기. 강제 REST 없음
+    TK.say({ lines: [TX("dir.back"), DD.back.more], buttons: [[DD.back.rest, null], [DD.back.go, function () { UI.open("dir", "where"); }], [DD.back.read, function () { UI.open("dir", "read:w"); }, true]] });   // 쉬어 가기 = 닫기. 강제 REST 없음
   }
   document.addEventListener("visibilitychange", function () { if (!document.hidden) { touched = 0; } });
   setInterval(function () { try { tickBack(); } catch (e) { console.error(e); } }, 5000);
@@ -170,17 +207,17 @@
     a.list.forEach(function (x) {
       var box = el("div", { class: "dr-row" }, el("div", { class: "dr-rowt", text: x.text })), chips = el("div", { class: "dr-chips" });
       function set(st) { act(function (s2, t) { return G.setAct(s2, x.id, st, t); }); UI.rerender(true); }
-      if (!x.st) DD.states.forEach(function (o) { chips.appendChild(el("button", { class: "chip", text: o[1], onclick: function () { set(o[0]); } })); });
+      if (!x.st) STATES.forEach(function (st) { chips.appendChild(el("button", { class: "chip", text: stName(st), onclick: function () { set(st); } })); });
       else chips.appendChild(el("button", { class: "chip ok", text: stName(x.st), onclick: function () { set(null); } }));
-      if (x.st !== "done" && carry) { var on = carry.has(x.id); chips.appendChild(el("button", { class: "chip" + (on ? " ok" : ""), text: on ? GL.carried : GL.carry, onclick: function () { carry.toggle(x); UI.rerender(true); } })); }
+      if (x.st !== "done" && carry) { var on = carry.has(x.id); chips.appendChild(el("button", { class: "chip" + (on ? " ok" : ""), text: on ? TX("btn.tomorrowOn") : TX("btn.tomorrow"), onclick: function () { carry.toggle(x); UI.rerender(true); } })); }
       box.appendChild(chips);
       if (x.note) box.appendChild(el("div", { class: "tq-rec", style: "margin-top:6px" }, el("div", { text: x.note })));
       else if (x.st === "done" ? !wrote : (x.st === "prog" || x.st === "miss")) {      // 선택 메모: 누를 때만 펼친다(필수 항목을 늘리지 않는다)
-        if (!memoOpen[x.id]) chips.appendChild(el("button", { class: "chip", text: GL.memo, onclick: function () { memoOpen[x.id] = 1; UI.rerender(true); } }));
+        if (!memoOpen[x.id]) chips.appendChild(el("button", { class: "chip", text: TX("btn.memo"), onclick: function () { memoOpen[x.id] = 1; UI.rerender(true); } }));
         else {
-          var inp = el("input", { class: "field dr-memo", maxlength: "200", "aria-label": GL.memo });
+          var inp = el("input", { class: "field dr-memo", maxlength: "200", "aria-label": TX("btn.memo") });
           inp.addEventListener("change", function () { var v = inp.value.trim(); if (v) act(function (s2, t) { return G.setActNote(s2, x.id, v, t); }); });
-          box.appendChild(el("div", { class: "tq-m", style: "margin:8px 0 0", text: x.st === "done" ? DD.memoDone : DD.memoPaused })); box.appendChild(inp);
+          box.appendChild(el("div", { class: "tq-m", style: "margin:8px 0 0", text: x.st === "done" ? TX("memoDone") : TX("memoPaused") })); box.appendChild(inp);
         }
       }
       card.appendChild(box);
@@ -205,5 +242,6 @@
     m.appendChild(box); document.body.appendChild(m);
   };
 
+  K.qa = { swapAsk: swapAsk };          // 확인용(화면 점검 스크립트가 3개 초과 질문을 바로 띄운다)
   window.DT_DIR = K;
 })();

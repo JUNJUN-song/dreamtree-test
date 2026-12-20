@@ -103,7 +103,7 @@ body.dot .pi.head{font-weight:800}body.dot .pi.line,body.dot .pi.txt{font-weight
 @font-face{font-family:"DT Dot";src:url("../app/fonts/galmuri/Galmuri11.woff2") format("woff2");font-weight:100 500;font-display:swap}
 @font-face{font-family:"DT Dot";src:url("../app/fonts/galmuri/Galmuri11-Bold.woff2") format("woff2");font-weight:600 900;font-display:swap}
 @font-face{font-family:"DT Dot zh";src:url("../app/fonts/dt-pixel-zh_hans.woff2") format("woff2");font-display:swap;unicode-range:U+2E80-9FFF,U+3000-303F,U+FF00-FFEF}
-body.dot{--dotf:"DT Dot","DT Dot zh","Pretendard","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif;font-family:var(--dotf)}
+body.dot{--dotf:"DT Dot","DT Dot zh","Pretendard","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR","Noto Sans Thai","Leelawadee UI","Thonburi",system-ui,sans-serif;font-family:var(--dotf)}
 body.dot :is(button,input,textarea,select,#hud .ttl,.pi.line small,.stamp){font-family:var(--dotf)}
 body.dot svg.chart text{font-family:var(--dotf)}
 

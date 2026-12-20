@@ -215,6 +215,12 @@
   function sheetsOff() { var i = 0; while (document.body.classList.contains("sheet") && i++ < 12) UI.back(); }
   function needEvening() { var t = T(); return t.ev !== "done" && t.evRest !== S().day; }
   var open0 = UI.open;
+  /* v5.2 6장: 첫 하루 돌아보기에서 한 번. SYSTEM ERROR 연출(또는 이미 본 사람은 연출 없이) 뒤에 묻는다. 경과 일수 조건은 없다.
+     [얘기해 볼래] → v4 저녁 회고(5장) · [건너뛰기] → 기존 하루 돌아보기. 다시 실행해도 같은 질문을 또 띄우지 않는다(ev 가 이미 열린 뒤에는 v4 의 다시 찾아왔을 때 대화). */
+  function seAsk() {
+    var X = window.DT_TEXT.t;
+    say({ lines: [X("se")], buttons: [[X("btn.talk"), function () { open0("evening"); }, true], [X("btn.skip"), function () { act(function (s) { G.talkOf(s).evRest = s.day; }); open0("qdetail", "REFLECT"); }]] });
+  }
   function startEvening() {
     var t = T(), R = TD.TREE;
     if (!t.ev) {                                                       // 첫 회고: 세계의 연출(SYSTEM ERROR → MAIN QUEST)을 먼저 본다. 이미 수락한 사람은 바로 5장
@@ -222,7 +228,7 @@
       sheetsOff();
       if (WD.systemError && WD.systemError()) return;                 // 이어지는 곳: K.mounted (수락 뒤 세계가 다시 놓일 때)
       act(function (s) { G.talkOf(s).pend = null; });
-      return open0("evening");
+      return seAsk();
     }
     var m = el("div", { class: "modal" }), box = el("div", { class: "box glass sh" });   // 다시 찾아왔을 때
     speech(R.back).forEach(function (p) { box.appendChild(p); });
@@ -236,7 +242,7 @@
   K.mounted = function () {                 // 세계가 놓였다 (world_bridge.js). 이상 연출을 보고 돌아온 길이면 5장을 연다
     if (!ST.state || T().pend !== "ev") return;
     act(function (s) { G.talkOf(s).pend = null; });
-    setTimeout(function () { if (!document.body.classList.contains("sheet")) open0("evening"); }, 900);
+    setTimeout(function () { if (!document.body.classList.contains("sheet")) seAsk(); }, 900);
   };
 
   // ================= 6장 · 하루 돌아보기 (E05~E07) — screens.js 의 퀘스트 기록 화면이 부른다 =================
@@ -331,6 +337,6 @@
   });
 
   setInterval(function () { try { tickObs(); tickNext(); } catch (e) { console.error(e); } }, 5000);
-  K.say = say; K.worldFree = worldFree;
+  K.say = say; K.worldFree = worldFree; K.qa = { seAsk: seAsk };      // qa: 확인용(화면 점검 스크립트가 SYSTEM ERROR 질문을 바로 띄운다)
   window.DT_TALK = K;
 })();

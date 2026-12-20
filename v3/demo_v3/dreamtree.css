@@ -86,3 +86,20 @@ svg.chart text{fill:#5a5590}
 .dr-pick b{display:block;font-size:14.5px;line-height:1.45;word-break:break-word}
 .dr-pick small{display:block;font-size:12px;opacity:.8;margin-top:2px;word-break:break-word}
 .tq-btns.col{flex-direction:column}.tq-btns.col .btn{flex:none;width:100%}
+/* v5.2 8장 (2026-12-20): 글이 길어져도 단추가 같이 커지고, 줄바꿈 → 세로로 쌓기 순서로 버틴다. 말줄임 · 강제 작은 글씨 없음. 순서와 누르는 넓이는 그대로 */
+.dr-chips .chip{white-space:normal;max-width:100%;text-align:left;line-height:1.35}
+.dr-res{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;padding:11px 2px;border-top:1px solid rgba(255,255,255,.22)}
+.dr-rest{flex:1 1 170px;min-width:0}
+.dr-rest b{display:block;font-size:14.5px;line-height:1.45;word-break:break-word}
+.dr-rest small{display:block;font-size:12px;opacity:.8;margin-top:2px;word-break:break-word}
+.btn.dr-resb{flex:0 1 auto;width:auto;max-width:100%;padding:10px 14px;font-size:14px;white-space:normal;line-height:1.3}
+.dr-subj{margin:0 0 4px;word-break:break-word}
+.dr-swap .dr-pick:first-of-type{border-top:0}
+.chip.dr-act.flash{animation:drFlash 1.6s ease-out 1}
+@keyframes drFlash{0%,35%{box-shadow:0 0 0 3px rgba(255,236,150,.95),0 0 18px rgba(255,220,120,.8)}100%{box-shadow:none}}
+.tq-btns .btn,.btn.dr-resb,.dr-chips .chip{overflow-wrap:break-word}
+html:lang(ko) :is(.tq-btns .btn,.btn.dr-resb,.dr-chips .chip){word-break:keep-all}      /* 한국어: 낱말 가운데서 끊지 않는다(띄어쓰기에서 줄바꿈). 중국어 · 일본어는 그대로(띄어쓰기가 없다) */
+#over .toast{white-space:normal;text-overflow:clip;text-align:center;line-height:1.4;width:max-content;max-width:min(92vw,420px);border-radius:18px}
+/* 태국어 준비 (아직 글은 없다): 위아래 모음 · 성조 부호가 잘리지 않게 줄 높이를 넉넉히 */
+html:lang(th) body{line-height:1.7}
+html:lang(th) :is(.btn,.chip,.tq-say,.tq-m,.tq-cap,.field,.dr-rest b,.dr-pick b,#over .toast){line-height:1.7;padding-top:max(.35em,8px);padding-bottom:max(.35em,8px)}
