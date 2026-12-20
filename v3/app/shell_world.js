@@ -33,6 +33,7 @@
     if (!W || !W.scene || !box) return;
     try { k = W.sceneKey(ctx); } catch (e) { H.log("error", "세계 장면 값 읽기 실패: " + (e.code || e.message)); return; }
     if (k === key && (cur || pend)) return;
+    if (cur && ready && !pend && key && inPlace(key, k)) { key = k; return; }   // 레벨 · 나무 크기만 바뀜: 보던 장면에 값만 넣는다(아래 inPlace)
     key = k;
     if (pend) { box.removeChild(pend); pend = null; }
     try { n = W.scene(ctx); } catch (e) { H.log("error", "세계 장면 표시 실패: " + (e.code || e.message)); return; }
@@ -45,6 +46,28 @@
       if (isFinite(g0) && isFinite(g1) && g1 > g0 + 0.001 && !/[#&]growFrom=/.test(u1)) f1.setAttribute("src", u1 + "&growFrom=" + g0.toFixed(4)); } catch (e) { /* 지금 장면을 읽지 못함: 바로 새 크기 */ }
     if (!cur) { cur = n; ready = false; box.appendChild(n); }
     else { pend = n; n.style.visibility = "hidden"; box.appendChild(n); }
+  }
+  /* 레벨업 (사용자 2026-12-20 "끊어짐 없이 최적화가 가장 중요해"): 장면 값 가운데 레벨 · 나무 크기 · Core k 만 바뀌었으면 장면을 새로 열지 않는다.
+     예전에는 숨긴 창에서 장면 전체(섬 · 나무 · 풀 · 하늘 · 셰이더)를 새로 쌓았고, 같은 화면 실행 줄을 쓰므로 그동안 보던 장면이 멈칫거렸다.
+     지금은 보던 장면에 새 값만 넣는다: 장면은 나무만 한 번 다시 쌓고(GrowUp: 예전 키에서 블록 단위로 자란다), 레벨업 빛은 world_link.wave 가 낸다.
+     시점 · 용사 · 열매는 그대로 이어진다. 그 밖의 값(계절 · 분위기 · 잠 · 오행 …)이 바뀌면 예전처럼 새 장면을 연다 */
+  var INPLACE = { growth: 1, level: 1, corek: 1 };
+  function kv(k) { var o = {}; String(k).split("&").forEach(function (p) { if (!p) return; var i = p.indexOf("="); o[i < 0 ? p : p.slice(0, i)] = i < 0 ? "" : p.slice(i + 1); }); return o; }
+  function inPlace(k0, k1) {
+    if (window.__dtSwapAlways) return false;                             // 확인용: 예전처럼 늘 새 장면을 연다(시험에서 두 길을 견줄 때만)
+    var a = kv(k0), b = kv(k1), x;
+    for (x in a) if (!INPLACE[x] && a[x] !== b[x]) return false;
+    for (x in b) if (!INPLACE[x] && !(x in a)) return false;
+    var f = frameOf(cur), S = scene(); if (!f || !S || !S.set || !S.get) return false;
+    var g1 = +b.growth, L1 = +b.level, c1 = b.corek !== undefined ? +b.corek : 1, g0 = +S.get().growth;
+    if (!isFinite(g1) || !isFinite(L1) || !isFinite(c1)) return false;
+    var o = { level: L1, growth: g1, corek: c1 };
+    if (isFinite(g0) && g1 > g0 + 0.001) o.growFrom = g0;                  // 커질 때만: 예전 키에서 자란다
+    try { S.set(o); } catch (e) { H.log("error", "장면 값 넣기 실패: " + (e.code || e.message)); return false; }
+    try { f.contentWindow.__dtLevel = L1; } catch (e) { /* Lv60 뒤의 G(L) 는 world_link 가 다음 그리기에 맞춘다 */ }
+    try { if (window.DT_WORLD_LINK && window.DT_WORLD_LINK.wave) window.DT_WORLD_LINK.wave(ctx, f, null); } catch (e) { H.log("error", "레벨업 빛 실패: " + (e.code || e.message)); }
+    H.log("world", "장면을 새로 열지 않고 바꿈: Lv " + L1 + ", 성장 " + g1.toFixed(4) + (o.growFrom !== undefined ? " (" + g0.toFixed(4) + " 에서 자람)" : ""));
+    return true;
   }
   /* 처음 시점: 섬 가까이 (shell2.js 와 같은 값) */
   var START = { tall: [0.42, 3.6], wide: [0.36, 3.0] };   // 사용자 2026-12-13 "이렇게 확대한 화면에서 시작하게 만들어": 오프닝처럼 나무 가까이에서 시작 (전: 0.78 / 0.62, 섬 전체가 보이는 거리)
@@ -174,7 +197,9 @@
     } catch (e) { /* 장면 창을 읽지 못함: 나무 대화는 성장 목표에서 열 수 있다 */ }
   }
   function onReady(e) {
-    if (e.data && e.data.dream === "grown" && box) { var gf = frameOf(cur); if (gf && e.source === gf.contentWindow && lastFruit !== null) fruit(lastFruit); return; }   // 다 자란 나무의 열매 자리에 열매 수를 다시 맞춘다
+    if (e.data && e.data.dream === "grown" && box) {                     // 새 나무(새 열매 자리)가 섰다 · 다 자랐다: 열매 수를 다시 맞춘다
+      var gf = frameOf(cur), nf = lastFruit; if (nf === null) try { nf = ctx.fruit().onTree; } catch (x) { nf = null; }
+      if (gf && e.source === gf.contentWindow && nf !== null && nf !== undefined) fruit(nf); return; }
     if (!e.data || e.data.dream !== "ready" || !box) return;
     var pf = frameOf(pend), cf = frameOf(cur);
     var keep = null;

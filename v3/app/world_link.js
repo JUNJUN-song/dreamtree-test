@@ -99,22 +99,7 @@
     // the tree after Lv 60: G(L) = 1 + 0.2 ln(1 + (L - 60)/20), master spec 05 (approved; Lv 60 = 1, 120 = 1.277, 999 = 1.774),
     // one uniform scale of the whole tree (no double multiplication per axis). The scene's own growth stops at Lv 60 (= 1).
     keepScale(ctx, fr, D, ctx.level());
-    // a level gained since the last look at the world: the level-up emission wave from the tree (master handoff 2.2: "빛이
-    // 나무에서 퍼지고 빛 조각이 날아가는 것은 연출"), played by the game's scene copy (dreamScene.levelUp)
-    try {
-      var lvNow = ctx.level(), seenLv = ctx.load(SEEN_KEY + ".lv");
-      if (seenLv === null || seenLv === undefined) ctx.save(SEEN_KEY + ".lv", lvNow);
-      else if (lvNow > seenLv) {
-        ctx.save(SEEN_KEY + ".lv", lvNow);
-        setTimeout(function () {
-          if (!fr.isConnected) return;
-          try { if (fr.contentWindow.dreamScene.levelUp) fr.contentWindow.dreamScene.levelUp(seenLv, lvNow); else fr.contentWindow.postMessage({ dream: { levelup: { from: seenLv, to: lvNow } } }, "*"); } catch (x) { /* frame gone */ }
-          if (window.DT_FX) { var rc = fr.getBoundingClientRect(); window.DT_FX.play("levelup"); window.DT_FX.rise(rc.left, rc.right, rc.bottom - 10, ["#e5bc55", "#ffe49a", "#ffffff", "#8acaff"], 60); }
-          ctx.toast("confirm", "SYSTEM · LEVEL " + seenLv + " → " + lvNow + " — 꿈의 나무가 성장의 빛을 내보냅니다.");
-        }, 900);
-        out.applied.push("levelup " + seenLv + "→" + lvNow);
-      }
-    } catch (e) { /* level not readable */ }
+    wave(ctx, fr, out);
     // manifestations confirmed since the last look: one flare each (at most 6 in a row)
     var info = null;
     try { info = ctx.core(); } catch (e) { info = null; }
@@ -144,6 +129,25 @@
       }
     }
     return out;
+  }
+  // a level gained since the last look at the world: the level-up emission wave from the tree (master handoff 2.2: "빛이
+  // 나무에서 퍼지고 빛 조각이 날아가는 것은 연출"), played by the game's scene copy (dreamScene.levelUp). Called when a scene becomes
+  // ready (apply) and, without a new scene, when only the level and the tree size changed (shell_world.js, user 2026-12-20 "끊어짐 없이")
+  function wave(ctx, fr, out) {
+    try {
+      var lvNow = ctx.level(), seenLv = ctx.load(SEEN_KEY + ".lv");
+      if (seenLv === null || seenLv === undefined) ctx.save(SEEN_KEY + ".lv", lvNow);
+      else if (lvNow > seenLv) {
+        ctx.save(SEEN_KEY + ".lv", lvNow);
+        setTimeout(function () {
+          if (!fr.isConnected) return;
+          try { if (fr.contentWindow.dreamScene.levelUp) fr.contentWindow.dreamScene.levelUp(seenLv, lvNow); else fr.contentWindow.postMessage({ dream: { levelup: { from: seenLv, to: lvNow } } }, "*"); } catch (x) { /* frame gone */ }
+          if (window.DT_FX) { var rc = fr.getBoundingClientRect(); window.DT_FX.play("levelup"); window.DT_FX.rise(rc.left, rc.right, rc.bottom - 10, ["#e5bc55", "#ffe49a", "#ffffff", "#8acaff"], 60); }
+          ctx.toast("confirm", "SYSTEM · LEVEL " + seenLv + " → " + lvNow + " — 꿈의 나무가 성장의 빛을 내보냅니다.");
+        }, 900);
+        if (out) out.applied.push("levelup " + seenLv + "→" + lvNow);
+      }
+    } catch (e) { /* level not readable */ }
   }
   function bigG(L) { return L <= 60 ? 1 : 1 + 0.2 * Math.log(1 + (L - 60) / 20); }
   // keeps the tree's scale at G(L) (the scene rebuilds its tree group from time to time); a preview level overrides it
@@ -190,5 +194,5 @@
       return { growth: g, G: bigG(L) };
     } catch (e) { return null; }
   }
-  window.DT_WORLD_LINK = { apply: apply, preview: preview, bigG: bigG, ELEMENT_KO: ELEMENT_KO, LEAF: LEAF, GROUND: GROUND };
+  window.DT_WORLD_LINK = { apply: apply, wave: wave, preview: preview, bigG: bigG, ELEMENT_KO: ELEMENT_KO, LEAF: LEAF, GROUND: GROUND };
 })();
