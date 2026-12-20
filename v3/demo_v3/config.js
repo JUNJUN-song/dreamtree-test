@@ -46,6 +46,7 @@
       sleepLo: 6, sleepHi: 9, sleepSpan: 6, sleepBase: 1.3,   // STEP 26: S = 2 - 1.3^(d/6)
       sleepMiss: 0.85,                     // STEP 28
       extraMax: 8, extraUnlock: [5, 10, 15, 20, 30, 40, 50, 60],  // STEP 38 (초기 테스트용)
+      mainQuestSlots: 3,                   // 메인 퀘스트를 수락하면 바로 열리는 일일 행동 칸 (사용자 2026-12-20: "2~3칸을 바로" → 3)
       lockDays: 7,                         // STEP 40-42
       timeRatio: 7,                        // 현실:게임 1:7
       fruitPerDay: 3                       // 하루 열매 수: 완료한 퀘스트마다 하나, 이만큼까지 (사용자 2026-12-13 "일단 하루 3개로"; 기준서의 기본값은 1)
@@ -53,7 +54,7 @@
     TEMP: {
       firstSleepFactor: 1,                 // 첫 수면 이전 보정 (미확정)
       levelCoef: 18.2, levelPow: 1.5,      // 기존 앱 규칙(결정 93) 그대로 사용
-      mainQuestAfterDays: 7,               // 시스템 이상(SYSTEM ERROR → MAIN QUEST)이 오기까지 기본 퀘스트를 수행한 날 수 (사용자 2026-12-13: "일주일 기본 수행을 하고 나서"; 하루의 기준 = 기본 퀘스트를 하나라도 수행, 임시)
+      mainQuestAfterDays: 1,               // 시험판 값 1 (사용자 2026-12-20: 본인 적용용 시험판은 1일 — 오늘 탐색, 내일 통합. 정식판은 7). 끝난 날만 센다(오늘은 빼고). 이전 설명 → 시스템 이상(SYSTEM ERROR → MAIN QUEST)이 오기까지 기본 퀘스트를 수행한 날 수 (사용자 2026-12-13: "일주일 기본 수행을 하고 나서"; 하루의 기준 = 기본 퀘스트를 하나라도 수행, 임시)
       extraExpPerMin: 0.5,                 // 추가 퀘스트 목표 1분당 기본 EXP (원본 미확인)
       extraTargetBase: 30,                 // 추가 퀘스트 최대 목표(분) 기본
       extraTargetPerStat: 6,               // 주 능력치 1당 최대 목표 증가(분) — 연속 증가 함수 미확정

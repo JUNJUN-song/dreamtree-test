@@ -33,7 +33,8 @@
     return n;
   }
   function levelNeed(n) { return T.levelCoef * Math.pow(n - 1, T.levelPow); }
-  function slotsAt(level) { var c = 0; L.extraUnlock.forEach(function (v) { if (level >= v) c++; }); return Math.min(c, L.extraMax); }
+  // 칸 수: 레벨로 열리는 칸. 메인 퀘스트를 수락했으면(S.mainQuest) 적어도 mainQuestSlots 칸 (사용자 2026-12-20)
+  function slotsAt(level, S) { var c = 0; L.extraUnlock.forEach(function (v) { if (level >= v) c++; }); if (S && S.mainQuest) c = Math.max(c, L.mainQuestSlots || 0); return Math.min(c, L.extraMax); }
 
   // ---------- 상태 ----------
   function fresh(now) {
@@ -232,7 +233,7 @@
   }
   function addExtra(S, o, now) {
     tick(S, now);
-    if (S.extras.length >= slotsAt(levelOf(S.exp))) throw err("NO_SLOT");
+    if (S.extras.length >= slotsAt(levelOf(S.exp), S)) throw err("NO_SLOT");
     if (!actOf(o.act)) throw err("BAD_ACT");
     if (!(o.target >= 1) || o.target > maxTarget(S, o.act) + 1e-9) throw err("BAD_TARGET");
     if (!o.days || !o.days.length) throw err("BAD_DAYS");

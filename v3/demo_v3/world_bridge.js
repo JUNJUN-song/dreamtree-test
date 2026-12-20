@@ -38,6 +38,7 @@
     var ST = window.DT_STORE, G = window.DT_LOGIC, CFG = window.DT_CFG, S = ST && ST.state, n = 0;
     if (!S || !S.days) return 0;
     Object.keys(S.days).forEach(function (day) {
+      if (day === S.day) return;                                                // 끝난 날만 센다: 오늘 수행해도 이상은 다음 날에 온다 (사용자 2026-12-20: "오늘 탐색, 내일 통합")
       var q = S.days[day].q || {};
       if (CFG.BASIC.some(function (b) { var r = G.result(b, q[b.id] || null); return r === "PERFECT" || r === "ASTEP"; })) n++;
     });
@@ -46,6 +47,7 @@
   function story() {
     var F = null, B = document.body.classList; try { F = fr.contentWindow.DT_V3_FLOW; } catch (e) { F = null; }
     if (!F || B.contains("boot") || B.contains("menu") || B.contains("sheet") || document.querySelector(".modal")) return;
+    if (F.accepted() && window.DT_STORE.state && !window.DT_STORE.state.mainQuest) window.DT_STORE.act(function (S) { S.mainQuest = true; });   // 수락하면 일일 행동 칸이 열린다 (logic.slotsAt)
     if (F.accepted() || F.step() !== "home" || basicDays() < (window.DT_CFG.TEMP.mainQuestAfterDays || 7)) return;
     if (F.error()) B.add("boot");                                               // 위의 UI를 거두고 안쪽 창의 이상 화면을 보인다. 수락 뒤 세계가 다시 놓이면 mounted() 가 되돌린다
   }
@@ -71,7 +73,7 @@
         ks.forEach(function (k) { if (/^dreamtree\.v[13]\./.test(k) && k !== "dreamtree.v1.lang") localStorage.removeItem(k); });
         window.DT_STORE.reset(); history.replaceState(null, "", location.pathname); } catch (e) { /* 저장을 못 쓰는 기기: 그대로 연다 */ }
     }
-    fr.src = "../app/v3_world.html?v=26" + (/[?&]dev=1/.test(location.search) ? "&dev=1" : "");   // 판 번호: 고친 뒤에 예전 파일이 남아 보이지 않게
+    fr.src = "../app/v3_world.html?v=27" + (/[?&]dev=1/.test(location.search) ? "&dev=1" : "");   // 판 번호: 고친 뒤에 예전 파일이 남아 보이지 않게
     setInterval(flush, 1000);
   };
   W.setOptions = function (o) { var f = +o.fps === 30 ? 30 : 60, first = !opt.fps; opt.fps = f; var I = live(); if (I && !first) I.post({ fps: f }); };

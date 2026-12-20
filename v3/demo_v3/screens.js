@@ -21,12 +21,13 @@
       if (foldOpen) done.forEach(function (r) { body.appendChild(row(r, S.day)); });
     }
     // 추가 퀘스트 칸
-    var lv = G.levelOf(S.exp), slots = G.slotsAt(lv);
+    var lv = G.levelOf(S.exp), slots = G.slotsAt(lv, S);
     body.appendChild(el("div", { class: "h2 sh" }, el("span", { text: "추가 퀘스트 " + S.extras.length + " / " + slots }), tempChip("해금 레벨 테스트값")));
     S.extras.forEach(function (e) { if (G.questsFor(S, S.day).indexOf(e.id) < 0) body.appendChild(el("button", { class: "q glass sh", onclick: function () { UI.open("goal"); } }, UI.qicon(G.actOf(e.act).icon), el("div", { class: "mid" }, el("div", { class: "nm", text: e.name }), el("div", { class: "sub", text: "오늘은 쉬는 요일 · " + e.days.map(function (d) { return CFG.WEEK[d]; }).join(" ") })))); });
     if (S.extras.length < slots) body.appendChild(el("button", { class: "btn g sh", text: "+ 추가 퀘스트 만들기", onclick: function () { editExtra(null); } }));
-    var next = null; CFG.LOCKED.extraUnlock.forEach(function (v) { if (next == null && v > lv) next = v; });
-    if (next != null) body.appendChild(el("div", { class: "note sh", style: "text-align:center;margin-top:10px", text: "다음 칸은 Lv. " + next + "에 열려요. 추가 퀘스트는 꾸준함의 보상이에요." }));
+    var next = null, open = 0; CFG.LOCKED.extraUnlock.forEach(function (v) { open++; if (next == null && v > lv && open > slots) next = v; });
+    if (!slots && !S.mainQuest) body.appendChild(el("div", { class: "note sh", style: "text-align:center;margin-top:10px", text: "메인 퀘스트를 수락하면 일일 행동 " + CFG.LOCKED.mainQuestSlots + "칸이 바로 열려요." }));
+    else if (next != null) body.appendChild(el("div", { class: "note sh", style: "text-align:center;margin-top:10px", text: "다음 칸은 Lv. " + next + "에 열려요. 추가 퀘스트는 꾸준함의 보상이에요." }));
   } });
   function row(r, day) {
     var S = ST.state, def = r.def, running = S.timer && S.timer.qid === r.id && S.timer.day === day, secs = UI.liveSecs(S, r.id, day);
@@ -109,6 +110,17 @@
   }
 
   // ================= 추가 퀘스트 만들기 / 바꾸기 (STEP 36–42) =================
+  var EXK = "dreamtree.v3.explore";   // app/v3_antivision.js 의 EXPLORE_KEY 와 같은 자리
+  function readExplore() { try { return JSON.parse(localStorage.getItem(EXK)) || {}; } catch (e) { return {}; } }
+  function editExplore(key, title, hint) {
+    UI.modal(function (box, close) {
+      var ex = readExplore(), t = el("textarea", { class: "field", rows: "4", maxlength: "200", placeholder: hint, style: "resize:none;min-height:96px" }); t.value = ex[key] || "";
+      box.appendChild(el("h3", { text: title })); box.appendChild(t);
+      box.appendChild(el("div", { class: "note", style: "margin:8px 0 12px", text: "이 기기에만 저장돼요." }));
+      box.appendChild(el("div", { class: "row", style: "gap:8px" }, el("button", { class: "btn", style: "flex:1", text: "닫기", onclick: close }),
+        el("button", { class: "btn g", style: "flex:1", text: "저장", onclick: function () { ex[key] = String(t.value || "").replace(/\s+/g, " ").trim(); ex.at = Date.now(); try { localStorage.setItem(EXK, JSON.stringify(ex)); } catch (e) { /* 저장 실패 */ } close(); UI.rerender(true); } })));
+    });
+  }
   function editExtra(e) {
     var S = ST.state, locked = e && S.day < e.lockUntil, v = e ? { act: e.act, name: e.name, target: e.target, days: e.days.slice() } : { act: CFG.ACTS[0].id, name: "", target: 20, days: [1, 2, 3, 4, 5] };
     UI.modal(function (box, close) {
@@ -196,13 +208,20 @@
       d.appendChild(el("i", { class: r === "PERFECT" ? "P" : r === "ASTEP" ? "A" : r === "REST" ? "R" : "", style: r === "X" ? "opacity:.3" : "", title: day })); }); return d;
   }
   UI.screen("goal", { title: "성장 목표", draw: function (body) {
-    var S = ST.state, lv = G.levelOf(S.exp), slots = G.slotsAt(lv);
+    var S = ST.state, lv = G.levelOf(S.exp), slots = G.slotsAt(lv, S);
+    // 새 컨셉 (사용자 2026-12-20) 4단계 "인생의 게임화"의 첫 두 칸: 비전(승리 조건) · 실패 조건(안티비전). 시작 화면의 자기 탐색에서 적은 글이고 여기서 고친다. 이 기기에만 저장.
+    var ex = readExplore();
+    [["vision", "비전", "내가 살고 싶은 삶"], ["anti", "실패 조건", "절대 되고 싶지 않은 모습 (안티비전)"]].forEach(function (r) {
+      body.appendChild(el("div", { class: "card glass sh", style: "margin-bottom:10px" }, el("div", { class: "row", style: "justify-content:space-between" }, el("span", { style: "font-weight:800;font-size:15px", text: r[1] }),
+        el("button", { class: "chip", text: ex[r[0]] ? "고치기" : "적기", onclick: function () { editExplore(r[0], r[1], r[2]); } })),
+        el("div", { class: ex[r[0]] ? "" : "note", style: "margin-top:8px;font-size:14px;line-height:1.5;white-space:pre-wrap;word-break:break-word", text: ex[r[0]] || r[2] + "을 한두 문장으로 적어 주세요." })));
+    });
     body.appendChild(el("div", { class: "h2 sh" }, el("span", { text: "내가 정한 목표 " + S.extras.length + " / " + slots }), el("span", { class: "sub", text: "최대 8칸" })));
     S.extras.forEach(function (e) { var a = G.actOf(e.act), left = G.dayDiff(S.day, e.lockUntil);
       body.appendChild(el("div", { class: "card glass sh" }, el("div", { class: "row" }, UI.qicon(a.icon), el("div", { style: "flex:1" }, el("div", { style: "font-weight:800;font-size:16px", text: e.name }), el("div", { class: "sub", text: a.name + " · 하루 " + e.target + "분 · " + e.days.map(function (d) { return CFG.WEEK[d]; }).join(" ") })),
         el("button", { class: "chip", text: "바꾸기", onclick: function () { editExtra(e); } })), el("div", { class: "row", style: "margin-top:10px;justify-content:space-between" }, weekDots(S, e.id), el("span", { class: "chip " + (left > 0 ? "step" : "ok"), text: left > 0 ? "고정 " + left + "일 남음" : "바꿀 수 있어요" })))); });
     if (S.extras.length < slots) body.appendChild(el("button", { class: "btn g sh", text: "+ 추가 퀘스트 만들기", onclick: function () { editExtra(null); } }));
-    else if (!slots) body.appendChild(el("div", { class: "card glass sh note", text: "기본 퀘스트를 꾸준히 하면 Lv. 5에 첫 칸이 열려요. (해금 레벨 5·10·15·20·30·40·50·60은 초기 테스트값)" }));
+    else if (!slots) body.appendChild(el("div", { class: "card glass sh note", text: "메인 퀘스트를 수락하면 일일 행동 " + CFG.LOCKED.mainQuestSlots + "칸이 바로 열려요. 그 뒤로는 레벨이 오르면 칸이 늘어요." }));
     body.appendChild(el("div", { class: "h2 sh" }, el("span", { text: "기본 퀘스트 · 최근 7일" }), tempChip("목표량 임시")));
     var card = el("div", { class: "card glass sh" });
     CFG.BASIC.forEach(function (b) { card.appendChild(el("div", { class: "row", style: "margin:7px 0;justify-content:space-between" }, el("span", { style: "font-weight:800;font-size:13.5px", text: b.name + (b.kind === "single" ? "" : " · " + UI.mins(b.target * 60)) }), weekDots(S, b.id))); });

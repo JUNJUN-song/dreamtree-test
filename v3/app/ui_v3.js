@@ -128,6 +128,20 @@
     "start.survey.nextOrigin": "개인 근원과 지금까지의 답을 바탕으로 다음 문항을 고릅니다.",
     "start.survey.next": "지금까지의 답을 바탕으로 다음 문항을 고릅니다.",
     "start.survey.last": "마지막 문항입니다.",
+    "start.av.begin1": "성향 분석 완료. 안티비전 분석을 시작합니다.",
+    "start.av.begin2": "지금의 반복이 그대로 이어지면 원하지 않는 삶이 됩니다. 최근 2주를 있는 그대로 답하십시오.",
+    "start.av.phase": "PHASE 3 · 안티비전",
+    "start.ex.cap": "SELF SEARCH",
+    "start.ex.title": "자기 탐색",
+    "start.ex.sys1": "능력 분석 완료. 마지막으로 방향을 기록합니다.",
+    "start.ex.sys2": "이 답은 이 기기에만 저장됩니다.",
+    "start.ex.q1": "지금 삶에서 참고 넘기고 있는 불만",
+    "start.ex.q2": "아무에게도 말하지 않은, 진짜 원하는 것",
+    "start.ex.q3": "안티비전 — 지금처럼 5년이 지난 평범한 하루. 절대 되고 싶지 않은 모습 (필수)",
+    "start.ex.q4": "비전 — 내가 살고 싶은 삶 (필수)",
+    "start.ex.ph": "한두 문장이면 됩니다",
+    "start.ex.need": "안티비전과 비전은 꼭 적어야 합니다.",
+    "start.ex.submit": "기록하고 계속",
     "start.survey.back": "이전",
     "start.survey.keys": "숫자 키로도 고를 수 있습니다.",
     "start.survey.p1": "PHASE 1 · 기초 생활 데이터",
@@ -373,6 +387,60 @@
     "ORIGIN_NAME_REQUIRED": "start.err.name"
   };
   function modeName(mode) { return KO["start.modeName." + mode] === undefined ? mode : tr("start.modeName." + mode); }
+
+  /* v3 (사용자 2026-12-20, 새 컨셉 1단계 "자기 탐색"): 능력 분석 40문항 뒤의 안티비전 문항. 문항과 채점은 app/v3_antivision.js. */
+  function avScreen(sv, AV) {
+    var qs = AV.questions, ALL = AD.TOTAL + qs.length;
+    sv.av = sv.av || { index: 0 };
+    var i = Math.min(sv.av.index, qs.length - 1), q = qs[i], done = AD.TOTAL + i, busy = false, shownAt = Date.now();
+    var buttons = q.choices.map(function (c, j) {
+      return el("button", { class: "s-choice" + (sv.answers[q.id] === j ? " s-was" : ""), type: "button", onclick: function () { choose(j); } },
+                [el("span", { class: "s-key", "aria-hidden": "true", text: String(j + 1) }), el("span", { class: "s-ctext", text: cText(q, j) })]);
+    });
+    function choose(j) {
+      if (busy) return;
+      busy = true;
+      sv.times = sv.times || {}; sv.times[q.id] = (sv.times[q.id] || 0) + (Date.now() - shownAt);
+      sv.answers[q.id] = j; sv.av.index = i + 1;
+      if (sv.av.index >= qs.length) { sv.points = AV.compute(BANK, sv.order, sv.answers).points; sv.scored = "antivision"; sv.completedAt = Date.now(); }
+      save(F.KEYS.survey, sv);
+      buttons.forEach(function (b, k) { b.disabled = true; if (k === j) b.classList.add("s-picked"); });
+      later(function () { render(); }, reduced() ? 0 : 180);
+    }
+    var sys = i === 0 ? sysBox([tr("start.av.begin1"), tr("start.av.begin2")], "s-red") : i === qs.length - 1 ? sysBox([tr("start.survey.last")]) : null;
+    var back = el("button", { class: "s-btn s-small", type: "button", text: tr("start.survey.back"), onclick: function () {
+      if (busy) return;
+      if (i > 0) sv.av.index = i - 1; else sv.index = AD.TOTAL - 1;
+      save(F.KEYS.survey, sv); render();
+    } });
+    show({ cap: "ANALYZING", track: "survey", win: "s-scan" }, [
+      el("div", { class: "s-row" }, [el("span", { class: "s-phase", text: tr("start.av.phase") }), el("span", { class: "s-count", text: (done + 1) + " / " + ALL })]),
+      bar(Math.max(0, done - 1) / ALL, done / ALL), sys,
+      el("div", { class: "s-q s-pop" }, [el("h2", { class: "s-h2", text: qText(q) }), el("div", { class: "s-choices" }, buttons)]),
+      el("div", { class: "s-foot" }, [back]),
+      el("p", { class: "s-mute", text: tr("start.survey.note") })]);
+    keyHandler = function (ev) {
+      if (busy || ev.altKey || ev.ctrlKey || ev.metaKey || !ev.key || ev.key.length !== 1) return;
+      var n = "123456789".indexOf(ev.key);
+      if (n >= 0 && n < buttons.length) { ev.preventDefault(); choose(n); }
+    };
+  }
+  /* v3: 자기 탐색의 글 — 불만 · 숨겨진 욕망 · 안티비전 · 비전. 이 기기에만 저장된다(성장 목표 화면에서 다시 보고 고친다). */
+  function exploreScreen() {
+    var AV = window.DT_V3_AV, keys = ["dissat", "desire", "anti", "vision"], boxes = {};
+    var warn = el("p", { class: "s-refuse", role: "alert", text: "" }); warn.style.display = "none";
+    var rows = keys.map(function (k, n) {
+      var t = el("textarea", { class: "s-field s-area", rows: "2", maxlength: "200", placeholder: tr("start.ex.ph") }); boxes[k] = t;
+      return el("label", { class: "s-exrow" }, [el("span", { class: "s-exq", text: tr("start.ex.q" + (n + 1)) }), t]);
+    });
+    var submit = el("button", { class: "s-btn s-go", type: "button", text: tr("start.ex.submit"), onclick: function () {
+      var v = {}; keys.forEach(function (k) { v[k] = String(boxes[k].value || "").replace(/\s+/g, " ").trim(); });
+      if (!v.anti || !v.vision) { warn.textContent = tr("start.ex.need"); warn.style.display = ""; return; }
+      v.at = Date.now(); save(AV.EXPLORE_KEY, v); go();
+    } });
+    show({ cap: tr("start.ex.cap"), track: "survey" }, [el("h2", { class: "s-h2 s-center", text: tr("start.ex.title") }),
+      sysBox([tr("start.ex.sys1"), tr("start.ex.sys2")], "s-good")].concat(rows, [warn, submit]));
+  }
 
   // the world of the worldgen step, exactly as before: S0 from the survey points, the Core session for 사주팔자
   function makeWorld() {
@@ -648,8 +716,11 @@
       // decision 134: 40 questions chosen one by one (src/survey/adaptive.js); the order is saved, so a restart shows
       // the same questions. A survey saved by the earlier 122-question screen keeps its answers as preselected choices.
       var sv = load(F.KEYS.survey) || { mode: "adaptive40", order: [], answers: {}, index: 0 };
-      if (sv.points) { go(); return; }
+      var AV = window.DT_V3_AV;
+      if (sv.points) { if (AV && !load(AV.EXPLORE_KEY)) { exploreScreen(); return; } go(); return; }   // v3 (2026-12-20): 능력 분석 뒤에 자기 탐색(불만 · 욕망 · 안티비전 · 비전)을 적는다
       if (sv.mode !== "adaptive40") sv = { mode: "adaptive40", order: [], answers: sv.answers || {}, index: 0 };
+      if (AV && sv.mode === "adaptive40" && sv.order.length >= AD.TOTAL && sv.index >= AD.TOTAL) { avScreen(sv, AV); return; }   // v3: 40문항 뒤에 안티비전 문항이 이어진다
+      var ALL = AD.TOTAL + (AV ? AV.questions.length : 0);
       var prior = originPrior();
       sv.originUsed = !!prior;
       if (sv.index >= sv.order.length) AD.extend(BANK, sv.order, sv.answers, prior);
@@ -667,16 +738,16 @@
         sv.times = sv.times || {}; sv.times[q.id] = (sv.times[q.id] || 0) + (Date.now() - shownAt);
         sv.answers[q.id] = j; sv.index += 1;
         var last = sv.index >= AD.TOTAL;
-        if (last) { sv.points = AD.compute(BANK, sv.order, sv.answers).points; sv.completedAt = Date.now(); }
+        if (last && !AV) { sv.points = AD.compute(BANK, sv.order, sv.answers).points; sv.completedAt = Date.now(); }   // v3: 안티비전 문항까지 답한 뒤에 능력치를 낸다
         save(F.KEYS.survey, sv);
         buttons.forEach(function (b, k) { b.disabled = true; if (k === j) b.classList.add("s-picked"); });
-        later(function () { if (last) go(); else render(); }, reduced() ? 0 : 180);
+        later(function () { if (last && !AV) go(); else render(); }, reduced() ? 0 : 180);
       }
       var sys = null;
       if (done === 0) sys = sysBox([tr("start.survey.begin1"), tr("start.survey.begin2")]);
       else if (done === anchors) sys = sysBox([tr("start.survey.phase2"),
         sv.originUsed ? tr("start.survey.nextOrigin") : tr("start.survey.next")], "s-good");
-      else if (done === AD.TOTAL - 1) sys = sysBox([tr("start.survey.last")]);
+      else if (done === AD.TOTAL - 1 && !AV) sys = sysBox([tr("start.survey.last")]);
       var back = sv.index > 0 ? el("button", { class: "s-btn s-small", type: "button", text: tr("start.survey.back"), onclick: function () {
         if (busy) return;
         sv.index -= 1; save(F.KEYS.survey, sv); render();
@@ -684,8 +755,8 @@
       var keysHint = window.matchMedia && window.matchMedia("(hover: hover)").matches ? el("span", { class: "s-hint", text: tr("start.survey.keys") }) : null;
       show({ cap: "ANALYZING", track: "survey", win: "s-scan" }, [
         el("div", { class: "s-row" }, [el("span", { class: "s-phase", text: done < anchors ? tr("start.survey.p1") : tr("start.survey.p2") }),
-                                       el("span", { class: "s-count", text: (done + 1) + " / " + AD.TOTAL })]),
-        bar(Math.max(0, done - 1) / AD.TOTAL, done / AD.TOTAL), sys,
+                                       el("span", { class: "s-count", text: (done + 1) + " / " + ALL })]),
+        bar(Math.max(0, done - 1) / ALL, done / ALL), sys,
         el("div", { class: "s-q s-pop" }, [el("h2", { class: "s-h2", text: qText(q) }), (function () { var box = el("div", { class: "s-choices" }, buttons); function live(ev) { if (ev && ev.pointerType && ev.pointerType !== "mouse") return; box.classList.add("s-live"); box.removeEventListener("pointermove", live); } box.addEventListener("pointermove", live); return box; })()]),
         el("div", { class: "s-foot" }, [back, keysHint]),
         el("p", { class: "s-mute", text: tr("start.survey.note") })]);
