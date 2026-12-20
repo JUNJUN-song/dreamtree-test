@@ -164,8 +164,14 @@ body.s-on:not(.s-old) .s-root.s-tv .s-panel { flex: 1 1 auto; display: flex; fle
   -webkit-backdrop-filter: none !important; backdrop-filter: none !important; animation: none !important; pointer-events: none; }
 body.s-on:not(.s-old) .s-root.s-tv .s-panel > * { pointer-events: auto; }
 body.s-on:not(.s-old) .s-root.s-tv.s-tv-a .s-stage { pointer-events: auto; cursor: pointer; -webkit-tap-highlight-color: transparent; }   /* first look: a tap anywhere starts */
-.s-tv-top { text-align: center; animation: s-tv-float 5.5s ease-in-out infinite; }
-@keyframes s-tv-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+/* 구름처럼 천천히 둥둥 (사용자 2026-12-20: "구름처럼 천천히 둥둥떠있는 연출"): 제목 묶음 · 소개 줄 · 아래 버튼 묶음이 서로 다른 느린 주기(8.5 · 6.7 · 10.3초)로
+   위아래 6~10px, 옆으로 2~3px 떠다닌다. 주기가 서로 맞지 않아 기계처럼 같이 움직이지 않는다. transform 만 써서 폰에서도 가볍다. */
+.s-tv-top { text-align: center; animation: s-tv-cloud 8.5s ease-in-out infinite; }
+@keyframes s-tv-cloud { 0%, 100% { transform: translate(0, 0); } 25% { transform: translate(3px, -6px); } 50% { transform: translate(0, -10px); } 75% { transform: translate(-3px, -4px); } }
+body.s-on:not(.s-old) .s-root.s-tv .s-tv-top .s-lead { animation: s-tv-cloud2 6.7s ease-in-out -2.2s infinite; }
+@keyframes s-tv-cloud2 { 0%, 100% { transform: translate(0, 0); } 33% { transform: translate(-2px, 3px); } 66% { transform: translate(2px, -2px); } }
+.s-root.s-tv .s-tv-bot { animation: s-tv-cloud3 10.3s ease-in-out -3.5s infinite; }
+@keyframes s-tv-cloud3 { 0%, 100% { transform: translate(0, 0); } 30% { transform: translate(-2px, -6px); } 60% { transform: translate(2px, -3px); } 80% { transform: translate(1px, -7px); } }
 body.s-on:not(.s-old) .s-root.s-tv .s-title { margin: 0 !important; font-size: clamp(44px, 13.5vw, 62px) !important; line-height: 1.08 !important; cursor: pointer; -webkit-tap-highlight-color: transparent;
   text-shadow: 3px 0 0 #2c2266, -3px 0 0 #2c2266, 0 3px 0 #2c2266, 0 -3px 0 #2c2266, 3px 3px 0 #2c2266, -3px 3px 0 #2c2266, 3px -3px 0 #2c2266, -3px -3px 0 #2c2266,
     0 6px 0 #2c2266, 0 0 26px rgba(222, 206, 255, .95), 0 0 56px rgba(160, 140, 255, .55) !important; }
@@ -179,7 +185,7 @@ body.s-on:not(.s-old) .s-root.s-tv .s-lead { margin: 14px auto 0 !important; max
 body.s-on:not(.s-old) .s-root.s-tv .s-btn.s-tv-go { width: auto; min-width: min(260px, 80vw); margin: 10px auto 0; padding: 14px 30px; font-size: 19px !important; letter-spacing: .08em; transition: opacity .7s ease, transform .7s ease; }
 body.s-on:not(.s-old) .s-root.s-tv .s-btn.s-tv-go.s-tv-wait { visibility: hidden; opacity: 0; transform: translateY(6px); }   /* 자리는 비워 두고 안 보이게: 세 번째 미션 뒤 그 자리에서 서서히 */
 body.s-on:not(.s-old) .s-root.s-tv .s-lang { margin-top: 14px; }
-@media (prefers-reduced-motion: reduce) { .s-tv-top, .s-tv-hint { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .s-tv-top, .s-tv-hint, .s-root.s-tv .s-tv-bot, body.s-on:not(.s-old) .s-root.s-tv .s-tv-top .s-lead { animation: none !important; } }
 /* Opening */
 .s-root.s-op-on .s-stage { opacity: 0; pointer-events: none !important; transition: opacity .8s ease; }
 .s-op { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; cursor: pointer; outline: none; -webkit-tap-highlight-color: transparent; }
