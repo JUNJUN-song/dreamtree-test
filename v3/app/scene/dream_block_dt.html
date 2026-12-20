@@ -8264,7 +8264,7 @@ const QUALITY = {
 };
 const BLOCKS = [0.125, 0.1875, 0.25];                                    // 고를 수 있는 세계 블록 크기(곱게 · 보통 · 굵게)
 const VOXKEYS = [['edge', 'uVoxEdge'], ['jit', 'uVoxJit'], ['ao', 'uVoxAO']];
-const KEYS = ['intro', 'islandScale', 'snowday', 'level', 'world', 'season', 'time', 'quality', 'fps', 'spin', 'hud', 'growth', 'disposition', 'leaves', 'fruit', 'character', 'action', 'follow', 'hair', 'slimes', 'block', 'exag', 'tilt', 'genesis', 'depth', 'edge', 'jit', 'ao', 'shadowfit', 'sleep', 'islandAuto', 'islandManual', 'levelMax', 'landChoice', 'landChoose', 'treeRadius', 'landBase', 'landBudget', 'resonance', 'need', 'needNow', 'needK', 'resoScore', 'pixel', 'pxRes', 'pxLevels', 'pxDither', 'pxEdge', 'pxColors', 'lens', 'lensFov', 'lensRoll', 'lensAim', 'lensDistort', 'lensWide', 'lensSun', 'rays', 'lightFall', 'crownLights', 'leafVar', 'glowRate', 'glowSoft', 'bloomK', 'treeKind', 'grassKind', 'heroKind', 'isleKind', 'expose', 'sparkle'];   /* landChoice = ask | world | keep | external(섬이 커지는 것은 선택. 건설 모듈) · treeRadius = 나무 줄기·뿌리 둘레(금지 원의 반지름)를 바깥에서 줄 때 */   // 주소 뒤에 적을 수 있는 이름(건설 모듈 연결: islandAuto=0 이면 새 땅이 스스로 붙지 않고 건설 창의 「섬 넓히기」로 붙인다 · levelMax = 만렙 숫자)
+const KEYS = ['intro', 'growFrom', 'islandScale', 'snowday', 'level', 'world', 'season', 'time', 'quality', 'fps', 'spin', 'hud', 'growth', 'disposition', 'leaves', 'fruit', 'character', 'action', 'follow', 'hair', 'slimes', 'block', 'exag', 'tilt', 'genesis', 'depth', 'edge', 'jit', 'ao', 'shadowfit', 'sleep', 'islandAuto', 'islandManual', 'levelMax', 'landChoice', 'landChoose', 'treeRadius', 'landBase', 'landBudget', 'resonance', 'need', 'needNow', 'needK', 'resoScore', 'pixel', 'pxRes', 'pxLevels', 'pxDither', 'pxEdge', 'pxColors', 'lens', 'lensFov', 'lensRoll', 'lensAim', 'lensDistort', 'lensWide', 'lensSun', 'rays', 'lightFall', 'crownLights', 'leafVar', 'glowRate', 'glowSoft', 'bloomK', 'treeKind', 'grassKind', 'heroKind', 'isleKind', 'expose', 'sparkle'];   /* landChoice = ask | world | keep | external(섬이 커지는 것은 선택. 건설 모듈) · treeRadius = 나무 줄기·뿌리 둘레(금지 원의 반지름)를 바깥에서 줄 때 */   // 주소 뒤에 적을 수 있는 이름(건설 모듈 연결: islandAuto=0 이면 새 땅이 스스로 붙지 않고 건설 창의 「섬 넓히기」로 붙인다 · levelMax = 만렙 숫자)
 /* 성향의 세 기준점: 어두운(고딕) -1 · 순수 0 · 밝은 +1. 사이 값은 이어서 섞는다 */
 const MOOD = {
   dark:   { tLeafA: 0x1f2c74, tLeafB: 0x4b47b8, tLeafC: 0xa98ff0, blossomC: 0xb9c6ff, blossomIn: 0x8f86ff, blossomSize: 1.15, tBlossom: 0.85, selfGlow: 0.45, pearl: 0, water: 0, barkTone: 0x4e5490, barkMix: 0.72, petalW: 0.72, petalCup: 1.7, petalOpen: 0.7, grassCurl: 1, soilTint: 0x6a6a9c, soilMix: 0.55, flowerA: 0x4f8dff, flowerB: 0x9a66ff, flowerMix: 0.95, flowerGlow: 0.2, stone: 0xa9aee0, dust: 0x9fb4ff, fly: 0x8fd4ff },
@@ -8358,6 +8358,25 @@ function main() {
   let GEN = typeof GenesisFX !== 'undefined' ? GenesisFX : GEN_OFF;
   const st = { snowday: false, season: 'spring', time: 'day', clock: CLOCK.real ? 'real' : 'manual', quality: 'mid', fps: 60, spin: true, hud: false, growth: 0.45, disposition: 0, paused: false, character: 'none',   /* 용사 캐릭터는 일단 꺼 둔다(사용자 2026-12-09). character=female|male 로 다시 켤 수 있다 */ action: 'auto', follow: false, hair: '', slimes: true, block: VOX.U, exag: 1.2, tilt: 0, genesis: 1, depth: 0.6, edge: VOX.UNI.uVoxEdge.value, jit: VOX.UNI.uVoxJit.value, ao: VOX.UNI.uVoxAO.value, shadowfit: true };   // shadowfit: 가까이 볼 때 그림자 범위를 좁힐지(조정·비교용)
   const TREE = { leaves: 1, fruit: 0 };                                   // 잎이 무성한 정도와 열매. 계절·성향이 아니라 바깥(미션 결과)에서 정해 준다
+  /* 레벨업 때 나무가 자라는 모습 (사용자 2026-12-21 "나무가 자라는 애니메이팅이 아무리 봐도 어색해": 예전에는 새 장면이 큰 나무로 바로 바뀌어 자라는 모습이 없었다).
+     바깥이 새 장면을 예전 크기와 함께 연다(growFrom). 장면은 예전 크기의 나무로 열리고, 성장의 빛(levelUp)이 시작되면 같은 씨앗의 나무를 중간 크기마다 다시 쌓아
+     블록이 한 겹씩 붙듯 새 크기까지 자란다(크기를 늘리는 scale 은 쓰지 않는다: 사용자 2026-12-13 "블록이 생기는 형식이면 더 자연스럽게"). 성장 법칙(레벨 → 크기)은 그대로다.
+     빛이 오지 않으면 열린 지 2.2초 뒤에 스스로 시작한다. 움직임 줄이기 설정이면 한 번에 새 크기가 된다. 다 자라면 바깥에 'grown' 을 알린다(열매 수를 새 나무에 다시 맞추게). */
+  const GrowUp = { from: -1, to: -1, t: -1, wait: 0, n: 0, done: 0, DUR: 2.0, MAXN: 6, STEP: 0.0042, rebuild: null, onDone: null,
+    init(f) { f = +f; if (!isFinite(f)) return; f = clamp(f, 0.3, 1); if (f >= st.growth - 1e-3) return; this.from = f; this.to = st.growth; st.growth = f; this.t = -1; this.wait = 0; },
+    active() { return this.to >= 0; },
+    start() {
+      if (this.to < 0 || this.t >= 0) return; let rm = false; try { rm = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { rm = false; }
+      this.n = rm ? 1 : Math.max(2, Math.min(this.MAXN, Math.floor((this.to - this.from) / this.STEP))); this.done = 0; this.t = 0;   // 한 걸음 ≥ 다시 쌓는 문턱(0.004)
+    },
+    tick(dt) {
+      if (this.to < 0) return;
+      if (this.t < 0) { this.wait += dt; if (this.wait > 2.2) this.start(); return; }
+      this.t += dt; const k = Math.min(1, this.t / this.DUR), e = 1 - (1 - k) * (1 - k), want = Math.min(this.n, Math.floor(e * this.n + 0.5));   // 처음에 빨리 붙고 끝에서 천천히
+      if (want <= this.done) return; this.done = want;
+      st.growth = want >= this.n ? this.to : this.from + (this.to - this.from) * want / this.n; if (this.rebuild) this.rebuild();
+      if (want >= this.n) { this.from = this.to = -1; if (this.onDone) this.onDone(); }
+    } };
   /* 모듈이 블록 버전인지 곡면 원본인지에 따라 있는 것만 쓴다 */
   const hasExag = typeof DreamTree.exag === 'number', hasTilt = typeof Post.tilt === 'number', hasDepth = typeof Terrain.depthK === 'number';
   const isOn = v => v === true || v === 1 || v === '1' || v === 'true' || v === '';
@@ -8376,6 +8395,7 @@ function main() {
     if (b) st.block = VOX.U = b; else { if (!LOOK_OLD) VOX.U = 0.1875; st.block = blockOf(VOX.U) || VOX.U; }   // 새 모습의 블록 크기(2026-12-11): 샘플처럼 굵게. 섬 폭이 약 107칸(샘플 115칸), 섬 아래의 굵은 블록(0.25)도 같은 크기가 된다
     if (QUALITY[q0.quality]) st.quality = q0.quality;
     if (isFinite(g)) st.growth = clamp(g, 0.3, 1); if (isFinite(d)) st.disposition = clamp(d, -1, 1);
+    if (q0.growFrom !== undefined) GrowUp.init(q0.growFrom);            // 레벨업으로 새로 연 장면: 처음에는 예전 크기의 나무(위 GrowUp)
     if (q0.depth !== undefined && isFinite(+q0.depth)) st.depth = clamp(+q0.depth, 0.4, 1); if (hasDepth) Terrain.depthK = depthOf();
     if (hasExag) { st.exag = EXAG_FIXED; DreamTree.exag = st.exag; } }
   let shadowDirty = 3, embedMode = false, built = { g: st.growth, d: st.disposition, e: st.exag, s: (ELEM.sig + '#' + ATOMS.sig + '#' + TREE_KIND) }, rebuildTimer = 0, gShown = st.growth, worldDirty = 0, worldTimer = 0, worldMs = 0;
@@ -8471,6 +8491,8 @@ float dtShadow( sampler2D map, vec2 size, float bias, float radius, vec4 coord )
     built = { g: st.growth, d: st.disposition, e: st.exag, s: (ELEM.sig + '#' + ATOMS.sig + '#' + TREE_KIND) }; if (hasExag) DreamTree.exag = st.exag;
     DreamTree.build(scene, built.g, built.d); FX.relight(scene, DreamTree.skeleton.anchors); reflow(); brookKey = brookSig(); measureTree(); shadowDirty = 3;
   }
+  GrowUp.rebuild = () => { built.g = -1; rebuildTree(); };              // 자라는 한 걸음: 다시 쌓는 문턱을 넘겨 지금 크기로 쌓는다
+  GrowUp.onDone = () => { if (embedMode && window.parent !== window) try { window.parent.postMessage({ dream: 'grown' }, '*'); } catch (e) {} };
   /* 블록 크기(또는 섬 바닥 길이)가 바뀌면 세계 블록 물체를 순서대로 치우고 다시 쌓는다: 섬 → 땅 조각 → 나무 → 풀·꽃 → 물길 → 효과 → 구름 → 그림자
      캐릭터와 슬라임은 그대로 두고(작은 블록), 매 프레임 새 땅 높이를 읽어 그 위에 선다. worldDirty 1 = 섬만, 2 = 전부 */
   function rebuildWorld() {
@@ -8645,7 +8667,7 @@ float dtShadow( sampler2D map, vec2 size, float bias, float radius, vec4 coord )
   function set(o) {                                                     // 바깥(게임)에서 부르는 창구
     if (!o || typeof o !== 'object') return;
     if (PETS) PETS.set(o);                                               /* 반려동물 모듈 연결(pets_dt.js): pets · petMood · petEat. 보이기와 몸짓만 바꾼다 */
-    if (o.levelup && typeof o.levelup === 'object') LevelWave.start(o.levelup.from, o.levelup.to, st.growth);   /* 레벨업 방출파(6-9): postMessage({ dream: { levelup: { from, to } } }). 연출만 */
+    if (o.levelup && typeof o.levelup === 'object') { GrowUp.start(); LevelWave.start(o.levelup.from, o.levelup.to, GrowUp.active() ? GrowUp.to : st.growth); }   /* 레벨업 방출파(6-9): postMessage({ dream: { levelup: { from, to } } }). 연출만 */
     if (o.atoms !== undefined) ATOMS.set(o.atoms);                      /* 개인 공명 노드(3-0c): 바뀌면 나무를 다시 빚는다 */
     if ((o.el !== undefined || o.corek !== undefined) && ELEM.set(o.el, o.corek)) { if (hasDepth && Math.abs(Terrain.depthK - depthOf()) > 1e-9) worldDirty = Math.max(worldDirty, 1); }
     if (o.islandScale !== undefined && isFinite(+o.islandScale)) { const v = clamp(+o.islandScale, 1, 4); if (Math.abs(v - ISLE.scale) > 1e-4) { ISLE.scale = v; StartWorld.dirty = true; } }   /* 둥근 본섬의 반지름 배율 */
@@ -8670,7 +8692,8 @@ float dtShadow( sampler2D map, vec2 size, float bias, float radius, vec4 coord )
     if (o.grassKind !== undefined) { const g = o.grassKind === 'blade' ? 'blade' : ''; if (g !== GRASS_KIND) { GRASS_KIND = g; if (Terrain.uniforms.uLawn) Terrain.uniforms.uLawn.value = g ? 1 : 0; Flora.build(scene, QUALITY[st.quality].grass); } }   /* 풀: blade = 가는 풀잎 + 잔디 바닥 무늬, 그 밖은 예전 풀 포기 */
     if (o.heroKind !== undefined) HeroBM.set(o.heroKind === 'brave');                                                  /* 주인공의 모습: brave = 용사키우기의 용사, 그 밖은 예전 모습 */
     if (o.treeKind !== undefined) TREE_KIND = TREE_KINDS[o.treeKind] ? String(o.treeKind) : '';                       /* 나무 종류: oak · sakura · willow · pine, 그 밖은 예전 모습 */
-    if (o.growth !== undefined && isFinite(+o.growth)) st.growth = clamp(+o.growth, 0.3, 1);
+    if (o.growth !== undefined && isFinite(+o.growth)) { st.growth = clamp(+o.growth, 0.3, 1); if (o.growFrom === undefined) GrowUp.from = GrowUp.to = -1; }   // 바깥이 크기를 직접 주면 자라던 것을 멈춘다
+    if (o.growFrom !== undefined) GrowUp.init(o.growFrom);
     if (o.disposition !== undefined && isFinite(+o.disposition)) st.disposition = clamp(+o.disposition, -1, 1);
     /* exag: 140% 고정(받지 않는다) */
     if (o.block !== undefined) { const b = blockOf(o.block); if (b && b !== st.block) { st.block = b; worldDirty = 2; } }
@@ -8944,7 +8967,7 @@ float dtShadow( sampler2D map, vec2 size, float bias, float radius, vec4 coord )
     groundHeight: (x, z) => Terrain.height(x, z), walkable,
     zoomTo: (z, T) => { camG.lz = clamp(Math.log(+z || 1), LZ0, LZ1); camST = T || 0.6; camJump(); },   /* 천천히 다가가거나 물러난다(오프닝) */
     intro: v => Intro.go(v), introState: () => ({ on: Intro.on, stage: Intro.stage, t: Intro.t, seed: Intro.seedT, moving: Intro.moving }),
-    levelUp: (from, to, grow) => LevelWave.start(from, to, typeof grow === 'number' ? grow : st.growth), tune: { wave: LevelWave.CFG, fx: TUNE },                   // 레벨업 방출파(연출만. 6-9)
+    levelUp: (from, to, grow) => { GrowUp.start(); return LevelWave.start(from, to, typeof grow === 'number' ? grow : (GrowUp.active() ? GrowUp.to : st.growth)); },   // 성장의 빛과 함께 나무가 자란다(GrowUp) tune: { wave: LevelWave.CFG, fx: TUNE },                   // 레벨업 방출파(연출만. 6-9)
     /* 시험용 손잡이. step: 멈춘 상태에서 정한 시간만큼 한 프레임 진행 · sim: 그리지 않고 n프레임 진행(수치 검사용) · cam: 시점의 지금 값·목표·빠르기 · camCtl: 손 대신 시점을 민다 */
     debug: { CLOCK, CLOUDS, get Genesis() { return GEN; }, get ENV() { return ENV; }, Wind, ATOMS, Build: typeof Build !== 'undefined' ? Build : null, Actor, ActorBrain, ActorSleep: typeof ActorSleep !== 'undefined' ? ActorSleep : null, Slimes, HOME, slimeOk, SOLID, CLIMB, surfaceAt, woodTop, eachSolid, solidNear, walkable: (x, z) => walkable(x, z), walkableBuild, walkTight, Terrain, DreamTree, Foliage, Flora, Sky, FX, Post, Water, VOX, SH, ELEM, LevelWave, StartWorld, WEATHER,
       TREE_RING, cam: () => ({ theta, phi, zoom, fit, fitBase, fitGoal, keepOut, gShown, goal: Object.assign({}, camG), vel: Object.assign({}, camV), flick: [flickT, flickP], spinV, target: target.toArray() }),
@@ -9009,7 +9032,7 @@ float dtShadow( sampler2D map, vec2 size, float bias, float radius, vec4 coord )
     SHARED.uTime.value = t; try { GEN.update(dt, t, cur); } catch (e) { console.warn('근원 파동 연결부 오류: ' + e.message); GEN = GEN_OFF; }
     const aE = 1 - Math.exp(-dt / 1.5); ENV.cloud += (clamp(gv(GEN.cloud, 1), 0, 3) - ENV.cloud) * aE; ENV.dust += (clamp(gv(GEN.dust, 1), 0, 3) - ENV.dust) * aE; ENV.petal += (clamp(gv(GEN.petal, 1), 0, 3) - ENV.petal) * aE;
     Wind.update(dt, t, cur.wind * clamp(gv(GEN.wind, 1), 0, 3), gv(GEN.windDir, 0), GEN.gust === undefined ? undefined : gv(GEN.gust, 0.85));
-    Reso.update(dt, t, cur.night); LevelWave.update(dt); const iK = Intro.update(dt, t); applyState(); fxCur.fallN = cur.fallN * ENV.petal * iK;
+    Reso.update(dt, t, cur.night); LevelWave.update(dt); GrowUp.tick(dt); const iK = Intro.update(dt, t); applyState(); fxCur.fallN = cur.fallN * ENV.petal * iK;
     if (Intro.on) { if (Sky.heart) Sky.heart.intensity *= iK; if (Sky.trunkL) Sky.trunkL.intensity *= iK; DreamTree.uniforms.uHeart.value.multiplyScalar(iK); if (Intro.moving) shadowDirty = Math.max(shadowDirty, 2); }
     fxCur.flies = cur.flies * iK; fxCur.glow = cur.glow * iK * SPARKLE; uN(FX.U.uGlitter, ENV.dust * iK * SPARKLE); FX.far = smooth(1.0, 1.45, zoom); FX.update(dt, t, fxCur); Terrain.updateParts(gShown, t, SH.partsSnap ? 0 : dt); SH.partsSnap = false;
     if (Flora.actorU) { const on = actorChar && !Actor.hidden; Flora.actorU.value.set(on ? Actor.pos.x : 999, on ? Actor.pos.z : 999, on ? 0.3 : 0); }   /* 주인공이 걷는 자리의 풀·꽃이 반응한다 */

@@ -39,14 +39,21 @@
     // 사용자 2026-12-13: 세계는 "이전에 섬으로 만든 버전"(나무의 디테일에 Core를 적용하고 섬이 넓어지는 완성형)이다.
     // 장면이 원래 가진 예전 모습 스위치(look=old: 섬 · 나무 · 풀 · 주인공 모두 12월 11일의 평평한 새 모습 이전)를 켠다. 장면 파일은 그대로다.
     try { var f0 = frameOf(n), u0 = f0.getAttribute("src"); if (!/[#&]look=old(&|$)/.test(u0)) f0.setAttribute("src", u0 + "&look=old"); } catch (e) { /* 장면 주소를 읽지 못함 */ }
+    /* 레벨업으로 나무가 커지면(사용자 2026-12-21 "나무가 자라는 애니메이팅이 어색해"): 새 장면을 지금 나무 크기와 함께 연다(growFrom).
+       새 장면은 같은 크기의 나무로 나타났다가 성장의 빛과 함께 블록 단위로 새 크기까지 자란다(장면의 GrowUp). 나무가 작아지거나 그대로면 붙이지 않는다 */
+    if (cur) try { var f1 = frameOf(n), u1 = f1.getAttribute("src"), m1 = /[#&]growth=([0-9.]+)/.exec(u1), g1 = m1 ? +m1[1] : NaN, s0 = scene(), g0 = s0 && s0.get ? +s0.get().growth : NaN;
+      if (isFinite(g0) && isFinite(g1) && g1 > g0 + 0.001 && !/[#&]growFrom=/.test(u1)) f1.setAttribute("src", u1 + "&growFrom=" + g0.toFixed(4)); } catch (e) { /* 지금 장면을 읽지 못함: 바로 새 크기 */ }
     if (!cur) { cur = n; ready = false; box.appendChild(n); }
     else { pend = n; n.style.visibility = "hidden"; box.appendChild(n); }
   }
   /* 처음 시점: 섬 가까이 (shell2.js 와 같은 값) */
   var START = { tall: [0.42, 3.6], wide: [0.36, 3.0] };   // 사용자 2026-12-13 "이렇게 확대한 화면에서 시작하게 만들어": 오프닝처럼 나무 가까이에서 시작 (전: 0.78 / 0.62, 섬 전체가 보이는 거리)
-  function startView() {
+  /* 레벨업 등으로 장면을 바꿔 열 때는 보던 시점(돌린 방향 · 거리 · 높이)을 그대로 이어 준다(사용자 2026-12-21: 나무가 자라는 순간에 화면이 처음 시점으로 튀지 않게) */
+  function camOf(n) { try { var c = frameOf(n).contentWindow.dreamScene.debug.cam(); return isFinite(c.theta) && isFinite(c.phi) && c.zoom > 0 ? { th: c.theta, ph: c.phi, z: c.zoom, ty: c.target ? c.target[1] : NaN } : null; } catch (e) { return null; } }
+  function startView(keep) {
     try {
       var w = frameOf(cur).contentWindow, S = w.dreamScene, c = S.debug.cam(), spin = !!S.get().spin, v = w.innerWidth / Math.max(1, w.innerHeight) < 0.8 ? START.tall : START.wide;
+      if (keep) S.lookAt(keep.th, keep.ph, keep.z, isFinite(keep.ty) ? keep.ty : v[1]); else
       S.lookAt(c.theta, c.phi, v[0], v[1]); S.set({ spin: spin });
     } catch (e) { H.log("error", "처음 시점 맞추기 실패: " + (e.code || e.message)); }
   }
@@ -167,18 +174,22 @@
     } catch (e) { /* 장면 창을 읽지 못함: 나무 대화는 성장 목표에서 열 수 있다 */ }
   }
   function onReady(e) {
+    if (e.data && e.data.dream === "grown" && box) { var gf = frameOf(cur); if (gf && e.source === gf.contentWindow && lastFruit !== null) fruit(lastFruit); return; }   // 다 자란 나무의 열매 자리에 열매 수를 다시 맞춘다
     if (!e.data || e.data.dream !== "ready" || !box) return;
     var pf = frameOf(pend), cf = frameOf(cur);
-    if (pf && e.source === pf.contentWindow) { box.removeChild(cur); cur = pend; pend = null; cur.style.visibility = ""; }
+    var keep = null;
+    if (pf && e.source === pf.contentWindow) { keep = camOf(cur); box.removeChild(cur); cur = pend; pend = null; cur.style.visibility = ""; }
     else if (!cf || e.source !== cf.contentWindow) return;
     ready = true;
     watchTaps(frameOf(cur));
-    setTimeout(function () { startView(); tell("sceneReady"); }, 0);
+    setTimeout(function () { startView(keep); tell("sceneReady"); }, 0);
   }
   function post(m) { var f = frameOf(cur); if (!f || !ready) return false; try { f.contentWindow.postMessage({ dream: m }, "*"); return true; } catch (e) { return false; } }
   /* 나무에 달린 열매 수를 정확히 그 수만큼 보이게 한다 (world_ui.js 의 장면 준비 때와 같은 계산) */
+  var lastFruit = null;
   function fruit(n) {
     var W = window.DT_WORLD_UI, f = frameOf(cur), places = 0, share = 0, exact = null;
+    lastFruit = n;
     if (!f || !ready || !W) return false;
     try {
       var T = f.contentWindow.dreamScene.debug.DreamTree, a = T && T.fruit && T.fruit.geometry.attributes.aS, rs = [], i;

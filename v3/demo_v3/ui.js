@@ -161,7 +161,7 @@
   UI.modal = function (build) { var m = el("div", { class: "modal" }), box = el("div", { class: "box glass sh" }); m.appendChild(box); var close = function () { m.remove(); }; build(box, close); document.body.appendChild(m); return close; };
   function special() {     // 레벨업 같은 특별 연출은 따로 (STEP 11)
     var S = ST.state; if (!S.pendingLevel) return; var lv = S.pendingLevel; delete S.pendingLevel; ST.save();
-    setTimeout(function () { WD.burstTree("#fff3b0"); var r = el("div", { class: "res glass sh", style: "animation-duration:2.2s" }, el("span", { class: "sub", text: "LEVEL UP" }), el("b", { text: "Lv. " + lv }), el("span", { class: "sub", text: "나무가 자랐어요" })); $("over").appendChild(r); setTimeout(function () { r.remove(); }, 2250); }, 1000);
+    setTimeout(function () { WD.burstTree("#fff3b0"); var r = el("div", { class: "res glass sh lvup", style: "animation-duration:2.2s" }, el("span", { class: "sub", text: "LEVEL UP" }), el("b", { text: "Lv. " + lv }), el("span", { class: "sub", text: "나무가 자랐어요" })); $("over").appendChild(r); setTimeout(function () { r.remove(); }, 2250); }, 1000);
   }
 
   UI.boot = function () {

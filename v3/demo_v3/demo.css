@@ -129,6 +129,7 @@ body.sheet #menu{transform:translateY(108%);pointer-events:none}
 #over{position:fixed;inset:0;z-index:9;pointer-events:none;display:grid;place-items:center}
 #over .res{padding:24px 40px;text-align:center;animation:pop .9s ease-out both;font-weight:900}
 #over .res b{display:block;font-size:34px;letter-spacing:1px;color:#7c5cf0}
+#over .res.lvup{align-self:start;margin-top:calc(92px + var(--sat))}   /* 레벨업 카드는 위쪽에: 가운데의 나무가 자라는 모습을 가리지 않게 (사용자 2026-12-21 "나무가 자라는 애니메이팅이 어색해") */
 @keyframes pop{0%{transform:scale(.6);opacity:0}25%{transform:scale(1.06);opacity:1}75%{transform:scale(1);opacity:1}100%{transform:scale(1.02);opacity:0}}
 #over .toast{position:absolute;left:50%;bottom:calc(92px + var(--sab));transform:translateX(-50%);padding:11px 18px;border-radius:999px;font-weight:800;font-size:13.5px;white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis;animation:tin 2.6s ease both}
 @keyframes tin{0%{opacity:0;transform:translate(-50%,10px)}10%,85%{opacity:1;transform:translate(-50%,0)}100%{opacity:0}}
