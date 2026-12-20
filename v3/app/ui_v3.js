@@ -352,13 +352,13 @@
   }
   /* 오프닝 연출 (사용자 2026-12-20: "GAME START를 누르면 세계가 천천히 어두워지고 음악과 함께 대사가 한 문장씩 등장해"): 첫 화면의 글과 버튼이 사라지고
      세계 위에 어두운 막이 2.6초 동안 천천히 내려앉는다(세계는 그 뒤에서 계속 움직인다). 음악(v3_start.js DT_V3_SOUND.music)이 함께 시작한다.
-     대사는 한 화면에 한 문장씩, 문장 뒤에 판 · 배경색이 없다. 화면 어디를 눌러도 다음 문장(막 나온 문장은 0.5초 동안 누름을 받지 않는다: 두 번 눌러
+     대사(여섯 줄: 넷째 줄 뒤 이어 주는 줄, 2026-12-20)는 한 화면에 한 문장씩, 문장 뒤에 판 · 배경색이 없다. 화면 어디를 눌러도 다음 문장(막 나온 문장은 0.5초 동안 누름을 받지 않는다: 두 번 눌러
      넘어가는 일을 막는다). 마지막 문장 아래 [이야기를 시작한다]. 오른쪽 위 건너뛰기는 언제든. 처음 실행할 때만 나온다(OP_KEY = "seen" 을 적는다;
      미리보기 ?opening 은 늘 나오고 아무것도 적지 않는다). 그림은 투명도 · 위치 전환만 쓴다(폰에서 끊기지 않게, 흐림 필터 없음). */
   var OP_KEY = "dreamtree.v3.opening", TV_LIFT = 0.13;   // TV_LIFT: 새 첫 화면에서 세계를 올리는 몫(화면 높이에 곱한다)
   function opSeen() { try { return localStorage.getItem(OP_KEY) === "seen"; } catch (e) { return false; } }
   function playOpening(root, finish) {
-    var N = 5, at = -1, t0 = 0, ended = false, M = window.DT_V3_SOUND && window.DT_V3_SOUND.music;
+    var N = 6, at = -1, t0 = 0, ended = false, M = window.DT_V3_SOUND && window.DT_V3_SOUND.music;
     var line = el("p", { class: "s-op-line", "aria-live": "polite" }), more = el("i", { class: "s-op-more", "aria-hidden": "true" });
     var goB = el("button", { class: "s-btn s-go s-op-go", type: "button", text: tr("start.op.go"), disabled: "" });
     var skip = el("button", { class: "s-op-skip", type: "button", text: tr("start.op.skip") + " \u00bb" });

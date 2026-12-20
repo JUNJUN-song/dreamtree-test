@@ -61,12 +61,18 @@
   var LEAD = { ko: "나의 작은 행동이 이 세계를 만듭니다.", en: "My small actions build this world.", ja: "私の小さな行動が、この世界をつくります。",
     es: "Mis pequeñas acciones construyen este mundo.", fr: "Mes petites actions construisent ce monde.", de: "Meine kleinen Taten bauen diese Welt.",
     pt: "Minhas pequenas ações constroem este mundo.", ru: "Мои маленькие поступки создают этот мир." };
+  /* 오프닝 넷째 줄("혹시 마음에 들지 않는 부분이 있어?")과 마지막 줄("그렇다면 앞으로는…") 사이를 이어 주는 줄 (사용자 2026-12-20: "다음에 바로 그렇다면으로
+     넘어가는게 맥락이 빠진것같아", 고른 문장 "괜찮아. 다음 장면은 네가 고를 수 있어."). 번역은 원어민 검수 전이다. */
+  var BRIDGE = { ko: "괜찮아. 다음 장면은 네가 고를 수 있어.", en: "That's okay. You get to choose the next scene.", ja: "大丈夫。次の場面は、きみが選べるんだ。",
+    "zh-Hans": "没关系。下一幕，由你来选。", "zh-Hant": "沒關係。下一幕，由你來選。", es: "Está bien. La próxima escena la eliges tú.",
+    fr: "Ce n'est pas grave. La prochaine scène, c'est toi qui la choisis.", de: "Das ist okay. Die nächste Szene darfst du selbst wählen.",
+    pt: "Tudo bem. A próxima cena é você quem escolhe.", ru: "Ничего страшного. Следующую сцену выбираешь ты." };
   var SKIP = { ko: "건너뛰기", en: "Skip", ja: "スキップ", "zh-Hans": "跳过", "zh-Hant": "跳過", es: "Saltar", fr: "Passer", de: "Überspringen", pt: "Pular", ru: "Пропустить" };
   Object.keys(L).forEach(function (code) {
     var s = L[code], o = T[code] = T[code] || {};
     o["start.gamestart"] = "GAME START"; o["start.op.skip"] = SKIP[code];
     if (LEAD[code]) o["start.lead"] = LEAD[code];   // 첫 화면 소개 한 줄: 사용자 2026-12-20 "이 세계를 만듭니다. 로 가야해 따뜻한 친구 말투는 게임안에서 느끼는 거야" — 첫 화면은 게임의 얼굴(합니다체), 친구 말투는 게임 안에서. 중국어 두 가지는 기존 번역이 이미 "이 세계"
-    s.op.forEach(function (t, i) { o["start.op.l" + (i + 1)] = t; });
+    s.op.slice(0, 4).concat([BRIDGE[code]], s.op.slice(4)).forEach(function (t, i) { o["start.op.l" + (i + 1)] = t; });   // 오프닝 여섯 줄: 넷째 줄 뒤에 이어 주는 줄
     o["start.op.go"] = s.go; o["start.s20.intro1"] = s.intro[0]; o["start.s20.intro2"] = s.intro[1]; o["start.s20.window"] = s.win;
     s.ch.forEach(function (t, j) { o["survey.S." + j] = t; });
     o["start.s20.done1"] = s.done[0]; o["start.s20.done2"] = s.done[1]; o["start.s20.enter"] = s.enter;
