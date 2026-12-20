@@ -15,6 +15,12 @@
       rec.photos.forEach(function (p) { photos.push({ k: "photo:" + p.id, type: "photo", pid: p.id, sub: def.name }); }); });
     (D.shots || []).forEach(function (p) { photos.push({ k: "shot:" + p.id, type: "photo", pid: p.id, sub: "세계 사진" }); });
     if (D.answer) { out.push({ k: "ans", type: "line", x: 8, y: y + 2, w: 84, text: "“" + D.answer.a + "”", sub: D.answer.q }); y += 17; }
+    /* v4 (사용자 2026-12-20): 그날 답한 자기성찰 질문(시간별 대화 · 산책 질문 등)은 질문과 답이 함께 남는다. 내일 시간을 내기로 한 일도 그날 장에 남는다.
+       높이는 글자 수로 어림한다(한 줄에 질문 22자 · 답 17자). 답하지 않은 질문은 여기에 없다. */
+    var qa = (D.talk || []).filter(function (t) { return t.a; }).map(function (t) { return { k: "talk:" + t.id, q: t.q, a: t.a }; });
+    (D.acts || []).forEach(function (a) { if (a.st === "done" || a.st === "prog" || a.note) qa.push({ k: "act:" + a.id, q: "오늘 시간을 내기로 한 일" + (a.st === "done" ? " · 마쳤어" : a.st === "prog" ? " · 조금 진행했어" : ""), a: a.text + (a.note ? " — " + a.note : "") }); });   // v5: 직접 체크한 일과 남긴 결과
+    var tmn = D.tmNote || D.tomorrow; if (tmn && tmn.length) qa.push({ k: "tmn", q: "내일 시간을 내고 싶은 일", a: tmn.join(" · ") });
+    qa.forEach(function (t) { var h = Math.ceil(t.q.length / 22) * 5.2 + Math.ceil(t.a.length / 17) * 6.5 + 4; out.push({ k: t.k, type: "qa", x: 8, y: y + 2, w: 84, q: t.q, text: t.a, h: h }); y += h; });
     y += 5;
     memos.concat(photos).forEach(function (it, i) { var col = i % 2, rowY = y + Math.floor(i / 2) * 47; it.x = col ? 53 : 8; it.y = rowY + (col ? 3 : 0); it.w = it.type === "memo" ? 40 : 38; it.rot = [-2.5, 2, 1.5, -1.8][i % 4]; it.c = i % 3; out.push(it); });
     return out;
@@ -43,7 +49,7 @@
     if (can && edit) { tools.appendChild(el("button", { class: "chip", text: "+ 글 쓰기", onclick: function () { var pg = pageOf(S, cur), id = "t" + (++S.seq); var ly = 16; merged(S, cur).forEach(function (it) { if (it.type === "line" || it.type === "txt") ly = Math.max(ly, it.y); }); pg.texts.push({ id: id, x: 8, y: ly + 9, text: "" }); ST.save(); sel = "text:" + id; UI.rerender(true); setTimeout(function () { var n = document.querySelector('[data-k="text:' + id + '"]'); if (n) n.focus(); }, 60); } }));
       tools.appendChild(el("button", { class: "chip", text: "처음 배치로", onclick: function () { S.days[cur].page = null; ST.save(); sel = null; UI.rerender(true); } })); }
     body.appendChild(tools);
-    var items = merged(S, cur), H = 150; items.forEach(function (it) { H = Math.max(H, it.y + (it.type === "memo" ? 46 : it.type === "photo" ? 52 : 12)); });
+    var items = merged(S, cur), H = 150; items.forEach(function (it) { H = Math.max(H, it.y + (it.h ? it.h + 4 : it.type === "memo" ? 46 : it.type === "photo" ? 52 : 12)); });
     var paper = el("div", { class: "paper" + (edit ? " edit" : "") }); paper.style.cssText = "width:100%;aspect-ratio:100/" + H;
     body.appendChild(paper);
     if (!can) paper.appendChild(el("div", { class: "stamp", text: "확정된 기록" }));
@@ -53,6 +59,7 @@
       var n;
       if (it.type === "head") n = el("div", { class: "pi head", text: it.text });
       else if (it.type === "line") n = el("div", { class: "pi line" }, it.text, " ", el("small", { text: it.sub || "" }));
+      else if (it.type === "qa") n = el("div", { class: "pi line qa" }, el("small", { text: it.q }), el("div", { text: it.text }));
       else if (it.type === "txt") { n = el("div", { class: "pi txt", text: it.text }); if (edit) { n.contentEditable = "true"; n.addEventListener("input", function () { it.free.text = n.innerText; ST.save(); }); } }
       else if (it.type === "memo") n = el("div", { class: "pi memo c" + it.c + (it.tape ? " tape" : "") + (it.fold ? " fold" : "") }, el("small", { text: it.sub }), it.text);
       else { var img = el("img", { alt: "" }); ST.photoUrl(it.pid).then(function (url) { if (url) img.src = url; }); n = el("div", { class: "pi photo" + (it.tape ? " tape" : "") }, img, el("small", { text: it.sub })); }

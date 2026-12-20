@@ -202,8 +202,11 @@
   } /* /i18n-ko */;
   function I18() { return window.DT_I18N || null; }
   function fillKo(s, p) { return p ? s.replace(/\{(\w+)\}/g, function (m, k) { return p[k] === undefined || p[k] === null ? m : String(p[k]); }) : s; }
-  function tr(k, p) { var I = I18(); if (I && I.has(k)) return I.t(k, p); return KO[k] === undefined ? k : fillKo(KO[k], p); }
-  function trd(k, ko, p) { var I = I18(); return I && I.has(k) ? I.t(k, p) : fillKo(ko, p); }   // shared key, Korean from data
+  /* v4 (사용자 2026-12-20, 질문·화면 문구 통합본 v4): 친구의 목소리로 다듬은 문장(app/v3_text_ko.js · v3_text_start.js)이 있으면 그것을 먼저 쓴다.
+     문장만 바뀐다. 문항 번호 · 선택지 순서 · 배점은 그대로다. 다른 언어에 그 문장이 없으면 그 언어의 기존 번역을 쓴다. */
+  function v4text(k) { var I = I18(), T = window.DT_V3_TEXT, o = T && T[I && I.lang ? I.lang() : "ko"]; return o && o[k] !== undefined ? o[k] : undefined; }
+  function tr(k, p) { var v = v4text(k); if (v !== undefined) return fillKo(v, p); var I = I18(); if (I && I.has(k)) return I.t(k, p); v = window.DT_V3_TEXT && window.DT_V3_TEXT.ko ? window.DT_V3_TEXT.ko[k] : undefined; if (v !== undefined) return fillKo(v, p); return KO[k] === undefined ? k : fillKo(KO[k], p); }
+  function trd(k, ko, p) { var v = v4text(k); if (v !== undefined) return fillKo(v, p); var I = I18(); return I && I.has(k) ? I.t(k, p) : fillKo(ko, p); }   // shared key, Korean from data
   function nm(v) { var I = I18(); return I ? I.num(v) : String(v); }
   function dy(d) { var I = I18(); return I ? I.date(d) : d; }
   function statName(id) { return trd("stat." + id, REG.byId[id].name_ko); }
@@ -388,6 +391,48 @@
   };
   function modeName(mode) { return KO["start.modeName." + mode] === undefined ? mode : tr("start.modeName." + mode); }
 
+  /* v4 첫 능력 분석 S01~S20 (문항 · 배점 · 능력치 계산은 app/v3_s20.js). 문항 위에 "지난 2주 동안"이 늘 보인다. 끝나면 마침 대사와 [세계로 들어가기]. */
+  function s20Screen(sv, S20) {
+    if (!sv) sv = { mode: "s20", answers: {}, index: 0, startedAt: Date.now() };
+    var qs = S20.questions, ALL = qs.length;
+    if (sv.points) {
+      var d1 = el("p", { class: "s-opline s-op1", text: tr("start.s20.done1") }), d2 = el("p", { class: "s-opline", text: tr("start.s20.done2") });
+      var enter = el("button", { class: "s-btn s-go", type: "button", text: tr("start.s20.enter"), onclick: function () { go(); } });
+      show({ cap: "DREAM TREE", track: "survey" }, [d1, d2, enter]); reveal([d1, d2, enter], 700);
+      return;
+    }
+    var i = Math.max(0, Math.min(sv.index, ALL - 1)), q = qs[i], busy = false, shownAt = Date.now();
+    var buttons = q.choices.map(function (c, j) {
+      return el("button", { class: "s-choice" + (sv.answers[q.id] === j ? " s-was" : ""), type: "button", onclick: function () { choose(j); } },
+                [el("span", { class: "s-key", "aria-hidden": "true", text: String(j + 1) }), el("span", { class: "s-ctext", text: tr("survey.S." + j) })]);
+    });
+    function choose(j) {
+      if (busy) return;
+      busy = true;
+      sv.times = sv.times || {}; sv.times[q.id] = (sv.times[q.id] || 0) + (Date.now() - shownAt);
+      sv.answers[q.id] = j; sv.index = i + 1;
+      if (sv.index >= ALL) { sv.points = S20.compute(sv.answers).points; sv.scored = "s20"; sv.completedAt = Date.now(); }
+      save(F.KEYS.survey, sv);
+      buttons.forEach(function (b, k) { b.disabled = true; if (k === j) b.classList.add("s-picked"); });
+      later(function () { render(); }, reduced() ? 0 : 180);
+    }
+    var sys = i === 0 ? sysBox([tr("start.s20.intro1"), tr("start.s20.intro2")], "s-good") : null;
+    var back = i > 0 ? el("button", { class: "s-btn s-small", type: "button", text: tr("start.survey.back"), onclick: function () {
+      if (busy) return;
+      sv.index = i - 1; save(F.KEYS.survey, sv); render();
+    } }) : el("span");
+    show({ cap: "DREAM TREE", track: "survey", win: "s-scan" }, [
+      el("div", { class: "s-row" }, [el("span", { class: "s-phase", text: tr("start.s20.window") }), el("span", { class: "s-count", text: (i + 1) + " / " + ALL })]),
+      bar(Math.max(0, i - 1) / ALL, i / ALL), sys,
+      el("div", { class: "s-q s-pop" }, [el("h2", { class: "s-h2", text: tr("survey." + q.id) }), el("div", { class: "s-choices" }, buttons)]),
+      el("div", { class: "s-foot" }, [back]),
+      el("p", { class: "s-mute", text: tr("start.survey.note") })]);
+    keyHandler = function (ev) {
+      if (busy || ev.altKey || ev.ctrlKey || ev.metaKey || !ev.key || ev.key.length !== 1) return;
+      var n = "123456789".indexOf(ev.key);
+      if (n >= 0 && n < buttons.length) { ev.preventDefault(); choose(n); }
+    };
+  }
   /* v3 (사용자 2026-12-20, 새 컨셉 1단계 "자기 탐색"): 능력 분석 40문항 뒤의 안티비전 문항. 문항과 채점은 app/v3_antivision.js. */
   function avScreen(sv, AV) {
     var qs = AV.questions, ALL = AD.TOTAL + qs.length;
@@ -521,7 +566,12 @@
       };
       var begin = el("button", { class: "s-btn s-go", type: "button", text: tr("start.begin"), onclick: function () { go(); } });
       begin.style.display = "none";   // shown after all three missions are done (user 2026-12-09)
-      var nodes = [el("h1", { class: "s-title", text: tr("start.title") }), el("p", { class: "s-lead", text: tr("start.lead") }),
+      /* v4 확정 오프닝 (사용자 2026-12-20): 다섯 줄과 버튼 하나. 입력칸도 점수도 없다. 버튼을 누르면 근원 등록으로 간다.
+         예전의 "세 가지를 눌러 나무 키우기"(+EXP 표시가 있었다)는 새 시작에서 나오지 않는다(주소에 oldstart=1 을 붙이면 예전 화면). */
+      var V4OPEN = !OLD_START;
+      var opLines = [1, 2, 3, 4, 5].map(function (n) { return el("p", { class: "s-opline" + (n === 1 ? " s-op1" : ""), text: tr("start.op.l" + n) }); });
+      var opGo = el("button", { class: "s-btn s-go", type: "button", text: tr("start.op.go"), onclick: function () { go(); } });
+      var nodes = V4OPEN ? [el("h1", { class: "s-title", text: tr("start.title") })].concat(opLines, [opGo]) : [el("h1", { class: "s-title", text: tr("start.title") }), el("p", { class: "s-lead", text: tr("start.lead") }),
                    chips, OLD_START ? null : prog, done,   /* the prompt line above the chips was removed (user 2026-12-04: the panel was cut off at the bottom on a phone) */
                    begin];
       var pick = langPicker();
@@ -564,7 +614,7 @@
         function openRest() {
           zoomIn(); if (shown || !tOpened) return; shown = true;
           if (tPanel) tPanel.classList.remove("s-collapsed"); tRest.forEach(function (n) { n.classList.remove("s-fold"); });
-          reveal(tRest, 50); tFit(); setTimeout(tFit, 200);
+          reveal(tRest, V4OPEN ? 700 : 50); tFit(); setTimeout(tFit, 200);
         }
         if (wait <= 140) openRest();
         else (function poll() {
@@ -715,7 +765,11 @@
     survey: function () {
       // decision 134: 40 questions chosen one by one (src/survey/adaptive.js); the order is saved, so a restart shows
       // the same questions. A survey saved by the earlier 122-question screen keeps its answers as preselected choices.
-      var sv = load(F.KEYS.survey) || { mode: "adaptive40", order: [], answers: {}, index: 0 };
+      var sv0 = load(F.KEYS.survey), S20 = window.DT_V3_S20;
+      /* v4: 새로 시작하는 사람은 20문항(S01~S20)만 답한다. 예전 방식으로 이미 답하던 사람(답이 하나라도 저장돼 있음)은 예전 문항과 답으로 마친다. */
+      var oldRun = sv0 && sv0.mode !== "s20" && (sv0.points || (sv0.order && sv0.order.length) || Object.keys(sv0.answers || {}).length);
+      if (S20 && !oldRun) { s20Screen(sv0 && sv0.mode === "s20" ? sv0 : null, S20); return; }
+      var sv = sv0 || { mode: "adaptive40", order: [], answers: {}, index: 0 };
       var AV = window.DT_V3_AV;
       if (sv.points) { if (AV && !load(AV.EXPLORE_KEY)) { exploreScreen(); return; } go(); return; }   // v3 (2026-12-20): 능력 분석 뒤에 자기 탐색(불만 · 욕망 · 안티비전 · 비전)을 적는다
       if (sv.mode !== "adaptive40") sv = { mode: "adaptive40", order: [], answers: sv.answers || {}, index: 0 };

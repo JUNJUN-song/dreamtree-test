@@ -50,12 +50,27 @@
       S.lookAt(c.theta, c.phi, v[0], v[1]); S.set({ spin: spin });
     } catch (e) { H.log("error", "처음 시점 맞추기 실패: " + (e.code || e.message)); }
   }
+  /* v4 (사용자 2026-12-20: "세계 → 나무를 처음 터치"): 장면은 누른 곳이 무엇인지 알려 주지 않는다(장면 파일은 고치지 않는다).
+     그래서 끌지 않고 짧게 톡 누른 자리가 화면 가운데(처음 시점에서 나무가 서 있는 자리)면 나무를 누른 것으로 보고 바깥 창에 알린다. 어림 판정이다. */
+  function watchTaps(f) {
+    try {
+      var w = f.contentWindow, d = w.document, st = null; if (d.__v3tap) return; d.__v3tap = true;
+      d.addEventListener("pointerdown", function (e) { st = { x: e.clientX, y: e.clientY, t: e.timeStamp }; }, true);
+      d.addEventListener("pointerup", function (e) {
+        if (!st) return; var dx = e.clientX - st.x, dy = e.clientY - st.y, dt = e.timeStamp - st.t; st = null;
+        if (dx * dx + dy * dy > 100 || dt > 450) return;
+        var x = e.clientX / Math.max(1, w.innerWidth), y = e.clientY / Math.max(1, w.innerHeight);
+        if (Math.abs(x - 0.5) < 0.3 && y > 0.2 && y < 0.72) tell("treeTap");
+      }, true);
+    } catch (e) { /* 장면 창을 읽지 못함: 나무 대화는 성장 목표에서 열 수 있다 */ }
+  }
   function onReady(e) {
     if (!e.data || e.data.dream !== "ready" || !box) return;
     var pf = frameOf(pend), cf = frameOf(cur);
     if (pf && e.source === pf.contentWindow) { box.removeChild(cur); cur = pend; pend = null; cur.style.visibility = ""; }
     else if (!cf || e.source !== cf.contentWindow) return;
     ready = true;
+    watchTaps(frameOf(cur));
     setTimeout(function () { startView(); tell("sceneReady"); }, 0);
   }
   function post(m) { var f = frameOf(cur); if (!f || !ready) return false; try { f.contentWindow.postMessage({ dream: m }, "*"); return true; } catch (e) { return false; } }

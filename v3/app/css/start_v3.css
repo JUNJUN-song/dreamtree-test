@@ -145,3 +145,7 @@ body.s-on:not(.s-old) .s-root.s-worldview::before { background-image: linear-gra
 .s-exrow { display: block; margin: 12px 0 0; text-align: left; }
 .s-exq { display: block; margin: 0 0 6px; font-size: 13.5px; line-height: 1.45; }
 .s-area { display: block; width: 100%; min-height: 58px; resize: none; font-size: 15px; line-height: 1.45; box-sizing: border-box; }
+/* v4 확정 오프닝 · 마침 대사 (2026-12-20): 친구가 건네는 말 */
+.s-opline { margin: 9px 0 0; font-size: 15.5px; line-height: 1.6; text-align: center; word-break: keep-all; }
+.s-opline.s-op1 { font-size: 17px; margin-top: 14px; }
+.s-opline + .s-btn.s-go { margin-top: 18px; }

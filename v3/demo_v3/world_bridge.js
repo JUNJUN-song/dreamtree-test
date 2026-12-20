@@ -28,7 +28,8 @@
     level: levelNow,
     onTree: function () { return up ? onTree() : null; },
     takeGift: function () { var g = gifts; gifts = 0; return g; },
-    mounted: function () { document.body.classList.remove("boot"); },          // 시작 흐름이 끝나고 세계가 놓였다: 이제 위의 UI를 보인다
+    mounted: function () { document.body.classList.remove("boot"); if (window.DT_TALK) window.DT_TALK.mounted(); },   // 시작 흐름이 끝나고 세계가 놓였다: 이제 위의 UI를 보인다 (이상 연출에서 돌아온 길이면 talk.js 가 5장을 연다)
+    treeTap: function () { if (window.DT_TALK) window.DT_TALK.treeTap(); },   // 세계에서 나무(화면 가운데)를 톡 눌렀다 (app/shell_world.js)
     sceneReady: function () { sentTree = -1; var I = live(); if (I && opt.fps === 30) I.post({ fps: 30 }); flush(); }   // 30을 고른 때만 넘긴다(그 밖에는 기존 세계의 기본값 그대로)
   };
 
@@ -48,9 +49,15 @@
     var F = null, B = document.body.classList; try { F = fr.contentWindow.DT_V3_FLOW; } catch (e) { F = null; }
     if (!F || B.contains("boot") || B.contains("menu") || B.contains("sheet") || document.querySelector(".modal")) return;
     if (F.accepted() && window.DT_STORE.state && !window.DT_STORE.state.mainQuest) window.DT_STORE.act(function (S) { S.mainQuest = true; });   // 수락하면 일일 행동 칸이 열린다 (logic.slotsAt)
-    if (F.accepted() || F.step() !== "home" || basicDays() < (window.DT_CFG.TEMP.mainQuestAfterDays || 7)) return;
-    if (F.error()) B.add("boot");                                               // 위의 UI를 거두고 안쪽 창의 이상 화면을 보인다. 수락 뒤 세계가 다시 놓이면 mounted() 가 되돌린다
+    /* v4 (사용자 2026-12-20, 질문·화면 문구 통합본 v4 "첫 회고를 여는 저녁 | 하루 돌아보기 → SYSTEM ERROR → 성장 목표"):
+       이상 연출은 날짜를 세어 저절로 오지 않는다. 처음 하루 돌아보기를 열 때 talk.js 가 W.systemError() 를 부른다. (이전: 기본 수행 mainQuestAfterDays 일 뒤) */
   }
+  W.systemError = function () {
+    var F = null; try { F = fr.contentWindow.DT_V3_FLOW; } catch (e) { F = null; }
+    if (!F || F.accepted() || F.step() !== "home" || !F.error()) return false;
+    document.body.classList.add("boot");                                        // 위의 UI를 거두고 안쪽 창의 이상 화면을 보인다. 수락 뒤 세계가 다시 놓이면 mounted() 가 되돌린다
+    return true;
+  };
   W.basicDays = basicDays;
 
   function flush() {
@@ -73,7 +80,7 @@
         ks.forEach(function (k) { if (/^dreamtree\.v[13]\./.test(k) && k !== "dreamtree.v1.lang") localStorage.removeItem(k); });
         window.DT_STORE.reset(); history.replaceState(null, "", location.pathname); } catch (e) { /* 저장을 못 쓰는 기기: 그대로 연다 */ }
     }
-    fr.src = "../app/v3_world.html?v=27" + (/[?&]dev=1/.test(location.search) ? "&dev=1" : "");   // 판 번호: 고친 뒤에 예전 파일이 남아 보이지 않게
+    fr.src = "../app/v3_world.html?v=28" + (/[?&]dev=1/.test(location.search) ? "&dev=1" : "");   // 판 번호: 고친 뒤에 예전 파일이 남아 보이지 않게
     setInterval(flush, 1000);
   };
   W.setOptions = function (o) { var f = +o.fps === 30 ? 30 : 60, first = !opt.fps; opt.fps = f; var I = live(); if (I && !first) I.post({ fps: f }); };

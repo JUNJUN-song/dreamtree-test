@@ -14,10 +14,10 @@
       var def = G.defOf(S, "REFLECT"), rec = S.days[S.day] && S.days[S.day].q.REFLECT; if (!def || (rec && (rec.done || rec.rest))) return;
       ST.act(function (s) { s.seen = s.seen || {}; s.seen[key] = 1; });
       UI.modal(function (box, close) {
-        box.appendChild(el("h3", { text: "하루 마무리" }));
-        box.appendChild(el("div", { style: "font-size:14px;line-height:1.6;margin-bottom:14px", text: "오늘을 돌아보고, 내일 시간을 낼 일 두세 가지를 정할 시간이에요." }));
-        box.appendChild(el("div", { class: "row", style: "gap:8px" }, el("button", { class: "btn", style: "flex:1", text: "나중에", onclick: close }),
-          el("button", { class: "btn g", style: "flex:1", text: "지금 하기", onclick: function () { close(); UI.open("qdetail", "REFLECT"); } })));
+        var TD = window.DT_TALK_DATA;                                   // v4: 친구의 말 (6장 여는 말 · 나무 대화의 단추 글)
+        box.appendChild(el("p", { class: "tq-say first", text: TD.REVIEW.intro }));
+        box.appendChild(el("div", { class: "tq-btns" }, el("button", { class: "btn g", text: "조금 이따가", onclick: close }),
+          el("button", { class: "btn", text: TD.TREE.firstYes, onclick: function () { close(); UI.open("qdetail", "REFLECT"); } })));
       });
     }
     setInterval(remind, 5000);

@@ -13,9 +13,13 @@
     var S = ST.state, sum = G.daySummary(S, S.day), open = [], done = [];
     body.appendChild(el("div", { class: "h2 sh" }, el("span", { text: "오늘 · " + UI.dayLabel(S.day) }), el("span", { class: "sub", text: "오전 4시에 새로 시작" })));
     if (S.timer && S.timer.qid === "SLEEP" && S.timer.day !== S.day) body.appendChild(row({ id: "SLEEP", def: G.defOf(S, "SLEEP"), rec: S.days[S.timer.day].q.SLEEP, res: "NONE" }, S.timer.day));
-    var acts = actsCard(S); if (acts) body.appendChild(acts);
+    /* v5 (사용자 2026-12-20): 퀘스트를 열면 내가 어디로 가고 있고 오늘 뭘 하면 되는지 한눈에.
+       순서: 메인 퀘스트(E05) → 보스전(E06) → 오늘 시간을 내기로 한 일(E07) → 기초 수련 → 추가 퀘스트. 위 세 가지는 direction.js 가 그린다. */
+    window.DT_DIR.questTop(body, S);
+    var isBasic = function (r) { return CFG.BASIC.some(function (b) { return b.id === r.id; }); };
     sum.rows.forEach(function (r) { (r.res === "PERFECT" || r.res === "REST" ? done : open).push(r); });
-    open.forEach(function (r) { body.appendChild(row(r, S.day)); });
+    body.appendChild(el("div", { class: "h2 sh" }, el("span", { text: "기초 수련" })));
+    open.filter(isBasic).forEach(function (r) { body.appendChild(row(r, S.day)); });
     if (!open.length) body.appendChild(el("div", { class: "card glass sh", style: "text-align:center;font-weight:800", text: "오늘 할 일을 모두 살폈어요. 세계에서 열매를 확인해 보세요." }));
     if (done.length) {
       body.appendChild(el("button", { class: "fold sh", text: "완료 · 휴식 " + done.length + "개 " + (foldOpen ? "▴" : "▾"), onclick: function () { foldOpen = !foldOpen; UI.rerender(true); } }));
@@ -24,6 +28,7 @@
     // 추가 퀘스트 칸
     var lv = G.levelOf(S.exp), slots = G.slotsAt(lv, S);
     body.appendChild(el("div", { class: "h2 sh" }, el("span", { text: "추가 퀘스트 " + S.extras.length + " / " + slots }), tempChip("해금 레벨 테스트값")));
+    open.filter(function (r) { return !isBasic(r); }).forEach(function (r) { body.appendChild(row(r, S.day)); });
     S.extras.forEach(function (e) { if (G.questsFor(S, S.day).indexOf(e.id) < 0) body.appendChild(el("button", { class: "q glass sh", onclick: function () { UI.open("goal"); } }, UI.qicon(G.actOf(e.act).icon), el("div", { class: "mid" }, el("div", { class: "nm", text: e.name }), el("div", { class: "sub", text: "오늘은 쉬는 요일 · " + e.days.map(function (d) { return CFG.WEEK[d]; }).join(" ") })))); });
     if (S.extras.length < slots) body.appendChild(el("button", { class: "btn g sh", text: "+ 추가 퀘스트 만들기", onclick: function () { editExtra(null); } }));
     var next = null, open = 0; CFG.LOCKED.extraUnlock.forEach(function (v) { open++; if (next == null && v > lv && open > slots) next = v; });
@@ -47,10 +52,10 @@
     var rec = (S.days[day].q[qid]) || { method: null, secs: 0, rest: false, done: false, photos: [], memos: [] }, res = G.result(def, rec), today = day === S.day;
     body.appendChild(el("div", { class: "card glass sh row" }, UI.qicon(def.icon, true), el("div", { style: "flex:1" }, el("div", { class: "sub", text: def.cat }), el("div", { style: "font-size:21px;font-weight:800", text: def.name }), el("div", { class: "sub", text: def.kind === "single" ? "한 번 하면 완료" : "목표 " + UI.mins(def.target * 60) + (def.kind === "sleep" ? " · 적정 6~9시간" : "") })), chip(res, running)));
 
-    if (qid === "REFLECT" && today) reviewBlock(body, S, rec, qid, day);
+    if (qid === "REFLECT" && today) window.DT_TALK.review(body, S, rec, qid, day, { finish: finish, tryAct: tryAct, actsCard: actsCard });   // v4: 6장 · 내일을 정하는 시간 (E05~E07, talk.js)
     if (def.kind === "single") {
       var seg = el("div", { class: "seg" });
-      seg.appendChild(el("button", { class: rec.done ? "on" : "", text: "✓ 완료", onclick: function () { var on = !rec.done; if (on && qid === "REFLECT") return UI.toast("위의 세 질문에 답하면 완료돼요."); if (tryAct(function (s, t) { return G.setDone(s, qid, on, t); }) != null && on) finish(qid, day); } }));
+      seg.appendChild(el("button", { class: rec.done ? "on" : "", text: "✓ 완료", onclick: function () { var on = !rec.done; if (tryAct(function (s, t) { return G.setDone(s, qid, on, t); }) != null && on) finish(qid, day); } }));
       seg.appendChild(el("button", { class: rec.rest ? "on rest" : "", text: "☾ 휴식", onclick: function () { var on = !rec.rest; if (tryAct(function (s, t) { return G.setRest(s, qid, on, t); }) != null && on) finish(qid, day); } }));
       body.appendChild(el("div", { class: "card glass sh" }, seg));
     } else {
@@ -112,58 +117,8 @@
   }
 
   // ================= 추가 퀘스트 만들기 / 바꾸기 (STEP 36–42) =================
-  /* 하루 마무리 (사용자 2026-12-20): 세 질문 — 1년 뒤 · 한 달 뒤 · 내일. 글은 사용자가 준 문장이다(맞춤법과 끝말만 다듬음). */
-  var RQ = { lead: "먼저 1년 뒤의 나를 생각해 보자.",
-    year: "무엇이 달라지면 옛 습관에서 벗어났다고 알 수 있을까요? 구체적으로 한 가지만.",
-    month: "1년 목표에 닿으려면 한 달 뒤엔 뭐가 달라져야 할까요?",
-    day: "이제 하루로 좁혀서, 내가 되고 싶은 사람이라면 내일 어떤 일 두세 가지에 시간을 내면 될까요?" };
-  function actsCard(S) {
-    var a = G.todayActs(S); if (!a) return null;
-    var card = el("div", { class: "card glass sh", style: "margin-bottom:10px" }, el("div", { style: "font-weight:800;font-size:15px;margin-bottom:8px", text: "오늘 시간을 내기로 한 일" }));
-    a.list.forEach(function (x, i) {
-      card.appendChild(el("button", { class: "chip" + (x.did ? " ok" : ""), style: "display:block;width:100%;text-align:left;margin:6px 0;padding:10px 12px;font-size:14px;line-height:1.4;white-space:normal;word-break:break-word", text: (x.did ? "✓ " : "□ ") + x.text,
-        onclick: function () { tryAct(function (s, t) { return G.setDid(s, i, !x.did, t); }); UI.rerender(true); } }));
-    });
-    return card;
-  }
-  function reviewBlock(body, S, rec, qid, day) {
-    var acts = actsCard(S); if (acts) body.appendChild(acts);
-    var plan = S.plan || {}, tm = (S.days[S.day] && S.days[S.day].tomorrow) || [];
-    function area(v, n) { var t = el("textarea", { class: "field", rows: "2", maxlength: String(n), style: "resize:none;min-height:64px;margin-top:8px" }); t.value = v || ""; return t; }
-    function q(n, text) { return el("div", { style: "font-size:14px;line-height:1.5;margin-top:14px", text: n + ". " + text }); }
-    var ty = area(plan.year, 120), tmn = area(plan.month, 120), ins = [0, 1, 2].map(function (i) { var x = el("input", { class: "field", maxlength: "40", style: "margin-top:8px", placeholder: i < 2 ? "내일 할 일 " + (i + 1) : "내일 할 일 3 (없어도 돼요)" }); x.value = tm[i] || ""; return x; });
-    var card = el("div", { class: "card glass sh" }, el("div", { style: "font-weight:800;font-size:16px", text: "하루 마무리" }), el("div", { class: "note", style: "margin-top:6px", text: RQ.lead }),
-      q(1, RQ.year), ty, q(2, RQ.month), tmn, q(3, RQ.day), ins[0], ins[1], ins[2],
-      el("button", { class: "btn g", style: "width:100%;margin-top:14px", text: rec.done ? "고쳐서 저장" : "기록하고 완료", onclick: function () {
-        var y = ty.value.trim(), m = tmn.value.trim(), list = ins.map(function (x) { return x.value.trim(); }).filter(function (x) { return x; });
-        if (!y || !m) return UI.toast("1번과 2번을 적어 주세요.");
-        if (list.length < 2) return UI.toast("내일 할 일을 두 가지 이상 적어 주세요.");
-        if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
-        var was = rec.done;
-        var r = tryAct(function (s, t) { G.setPlan(s, { year: y, month: m }, t); G.setTomorrow(s, list, t); return was ? 1 : G.setDone(s, qid, true, t); });
-        if (r != null) { if (was) { UI.toast("저장했어요."); UI.rerender(true); } else finish(qid, day); }
-      } }));
-    body.appendChild(card);
-  }
-  var EXK = "dreamtree.v3.explore";   // app/v3_antivision.js 의 EXPLORE_KEY 와 같은 자리
-  function readExplore() { try { return JSON.parse(localStorage.getItem(EXK)) || {}; } catch (e) { return {}; } }
-  function editPlan(key, title, hint) {
-    UI.modal(function (box, close) {
-      var t = el("textarea", { class: "field", rows: "4", maxlength: "120", style: "resize:none;min-height:96px" }); t.value = (ST.state.plan || {})[key] || "";
-      box.appendChild(el("h3", { text: title })); box.appendChild(el("div", { class: "note", style: "margin-bottom:8px;line-height:1.5", text: hint })); box.appendChild(t);
-      box.appendChild(el("div", { class: "row", style: "gap:8px;margin-top:12px" }, el("button", { class: "btn", style: "flex:1", text: "닫기", onclick: close }),
-        el("button", { class: "btn g", style: "flex:1", text: "저장", onclick: function () { var o = {}; o[key] = t.value; if (tryAct(function (s, tt) { return G.setPlan(s, o, tt); }) != null) { close(); UI.rerender(true); } } })));
-    });
-  }
-  function editExplore(key, title, hint) {
-    UI.modal(function (box, close) {
-      var ex = readExplore(), t = el("textarea", { class: "field", rows: "4", maxlength: "200", placeholder: hint, style: "resize:none;min-height:96px" }); t.value = ex[key] || "";
-      box.appendChild(el("h3", { text: title })); box.appendChild(t);
-      box.appendChild(el("div", { class: "note", style: "margin:8px 0 12px", text: "이 기기에만 저장돼요." }));
-      box.appendChild(el("div", { class: "row", style: "gap:8px" }, el("button", { class: "btn", style: "flex:1", text: "닫기", onclick: close }),
-        el("button", { class: "btn g", style: "flex:1", text: "저장", onclick: function () { ex[key] = String(t.value || "").replace(/\s+/g, " ").trim(); ex.at = Date.now(); try { localStorage.setItem(EXK, JSON.stringify(ex)); } catch (e) { /* 저장 실패 */ } close(); UI.rerender(true); } })));
-    });
-  }
+  /* 하루 마무리의 세 질문(1년 뒤 · 한 달 뒤 · 내일)은 v4 부터 talk.js 의 6장(E05~E07)이 그린다. 저장 자리(S.plan, 그날의 tomorrow)는 그대로다. */
+  function actsCard(S) { return window.DT_DIR.actsCard(S); }      // v5: 오늘 시간을 내기로 한 일 (direction.js)
   function editExtra(e) {
     var S = ST.state, locked = e && S.day < e.lockUntil, v = e ? { act: e.act, name: e.name, target: e.target, days: e.days.slice() } : { act: CFG.ACTS[0].id, name: "", target: 20, days: [1, 2, 3, 4, 5] };
     UI.modal(function (box, close) {
@@ -252,20 +207,8 @@
   }
   UI.screen("goal", { title: "성장 목표", draw: function (body) {
     var S = ST.state, lv = G.levelOf(S.exp), slots = G.slotsAt(lv, S);
-    // 새 컨셉 (사용자 2026-12-20) 4단계 "인생의 게임화"의 첫 두 칸: 비전(승리 조건) · 실패 조건(안티비전). 시작 화면의 자기 탐색에서 적은 글이고 여기서 고친다. 이 기기에만 저장.
-    var ex = readExplore();
-    [["vision", "비전", "내가 살고 싶은 삶"], ["anti", "실패 조건", "절대 되고 싶지 않은 모습 (안티비전)"]].forEach(function (r) {
-      body.appendChild(el("div", { class: "card glass sh", style: "margin-bottom:10px" }, el("div", { class: "row", style: "justify-content:space-between" }, el("span", { style: "font-weight:800;font-size:15px", text: r[1] }),
-        el("button", { class: "chip", text: ex[r[0]] ? "고치기" : "적기", onclick: function () { editExplore(r[0], r[1], r[2]); } })),
-        el("div", { class: ex[r[0]] ? "" : "note", style: "margin-top:8px;font-size:14px;line-height:1.5;white-space:pre-wrap;word-break:break-word", text: ex[r[0]] || r[2] + "을 한두 문장으로 적어 주세요." })));
-    });
-    [["year", "1년 뒤", RQ.year], ["month", "한 달 뒤", RQ.month]].forEach(function (r) {
-      var v = (S.plan || {})[r[0]];
-      body.appendChild(el("div", { class: "card glass sh", style: "margin-bottom:10px" }, el("div", { class: "row", style: "justify-content:space-between" }, el("span", { style: "font-weight:800;font-size:15px", text: r[1] }),
-        el("button", { class: "chip", text: v ? "고치기" : "적기", onclick: function () { editPlan(r[0], r[1], r[2]); } })),
-        el("div", { class: v ? "" : "note", style: "margin-top:8px;font-size:14px;line-height:1.5;word-break:break-word", text: v || r[2] })));
-    });
-    var ta = actsCard(S); if (ta) body.appendChild(ta);
+    // v4 (사용자 2026-12-20): 내가 살고 싶은 하루 + 게임 요소 여섯 가지("나는…" · 피하고 싶은 미래 · 비전 · 1년 미션 · 한 달 프로젝트 · 일일 행동 · 원칙)는 talk.js 가 그린다. 답은 이 기기에만 저장.
+    window.DT_TALK.goalTop(body, S, { actsCard: actsCard });
     body.appendChild(el("div", { class: "h2 sh" }, el("span", { text: "내가 정한 목표 " + S.extras.length + " / " + slots }), el("span", { class: "sub", text: "최대 8칸" })));
     S.extras.forEach(function (e) { var a = G.actOf(e.act), left = G.dayDiff(S.day, e.lockUntil);
       body.appendChild(el("div", { class: "card glass sh" }, el("div", { class: "row" }, UI.qicon(a.icon), el("div", { style: "flex:1" }, el("div", { style: "font-weight:800;font-size:16px", text: e.name }), el("div", { class: "sub", text: a.name + " · 하루 " + e.target + "분 · " + e.days.map(function (d) { return CFG.WEEK[d]; }).join(" ") })),

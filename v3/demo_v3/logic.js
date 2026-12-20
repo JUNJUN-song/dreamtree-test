@@ -4,7 +4,7 @@
   if (typeof module === "object" && module.exports) module.exports = f(require("./config.js"));
   else root.DT_LOGIC = f(root.DT_CFG);
 })(this, function (CFG) {
-  var L = CFG.LOCKED, T = CFG.TEMP, H = 3600000;
+  var L = CFG.LOCKED, T = CFG.TEMP, DR = CFG.DIRECTION, H = 3600000;
 
   // ---------- 날짜 (현지 오전 4시 경계, STEP 03) ----------
   function pad(n) { return (n < 10 ? "0" : "") + n; }
@@ -131,9 +131,10 @@
         else recOf(S, next, S.timer.qid).method = "live";
       }
       closeDay(S, S.day, edge);
-      S.day = next; dayOf(S, next); log(S, edge, "day_open", { day: next }); changed = true;
+      S.day = next; dayOf(S, next); ensureActs(S); log(S, edge, "day_open", { day: next }); changed = true;
     }
-    dayOf(S, S.day);
+    dayOf(S, S.day); ensureActs(S);
+    if (!S.goal && S.plan && (S.plan.year || S.plan.month)) S.goal = { id: "g" + (++S.seq), since: S.day, basics: [] };   // v5 이전에 적어 둔 목표: 오늘부터 센다(지난 기간으로 신호를 만들지 않는다)
     return changed;
   }
 
@@ -203,34 +204,244 @@
      1년 뒤 · 한 달 뒤의 답은 S.plan 에 남아 매일 저녁 다시 보인다. 내일 시간을 낼 일 두세 가지는 그날(S.day)에 적고, 다음 날의 "오늘 시간을 내기로 한 일"이 된다.
      보상 규칙은 없다(정해지지 않음): 하루 돌아보기 퀘스트의 기존 보상만 있다. */
   function clip(v, n) { return String(v == null ? "" : v).replace(/\s+/g, " ").trim().slice(0, n); }
-  function setPlan(S, o, now) {
+  /* v5: 현실 목표(E05 메인 퀘스트 · E06 보스전)에는 번호가 있다(S.goal). 문구만 다듬으면 같은 목표다. fresh = "새 목표로 바꿨어" → 이전 목표를 goalLog 에 남기고
+     새 번호를 준다. 새 목표는 이전 목표의 방향 점검 신호(미루기 횟수 · 건넨 질문의 근거)를 이어받지 않는다. 지난 기록은 그대로 남는다.
+     메인 스토리 '세계의 구원'(S.mainQuest, 안쪽 흐름의 accepted)과는 다른 자리다. */
+  function setPlan(S, o, now, fresh) {
     tick(S, now);
+    var old = S.plan ? { year: S.plan.year, month: S.plan.month } : { year: "", month: "" };
     S.plan = S.plan || { year: "", month: "" };
     if (o.year !== undefined) S.plan.year = clip(o.year, 120);
     if (o.month !== undefined) S.plan.month = clip(o.month, 120);
+    if (S.goal && fresh) {
+      (S.goalLog || (S.goalLog = [])).push({ id: S.goal.id, since: S.goal.since, until: S.day, year: old.year, month: old.month });
+      S.goal = null; Object.keys(S.actInfo || {}).forEach(function (k) { S.actInfo[k].post = []; });
+      if (S.dir) { S.dir.keys = {}; S.dir.offer = null; }
+    }
+    if (!S.goal && (S.plan.year || S.plan.month)) S.goal = { id: "g" + (++S.seq), since: S.day, basics: [] };
     log(S, now, "plan", null);
     return S.plan;
   }
-  function setTomorrow(S, list, now) {
+  function setGoalBasics(S, ids, now) { tick(S, now); if (!S.goal) throw err("NO_GOAL"); S.goal.basics = (ids || []).filter(function (id) { return CFG.BASIC.some(function (b) { return b.id === id; }); }); return S.goal.basics; }
+  /* v4 (E07): 적은 일은 그날의 장(tmNote)에 남는다. "내일 할 일에 담기"를 고른 때만(diaryOnly 아님) 다음 게임 일자의 "오늘 시간을 내기로 한 일"에 들어간다.
+     같은 날 다시 저장하면 그날 계획을 바꿔 쓴다(쌓이지 않는다). 같은 글은 한 번만 둔다.
+     v5: 항목마다 번호(id)가 있다. list 의 항목은 글이거나 { text, id } (오늘의 일을 이어받은 것). 번호는 계획을 적을 때 정해져 다음 날 그대로 쓰인다.
+     미루기: 오늘 마치지도 진전하지도 못한 일을 내일로 넘기면 그 행동의 미룬 날짜에 오늘을 적는다(날짜당 한 번). 조금 진행한 일을 이어 가는 것, 문구 수정, 일기장 전용은 세지 않는다. */
+  function actInfo(S, id) { var m = S.actInfo || (S.actInfo = {}); return m[id] || (m[id] = { post: [] }); }
+  function setTomorrow(S, list, now, diaryOnly) {
     tick(S, now);
-    var out = (list || []).map(function (x) { return clip(x, 40); }).filter(function (x) { return x; }).slice(0, 3);
-    dayOf(S, S.day).tomorrow = out;
-    log(S, now, "tomorrow", { n: out.length });
-    return out;
+    var D = dayOf(S, S.day), texts = [], ids = [], prev = D.tmIds || [], prevT = D.tomorrow && D.tomorrow.length ? D.tomorrow : (D.tmNote || []);
+    (list || []).forEach(function (x) {
+      var text = clip(x && typeof x === "object" ? x.text : x, 40), id = x && typeof x === "object" ? x.id : null;
+      if (!text || texts.indexOf(text) >= 0 || texts.length >= 3 || (id && ids.indexOf(id) >= 0)) return;
+      if (!id) { var k = prevT.indexOf(text); id = k >= 0 && prev[k] && ids.indexOf(prev[k]) < 0 ? prev[k] : "a" + (++S.seq); }   // 같은 날 다시 저장: 같은 글은 같은 번호
+      texts.push(text); ids.push(id);
+    });
+    D.tmNote = texts; D.tmIds = ids; D.tomorrow = diaryOnly ? [] : texts;
+    Object.keys(S.actInfo || {}).forEach(function (k) { var p = S.actInfo[k].post, at = p.indexOf(S.day); if (at >= 0) p.splice(at, 1); });
+    if (!diaryOnly) (D.acts || []).forEach(function (a) { if (ids.indexOf(a.id) >= 0 && a.st !== "done" && a.st !== "prog") actInfo(S, a.id).post.push(S.day); });
+    log(S, now, "tomorrow", { n: D.tomorrow.length });
+    return texts;
   }
-  // 오늘 시간을 내기로 한 일: 오늘보다 앞선 날 가운데 가장 최근에 적은 "내일 할 일"
+  /* 오늘 시간을 내기로 한 일 (v5): 그날의 목록은 D.acts = [{ id, text, st, note, from }].
+     st: null(아직 모름) · "done"(마쳤어) · "prog"(조금 진행했어) · "miss"(오늘은 못 했어 — 직접 고른 때만) · "later"(나중에 적을래).
+     새 하루가 열릴 때 바로 전날 "내일 할 일에 담기"로 정한 것만 들어온다. 더 오래된 계획이나 지난 미완료 목록은 넘어오지 않는다(이어 하려면 직접 고른다). */
+  function ensureActs(S) {
+    var D = dayOf(S, S.day); if (D.acts) return D.acts;
+    var P = S.days[addDays(S.day, -1)], did = D.did || {};
+    D.acts = P && P.tomorrow ? P.tomorrow.map(function (text, i) { return { id: (P.tmIds && P.tmIds[i]) || "a" + (++S.seq), text: text, st: did[i] ? "done" : null, note: "", from: "plan" }; }) : [];
+    return D.acts;
+  }
   function todayActs(S) {
-    var from = null;
-    Object.keys(S.days).forEach(function (d) { var t = S.days[d].tomorrow; if (d < S.day && t && t.length && (from === null || d > from)) from = d; });
-    if (from === null) return null;
-    var did = (S.days[S.day] && S.days[S.day].did) || {};
-    return { from: from, list: S.days[from].tomorrow.map(function (text, i) { return { text: text, did: !!did[i] }; }) };
+    var D = S.days[S.day], a = D && D.acts;
+    if (!a) { var P = S.days[addDays(S.day, -1)], did = (D && D.did) || {}; a = P && P.tomorrow ? P.tomorrow.map(function (text, i) { return { id: null, text: text, st: did[i] ? "done" : null, note: "" }; }) : []; }
+    if (!a.length) return null;
+    return { from: addDays(S.day, -1), list: a.map(function (x) { return { id: x.id, text: x.text, did: x.st === "done", st: x.st || null, note: x.note || "", from: x.from }; }) };
   }
+  function findAct(S, id, day) { var D = S.days[day || S.day], a = (D && D.acts) || []; for (var i = 0; i < a.length; i++) if (a[i].id === id) return a[i]; return null; }
+  // 어디까지 왔는지 직접 고른다. 지난 날의 일도 뒤늦게 고칠 수 있다(신호는 저장된 기록에서 그때그때 다시 센다). 마쳤거나 진전했으면 그 행동의 미루기 횟수는 0으로 돌아간다.
+  function setAct(S, id, st, now, day) {
+    tick(S, now);
+    if ([null, "done", "prog", "miss", "later"].indexOf(st) < 0) throw err("BAD_STATE");
+    var a = findAct(S, id, day); if (!a) throw err("NO_ACT");
+    a.st = st; if (st === "done" || st === "prog") actInfo(S, id).post = [];
+    log(S, now, "act", { id: id, st: st });
+    return a;
+  }
+  function setActNote(S, id, note, now, day) { tick(S, now); var a = findAct(S, id, day); if (!a) throw err("NO_ACT"); a.note = clip(note, 200); return a; }
   function setDid(S, i, on, now) {
     tick(S, now);
-    var a = todayActs(S); if (!a || !a.list[i]) throw err("NO_ACT");
+    var a = dayOf(S, S.day).acts; if (!a || !a[i]) throw err("NO_ACT");
+    setAct(S, a[i].id, on ? "done" : null, now);
     var D = dayOf(S, S.day); D.did = D.did || {}; D.did[i] = !!on;
     return D.did;
+  }
+  // 오늘 목록에 한 가지를 넣는다(직접 고른 일만). id 를 주면 지난번 일을 이어받는다. 이미 오늘 있으면 그 항목을 돌려준다(같은 일이 둘이 되지 않는다). 기존 계획은 지우지 않는다.
+  function addAct(S, text, now, id) {
+    tick(S, now);
+    var a = ensureActs(S), v = clip(text, 40), i;
+    for (i = 0; i < a.length; i++) if ((id && a[i].id === id) || (v && a[i].text === v)) return a[i];
+    if (!v) throw err("NO_TEXT");
+    if (a.length >= DR.actsMax) throw err("ACT_FULL");
+    var x = { id: id || "a" + (++S.seq), text: v, st: null, note: "", from: id ? "carry" : "today" };
+    a.push(x); log(S, now, "act_add", { id: x.id });
+    return x;
+  }
+  // 지난번에 마치지 못한 일 (최근 days 일, 행동마다 가장 최근 것 하나, 오늘 목록에 있는 것은 빼고, 최근 순)
+  function openActs(S, days, max) {
+    var out = [], seen = {}, i, D, today = (S.days[S.day] && S.days[S.day].acts) || [];
+    today.forEach(function (a) { seen[a.id] = 1; });
+    for (i = 1; i <= (days || 30) && out.length < (max || 5); i++) {
+      D = S.days[addDays(S.day, -i)];
+      ((D && D.acts) || []).forEach(function (a) { if (seen[a.id]) return; seen[a.id] = 1; if (a.st !== "done" && out.length < (max || 5)) out.push({ id: a.id, text: a.text, st: a.st || null, note: a.note || "", day: addDays(S.day, -i) }); });
+    }
+    return out;
+  }
+  // 마지막으로 진행한 일 (마쳤거나 진행했거나 메모를 남긴 가장 최근의 일)
+  function lastWork(S, days) {
+    for (var i = 0; i <= (days || 60); i++) {
+      var d = addDays(S.day, -i), a = ((S.days[d] && S.days[d].acts) || []).filter(function (x) { return x.st === "done" || x.st === "prog" || x.note; });
+      if (a.length) return { day: d, text: a[a.length - 1].text, st: a[a.length - 1].st || null, note: a[a.length - 1].note || "", id: a[a.length - 1].id };
+    }
+    return null;
+  }
+
+  /* ---------- 방향 점검 (v5 3~5장) ----------
+     기록은 말을 걸 시점을 정하는 데만 쓴다. 판단은 플레이어가 한다. 점수나 등급은 만들지 않는다. 경험치 · 능력치 · 나무 · 열매에는 손대지 않는다.
+     날짜별 집계는 이미 끝난 날만 쓴다(오늘은 세지 않는다). 확인할 수 없는 것은 '모름'이고 못 한 것으로 치지 않는다. */
+  // 그날 현재 목표 쪽으로 진전이 있었나: 마쳤거나 조금 진행한 행동, 직접 남긴 진전, 목표와 이어 둔 기초 수련의 수행
+  function progressOn(S, day) {
+    var D = S.days[day], g = S.goal; if (!D || (g && day < g.since)) return false;
+    if ((D.acts || []).some(function (a) { return a.st === "done" || a.st === "prog"; })) return true;
+    if (!D.acts && D.did && Object.keys(D.did).some(function (k) { return D.did[k]; })) return true;                 // v5 이전의 체크
+    if (g && (D.prog || []).some(function (p) { return p.goal === g.id; })) return true;
+    return !!g && (g.basics || []).some(function (id) { var r = result(defOf(S, id), (D.q || {})[id] || null); return r === "PERFECT" || r === "ASTEP"; });
+  }
+  // 미기록 진전을 뒤늦게 남긴다(지난 날도 된다). 그 기간의 신호는 다시 세어진다.
+  function addProgress(S, day, text, now) {
+    tick(S, now);
+    if (!S.goal) throw err("NO_GOAL"); if (day > S.day) throw err("FUTURE");
+    var D = dayOf(S, day); (D.prog || (D.prog = [])).push({ goal: S.goal.id, text: clip(text, 200), t: now });
+    log(S, now, "progress", { day: day });
+    return D.prog;
+  }
+  function setDirPick(S, idx, now) { tick(S, now); dayOf(S, S.day).d03 = idx; }     // D03 의 답: 0 살고 싶은 하루 · 1 피하고 싶은 하루 · 2 아직 잘 모르겠어
+  function signals(S) {
+    var out = {}, g = S.goal, i, d, D, a, dates = [], ok = true;
+    // 1) 핵심 행동을 못 한 날: 마감된 N일 연속, 계획이 있었고 모두 "오늘은 못 했어"라고 직접 고름. 빈 체크 · 나중에 적을래 · 계획 없는 날 · 쉬어 간 날은 연속을 끊는다
+    for (i = 1; i <= DR.missDays; i++) {
+      d = addDays(S.day, -i); D = S.days[d]; a = D && D.acts;
+      if (!a || !a.length || (g && d < g.since) || !a.every(function (x) { return x.st === "miss"; })) { ok = false; break; }
+      dates.push(d);
+    }
+    if (ok) out.miss = { key: "miss:" + dates[0] };
+    // 2) 같은 일 미루기: 같은 번호의 행동을 서로 다른(끝난) 날짜에 N회 직접 미룸
+    Object.keys(S.actInfo || {}).forEach(function (id) {
+      var p = S.actInfo[id].post.filter(function (x) { return x < S.day; });
+      if (p.length >= DR.postponeTimes && !out.post) out.post = { key: "post:" + id + ":" + p[p.length - 1], id: id };
+    });
+    // 3) 기초 수련에 집중한 기간: 최근 N일(모두 현재 목표를 정한 뒤) 기록한 활동이 기초 수련뿐이고 목표 쪽 진전 기록이 없음
+    // 4) 스스로 느낀 방향: 최근 7일 중 서로 다른 2일 이상 D03 에서 '피하고 싶은 하루'
+    var basic = null, other = false, prog = false, avoid = [];
+    for (i = 1; i <= Math.max(DR.basicOnlyDays, DR.avoidWindowDays, DR.gapDays); i++) {
+      d = addDays(S.day, -i); D = S.days[d]; if (!D) continue;
+      if (i <= DR.avoidWindowDays && D.d03 === 1) avoid.push(d);
+      if (i <= DR.basicOnlyDays) {
+        if (progressOn(S, d)) prog = true;
+        CFG.BASIC.forEach(function (b) { var r = result(b, (D.q || {})[b.id] || null); if ((r === "PERFECT" || r === "ASTEP") && !basic) basic = d; });
+        S.extras.forEach(function (e) { var r = result(defOf(S, e.id), (D.q || {})[e.id] || null); if (r === "PERFECT" || r === "ASTEP") other = true; });
+      }
+    }
+    var whole = !!g && g.since <= addDays(S.day, -DR.basicOnlyDays);
+    if (whole && basic && !other && !prog) out.basic = { key: "basic:" + basic };
+    if (avoid.length >= DR.avoidDays) out.avoid = { key: "avoid:" + avoid.join(",") };
+    // 5) 결과나 진행 기록의 공백: 목표를 정한 지 N일 이상이고 최근 N일 진전 기록이 없음. 자동 질문은 없고 회고에서 미기록 진전을 남길 선택지만 준다
+    if (g && g.since <= addDays(S.day, -DR.gapDays)) { var any = false; for (i = 1; i <= DR.gapDays; i++) if (progressOn(S, addDays(S.day, -i))) any = true; if (!any && !progressOn(S, S.day)) out.gap = true; }
+    return out;
+  }
+  function dirOf(S) { var st = S.dir || (S.dir = {}); if (!st.keys) st.keys = {}; if (!st.log) st.log = []; return st; }
+  /* 오늘 건넬 방향 질문 하나(없으면 null). 겹치면 자기 관찰 → 반복 미루기 → 핵심 행동 미수행 → 기초 수련만 순서로 하나만.
+     하루 한 번 이내, 제안 사이 간격 suggestEveryDays 일. 같은 근거(key)로는 다시 묻지 않는다. 돌아온 날(환영 대화)에는 묻지 않는다. 직접 열기는 언제나 된다. */
+  function dirSuggest(S) {
+    var st = S.dir || {}, sig = signals(S), order = ["avoid", "post", "miss", "basic"], pick = null;
+    if (st.back && st.back.day === S.day) return null;
+    if (st.offer && st.offer.day === S.day) return st.offer.closed ? null : st.offer;
+    if (st.offer && dayDiff(st.offer.day, S.day) < DR.suggestEveryDays) return null;
+    order.forEach(function (k) { if (!pick && sig[k] && !(st.keys && st.keys[sig[k].key])) pick = { day: S.day, sig: k, key: sig[k].key }; });
+    return pick;
+  }
+  function dirOffer(S, pick, now) { tick(S, now); var st = dirOf(S); st.offer = { day: S.day, sig: pick.sig, key: pick.key, closed: false }; st.keys[pick.key] = S.day; var ks = Object.keys(st.keys); if (ks.length > 40) ks.slice(0, ks.length - 40).forEach(function (k) { delete st.keys[k]; }); return st.offer; }
+  // 답했거나 닫았다. 답은 기록으로만 남고 어디에도 점수로 쓰이지 않는다(넘어가기 · 무응답을 부정적인 신호로 쓰지 않는다)
+  function dirClose(S, ans, now) { tick(S, now); var st = dirOf(S); if (st.offer && st.offer.day === S.day) st.offer.closed = true; st.log.push({ day: S.day, ans: ans || "close", t: now }); if (st.log.length > 200) st.log.splice(0, st.log.length - 200); }
+  /* 접속 표시. 마지막 접속 뒤 현실 시간 awayDays 일 이상 지나 다시 열었으면 돌아온 날로 적는다(환영 대화를 한 번 건넬 근거). 미접속을 미수행 일수로 바꾸지 않는다. */
+  function touchOpen(S, now) {
+    var last = S.lastOpen || (S.ledger && S.ledger.length ? S.ledger[S.ledger.length - 1].t : S.createdAt) || now, gap = Math.floor((now - last) / (24 * H));
+    S.lastOpen = now;
+    if (gap >= DR.awayDays) dirOf(S).back = { day: questDay(now), days: gap, seen: false };
+    else if (gap >= DR.shortAwayDays) dirOf(S).short = { day: questDay(now), days: gap };       // 며칠(짧게) 쉬었다 온 날: v4 의 한마디만. 긴 미접속의 환영과 겹치지 않는다
+    return gap;
+  }
+  function backSeen(S, now) { tick(S, now); var st = dirOf(S); if (st.back) st.back.seen = true; }
+
+  /* ---------- 자기성찰 대화 (질문·화면 문구 통합본 v4, 사용자 2026-12-20) ----------
+     M(아침) · D(낮) · W(산책) · E(저녁) · RULE(원칙)의 답을 둔다. 능력 분석 문항(R · B · Q · A · S)과 섞이지 않는다.
+     답의 내용과 미응답은 경험치 · 능력치 · 퀘스트 결과에 쓰지 않는다. 사건 기록(ledger)에는 번호만 남기고 글은 남기지 않는다. */
+  function clipLong(v, n) { return String(v == null ? "" : v).replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").trim().slice(0, n); }
+  function talkOf(S) {
+    var t = S.talk || (S.talk = {});
+    ["a", "line", "seen"].forEach(function (k) { if (!t[k]) t[k] = {}; });
+    return t;
+  }
+  // 예전 시작 화면의 직접 쓰기 네 칸 → M01 · '진짜 원하는 것'(desire, 따로 보존) · M05 · M12. 한 번만 옮기고, 이미 답이 있으면 덮지 않는다. 원래 저장은 그대로 둔다.
+  function importExplore(S, ex, now) {
+    var t = talkOf(S); if (t.imported || !ex) return false;
+    var map = { dissat: "M01", anti: "M05", vision: "M12" }, any = false;
+    Object.keys(map).forEach(function (k) { var v = clipLong(ex[k], 2000); if (v && !t.a[map[k]]) { t.a[map[k]] = { text: v, t: ex.at || now, old: true }; any = true; } });
+    var d = clipLong(ex.desire, 2000); if (d) { t.desire = d; any = true; }
+    t.imported = true; return any;
+  }
+  // stay = "저장하고 나가기": 글은 남기되 그 문항에 머문다(다음에 그 자리에서 이어 간다)
+  function setTalk(S, id, text, now, stay) {
+    tick(S, now);
+    var t = talkOf(S), v = clipLong(text, 2000);
+    if (v) t.a[id] = { text: v, t: now, day: S.day }; else delete t.a[id];
+    if (!stay) t.seen[id] = 1;
+    log(S, now, "talk", { id: id });
+    return t.a[id] || null;
+  }
+  function setTalkLine(S, id, text, now, stay) { tick(S, now); var t = talkOf(S), v = clip(text, 120); if (v) t.line[id] = v; else delete t.line[id]; if (!stay) t.seen[id] = 1; return v; }
+  function talkNext(S, ids) { var t = talkOf(S); for (var i = 0; i < ids.length; i++) if (!t.seen[ids[i]]) return ids[i]; return null; }
+  function talkCount(S, ids) { var t = talkOf(S), n = 0; ids.forEach(function (id) { if (t.seen[id]) n++; }); return n; }
+  // M14: "이번 주에 해 볼래" → 성장 목표의 이번 주 행동으로 보관. "생각만 남길래" → 그날 일기장에만. 추가 퀘스트는 만들지 않는다.
+  function setWeek(S, q, text, keep, now) {
+    tick(S, now);
+    var t = talkOf(S), v = clip(text, 120); t.seen.M14 = 1;
+    if (v) t.a.M14 = { text: v, t: now, day: S.day }; else delete t.a.M14;
+    if (keep && v) { t.week = { text: v, t: now, day: S.day }; addNote(S, "M14", q, "", now); }
+    else { t.week = null; addNote(S, "M14", q, v, now); }
+    return t.week;
+  }
+  // 그날 일기장에 질문과 답을 함께 남긴다. 같은 번호는 그날 한 번만(다시 쓰면 바꿔 쓴다). 답이 비면 남기지 않는다(빈 일기를 만들지 않는다).
+  function addNote(S, id, q, a, now) {
+    tick(S, now);
+    var D = dayOf(S, S.day), v = clipLong(a, 600), list = (D.talk || []).filter(function (x) { return x.id !== id; });
+    if (v) list.push({ id: id, q: clip(q, 200), a: v, t: now });
+    if (list.length || D.talk) D.talk = list;
+    return v ? list[list.length - 1] : null;
+  }
+  // 시간별 짧은 대화: list = [{ id, at: "13:30" }] (켜 둔 것만). 지금이 그 시각부터 obsWindowMin 분 안이고 오늘 아직 건네지 않은 것 하나. 지난 것은 건너뛴다.
+  function obsDue(S, now, list) {
+    var d = new Date(now), m = d.getHours() * 60 + d.getMinutes(), seen = (S.days[S.day] && S.days[S.day].obsSeen) || {}, hit = null;
+    if (questDay(now) !== S.day) return null;
+    (list || []).forEach(function (o) { var p = o.at.split(":"), s = +p[0] * 60 + +p[1]; if (m >= s && m < s + T.obsWindowMin && !seen[o.id]) hit = o.id; });
+    return hit;
+  }
+  function obsMark(S, id, now) { tick(S, now); var D = dayOf(S, S.day); (D.obsSeen || (D.obsSeen = {}))[id] = 1; }
+  // 마지막으로 퀘스트 기록을 남긴 날에서 오늘까지 며칠인가 (기록이 없으면 0)
+  function awayDays(S) {
+    var last = null;
+    Object.keys(S.days).forEach(function (d) { if (d < S.day && Object.keys(S.days[d].q || {}).length && (last === null || d > last)) last = d; });
+    return last === null ? 0 : dayDiff(last, S.day);
   }
   function setRest(S, qid, on, now) {
     tick(S, now);
@@ -320,7 +531,11 @@
     fresh: fresh, dayOf: dayOf, recOf: recOf, defOf: defOf, actOf: actOf, questsFor: questsFor, result: result, editable: editable,
     tick: tick, startTimer: startTimer, stopTimer: stopTimer, manualSet: manualSet, fixSecs: fixSecs, setDone: setDone, setRest: setRest,
     clearRecord: clearRecord, addMemo: addMemo, setMemo: setMemo, delMemo: delMemo, addPhoto: addPhoto, addShot: addShot, delPhoto: delPhoto, setAnswer: setAnswer,
-    setPlan: setPlan, setTomorrow: setTomorrow, todayActs: todayActs, setDid: setDid,
+    setPlan: setPlan, setTomorrow: setTomorrow, todayActs: todayActs, setDid: setDid, setGoalBasics: setGoalBasics,
+    setAct: setAct, setActNote: setActNote, addAct: addAct, openActs: openActs, lastWork: lastWork,
+    progressOn: progressOn, addProgress: addProgress, setDirPick: setDirPick, signals: signals, dirSuggest: dirSuggest, dirOffer: dirOffer, dirClose: dirClose, touchOpen: touchOpen, backSeen: backSeen,
+    talkOf: talkOf, importExplore: importExplore, setTalk: setTalk, setTalkLine: setTalkLine, talkNext: talkNext, talkCount: talkCount, setWeek: setWeek, addNote: addNote,
+    obsDue: obsDue, obsMark: obsMark, awayDays: awayDays,
     maxTarget: maxTarget, addExtra: addExtra, editExtra: editExtra, fruitPhase: fruitPhase, eatFruit: eatFruit, settleOffline: settleOffline,
     daySummary: daySummary, hasOpen: hasOpen };
 });

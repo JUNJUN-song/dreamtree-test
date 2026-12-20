@@ -32,3 +32,57 @@ body.boot #hud,body.boot #grab,body.boot #menu{display:none}
 .modal .box{background:linear-gradient(160deg,rgba(250,248,255,.95),rgba(232,226,255,.88))}
 #over .res b{color:#7c63ea}
 svg.chart text{fill:#5a5590}
+
+/* ---- v4 자기성찰 대화 (talk.js). 친구가 건네는 말: 굵은 문장 먼저, 이어지는 문장은 한 줄씩 ---- */
+.tq-b{font-size:16px;font-weight:800;line-height:1.6;word-break:keep-all}
+.tq-m{font-size:14.5px;line-height:1.65;margin-top:10px;word-break:keep-all}
+.tq-intro{font-size:14px;line-height:1.65;margin-bottom:14px;padding-left:10px;border-left:3px solid rgba(255,255,255,.6);word-break:keep-all}
+.tq-more{margin-top:12px}
+.tq-in{display:block;margin-top:12px;resize:none;min-height:104px;line-height:1.5}
+.tq-ref{font-size:13px;line-height:1.55;opacity:.9;margin-bottom:12px;white-space:pre-wrap;word-break:break-word}
+.tq-say{font-size:15px;line-height:1.65;margin:0 0 6px;word-break:keep-all}
+.tq-say.first{font-weight:800}
+.tq-item{font-size:14px;line-height:1.5;margin:4px 0;word-break:break-word}
+.tq-btns{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+.tq-btns .btn{flex:1 1 128px;min-width:0;width:auto;font-size:14.5px;padding:12px 8px;white-space:normal;line-height:1.3}
+.tq-choices{display:grid;gap:8px;margin-top:12px}
+.tq-choices .btn{font-size:14.5px;padding:11px 8px}
+.tq-cap{font-size:15px;font-weight:800;margin-bottom:8px}
+.tq-err{font-size:12px;font-weight:800;letter-spacing:.14em;color:#ffb3c4;margin-bottom:6px}
+.tq-val{margin-top:8px;font-size:14.5px;line-height:1.55;white-space:pre-wrap;word-break:break-word}
+.tq-long{margin-top:10px;padding-top:8px;border-top:1px solid rgba(255,255,255,.3);font-size:12.5px;line-height:1.55;opacity:.85;white-space:pre-wrap;word-break:break-word}
+.tq-long small{display:block;font-size:11.5px;font-weight:800;margin-bottom:3px}
+.tq-row{display:flex;gap:8px;align-items:flex-start;width:100%;text-align:left;padding:10px 2px;font-size:13.5px;line-height:1.5;font-weight:700;color:inherit;background:none;border:0;border-top:1px solid rgba(255,255,255,.22);text-shadow:inherit}
+.tq-row:first-child{border-top:0}
+.tq-row.off{opacity:.45}
+.tq-mark{flex:none;width:16px;text-align:center}
+.tq-rowt{flex:1;word-break:keep-all}
+.tq-rec{margin-top:10px;font-size:14px;line-height:1.5;word-break:break-word;white-space:pre-wrap}
+.tq-rec small{display:block;font-size:12px;font-weight:800;opacity:.8}
+.tq-two{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+/* 세계 위에 뜨는 말: 세계를 가리지 않는다(뒤에서 계속 움직인다). 아래쪽 메뉴 막대 위에 놓는다 */
+.modal.talk{background:transparent!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;place-items:end center;padding:12px 12px calc(104px + env(safe-area-inset-bottom));pointer-events:none}
+.modal.talk .box{pointer-events:auto;width:min(100%,420px);max-height:70vh}
+/* 일기장: 질문과 답 */
+.pi.line.qa small{display:block;font-size:.76em;line-height:1.45}
+.pi.line.qa div{line-height:1.5;word-break:break-word}
+
+/* ---- v5 현실 목표 · 방향 점검 (direction.js) ---- */
+.dr-goal{display:flex;gap:10px;align-items:baseline;width:100%;text-align:left;padding:6px 0;background:none;border:0;color:inherit;text-shadow:inherit;font-size:14.5px;line-height:1.5}
+.dr-goal b{flex:none;width:78px;font-size:13px;font-weight:800}
+.dr-goal span{flex:1;font-weight:700;word-break:break-word;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.dr-goal span.dim{opacity:.6;font-weight:600}
+.dr-chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.chip.dr-act{display:block;width:100%;text-align:left;margin:6px 0;padding:10px 12px;font-size:14px;line-height:1.4;white-space:normal;word-break:break-word}
+.dr-sug .tq-btns{margin-top:10px}
+.dr-row{padding:10px 0;border-top:1px solid rgba(255,255,255,.22)}
+.dr-row:first-of-type{border-top:0}
+.dr-rowt{font-size:14.5px;font-weight:800;line-height:1.45;word-break:break-word}
+.dr-row .dr-chips{margin-top:8px}
+.dr-memo{margin-top:8px;font-size:14px}
+.dr-memo::placeholder,.tq-in::placeholder{font-size:12.5px;opacity:.7}
+.dr-kept b{font-size:14px}
+.dr-pick{display:block;width:100%;text-align:left;padding:11px 2px;background:none;border:0;border-top:1px solid rgba(255,255,255,.22);color:inherit;text-shadow:inherit}
+.dr-pick b{display:block;font-size:14.5px;line-height:1.45;word-break:break-word}
+.dr-pick small{display:block;font-size:12px;opacity:.8;margin-top:2px;word-break:break-word}
+.tq-btns.col{flex-direction:column}.tq-btns.col .btn{flex:none;width:100%}
