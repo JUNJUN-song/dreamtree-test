@@ -199,6 +199,39 @@
     log(S, now, "done", { q: qid, on: !!on });
     return credit(S, S.day, qid, now);
   }
+  /* 하루 마무리의 세 질문 (사용자 2026-12-20: "이게 하루의 마무리에서 리마인드 해야하는 가장 핵심 플레이 방식").
+     1년 뒤 · 한 달 뒤의 답은 S.plan 에 남아 매일 저녁 다시 보인다. 내일 시간을 낼 일 두세 가지는 그날(S.day)에 적고, 다음 날의 "오늘 시간을 내기로 한 일"이 된다.
+     보상 규칙은 없다(정해지지 않음): 하루 돌아보기 퀘스트의 기존 보상만 있다. */
+  function clip(v, n) { return String(v == null ? "" : v).replace(/\s+/g, " ").trim().slice(0, n); }
+  function setPlan(S, o, now) {
+    tick(S, now);
+    S.plan = S.plan || { year: "", month: "" };
+    if (o.year !== undefined) S.plan.year = clip(o.year, 120);
+    if (o.month !== undefined) S.plan.month = clip(o.month, 120);
+    log(S, now, "plan", null);
+    return S.plan;
+  }
+  function setTomorrow(S, list, now) {
+    tick(S, now);
+    var out = (list || []).map(function (x) { return clip(x, 40); }).filter(function (x) { return x; }).slice(0, 3);
+    dayOf(S, S.day).tomorrow = out;
+    log(S, now, "tomorrow", { n: out.length });
+    return out;
+  }
+  // 오늘 시간을 내기로 한 일: 오늘보다 앞선 날 가운데 가장 최근에 적은 "내일 할 일"
+  function todayActs(S) {
+    var from = null;
+    Object.keys(S.days).forEach(function (d) { var t = S.days[d].tomorrow; if (d < S.day && t && t.length && (from === null || d > from)) from = d; });
+    if (from === null) return null;
+    var did = (S.days[S.day] && S.days[S.day].did) || {};
+    return { from: from, list: S.days[from].tomorrow.map(function (text, i) { return { text: text, did: !!did[i] }; }) };
+  }
+  function setDid(S, i, on, now) {
+    tick(S, now);
+    var a = todayActs(S); if (!a || !a.list[i]) throw err("NO_ACT");
+    var D = dayOf(S, S.day); D.did = D.did || {}; D.did[i] = !!on;
+    return D.did;
+  }
   function setRest(S, qid, on, now) {
     tick(S, now);
     var def = defOf(S, qid), rec = recOf(S, S.day, qid);
@@ -287,6 +320,7 @@
     fresh: fresh, dayOf: dayOf, recOf: recOf, defOf: defOf, actOf: actOf, questsFor: questsFor, result: result, editable: editable,
     tick: tick, startTimer: startTimer, stopTimer: stopTimer, manualSet: manualSet, fixSecs: fixSecs, setDone: setDone, setRest: setRest,
     clearRecord: clearRecord, addMemo: addMemo, setMemo: setMemo, delMemo: delMemo, addPhoto: addPhoto, addShot: addShot, delPhoto: delPhoto, setAnswer: setAnswer,
+    setPlan: setPlan, setTomorrow: setTomorrow, todayActs: todayActs, setDid: setDid,
     maxTarget: maxTarget, addExtra: addExtra, editExtra: editExtra, fruitPhase: fruitPhase, eatFruit: eatFruit, settleOffline: settleOffline,
     daySummary: daySummary, hasOpen: hasOpen };
 });
