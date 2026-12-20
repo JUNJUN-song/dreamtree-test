@@ -34,7 +34,7 @@
      만든 잔잔한 반복 곡(16초 한 바퀴, 두 바퀴마다 같은 곡). 네 화음 Cmaj7 · Am7 · Fmaj7 · G 를 4초씩 부드러운 패드로 깔고(폰 스피커에서도 들리는
      196~330 Hz 자리), 그 위에 오르골 같은 종소리를 띄엄띄엄, 작은 메아리를 단다. 무작위 없음(늘 같은 곡). 3초 동안 커지며 시작하고, stop(초) 동안 줄며 끝난다.
      fx.js 의 소리 끄기 설정(dreamtree.v1.sound = "off")을 따른다. 소리는 다음 바퀴를 3초 앞서 미리 걸어 두므로 화면 일과 부딪히지 않는다. */
-  var BAR = 4, CYCLE = 4 * BAR;
+  var BAR = 4;
   var CHORD = [[196.00, 246.94, 261.63, 329.63], [196.00, 220.00, 261.63, 329.63], [174.61, 220.00, 261.63, 329.63], [196.00, 246.94, 293.66, 329.63]];
   var ROOT = [130.81, 110.00, 87.31, 98.00];
   var BELLS = [   // [박자 위치(초, 마디 안), 높이(Hz)] — 두 바퀴: 첫째는 오르내리는 줄, 둘째는 더 성긴 대답
@@ -57,13 +57,11 @@
       o.connect(g); g.connect(dest); o.start(t); o.stop(t + 1.95);
     });
   }
-  function turn(a, bus, t0, k) {   // one 16-second turn of the song
-    for (var b = 0; b < 4; b++) {
-      var tb = t0 + b * BAR;
-      CHORD[b].forEach(function (f) { voice(a, bus.pad, f, "triangle", tb, 0.016, 1.5, tb + BAR + 1.8); voice(a, bus.pad, f * 2, "sine", tb, 0.004, 1.5, tb + BAR + 1.8); });
-      voice(a, bus.pad, ROOT[b], "sine", tb, 0.02, 1.2, tb + BAR + 1.4);
-      BELLS[k % 2][b].forEach(function (n) { bell(a, bus.bell, n[1], tb + n[0]); });
-    }
+  function bar(a, bus, tb, n) {   // one 4-second bar (n counts bars from the start; 4 bars = one 16-second turn, two turns of bells alternate)
+    var b = n % 4, k = Math.floor(n / 4);
+    CHORD[b].forEach(function (f) { voice(a, bus.pad, f, "triangle", tb, 0.016, 1.5, tb + BAR + 1.8); voice(a, bus.pad, f * 2, "sine", tb, 0.004, 1.5, tb + BAR + 1.8); });
+    voice(a, bus.pad, ROOT[b], "sine", tb, 0.02, 1.2, tb + BAR + 1.4);
+    BELLS[k % 2][b].forEach(function (x) { bell(a, bus.bell, x[1], tb + x[0]); });
   }
   var music = {
     start: function () {
@@ -75,12 +73,15 @@
       dl.delayTime.value = 0.36; fb.gain.value = 0.32; wet.gain.value = 0.3; dl.connect(fb); fb.connect(dl); dl.connect(wet); wet.connect(out);
       var bellBus = a.createGain(); bellBus.connect(out); bellBus.connect(dl);
       var bus = { pad: lp, bell: bellBus };
-      mOut = out; mNext = t; mTurn = 0;
-      (function ahead() {   // keep one turn scheduled ahead of the clock
+      mOut = out; mNext = t + 0.25; mTurn = 0;
+      /* 한 마디(4초)씩 1.5초 앞서 걸어 둔다(60 fps 점검 2026-12-20: 16초 한 바퀴의 소리 60여 개를 누르는 순간 한꺼번에 만들면 그 프레임이 늦었다).
+         첫 마디도 누름 처리와 다른 차례(60 ms 뒤)에 만든다. */
+      function ahead() {
         if (mOut !== out) return;
-        turn(a, bus, mNext, mTurn); mNext += CYCLE; mTurn++;
-        mTimer = setTimeout(ahead, Math.max(500, (mNext - a.currentTime - 3) * 1000));
-      })();
+        bar(a, bus, mNext, mTurn); mNext += BAR; mTurn++;
+        mTimer = setTimeout(ahead, Math.max(300, (mNext - a.currentTime - 1.5) * 1000));
+      }
+      mTimer = setTimeout(ahead, 60);
       return true;
     },
     stop: function (fade) {
