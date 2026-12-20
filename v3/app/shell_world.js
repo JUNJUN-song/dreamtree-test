@@ -55,7 +55,8 @@
   /* 나무 터치 (v5.2 7장, 사용자 2026-12-20): 화면 가운데 근사 영역을 없애고, 지금 화면에 실제로 보이는 나무를 눌렀는지 본다.
      카메라에서 누른 점으로 광선을 쏜다(three.js Raycaster). 나무(줄기 · 가지 · 잎 덩어리)가 맞고, 그보다 앞에서 가린 물체가 없을 때만 반응한다.
      - 빈 가운데 · 가지 사이 빈틈: 나무가 맞지 않는다 → 반응 없음. 용사 · 바위 · 땅 · 다른 블록이 앞을 가리면 → 반응 없음. UI 가 덮은 곳은 장면까지 누름이 오지 않는다.
-     - 셰이더가 자리를 정하는 인스턴스 기하(꽃 · 열매 · 슬라임 · 효과)와 반투명 · 하늘 안쪽 면 · 점 · 선 · 스프라이트는 판정에 넣지 않는다(자리를 알 수 없거나 가리지 않는 것).
+     - 셰이더가 자리를 정하는 인스턴스 기하(꽃 · 열매 · 효과)와 반투명 · 하늘 안쪽 면 · 점 · 선 · 스프라이트는 판정에 넣지 않는다(자리를 알 수 없거나 가리지 않는 것).
+       슬라임은 예외: 장면이 그림에 넣은 자리 값을 읽어 몸을 세운 원기둥으로 보고 가림을 판정한다(slimeCover). 도트 모드는 렌즈 왜곡 식을 누른 점에도 똑같이 쓴다(lensNdc).
      - 끌기 · 두 손가락(핀치) · 길게 누르기 · 취소된 누름은 누름으로 세지 않는다. 확대 · 회전 · 화면 크기가 바뀌어도 그 순간의 카메라로 판정한다.
      장면 파일은 고치지 않는다: 첫 그리기에서 장면과 카메라를 받아 둔다(debug.Post.render 를 한 번 감쌌다가 되돌린다). */
   function grab(w) {
@@ -72,11 +73,62 @@
     var ms = Array.isArray(o.material) ? o.material : [o.material];
     return ms.some(function (m) { return m && m.visible !== false && m.colorWrite !== false && !m.transparent && !(m.opacity < 0.99) && m.side !== w.THREE.BackSide; });
   }
+  /* 도트 모드 (v5.2 추가 검증, 2026-12-20): 장면의 마지막 도트 단계(Post.pixel)는 화면의 한 점마다 렌즈 왜곡(distort: 어안 · 오목, wide: 좌우로 넓게)으로
+     옮긴 자리의 그림을 읽고, 그 자리를 도트 칸의 가운데로 맞춘다. 누른 점도 장면의 셰이더 식 그대로 옮겨서 광선을 쏜다(역산이 아니라 같은 식을 그대로 쓴다).
+     왜곡 밖의 어두운 가장자리는 아무것도 아니다(null). 도트 모드 · 렌즈가 꺼져 있으면 그대로 돌려준다. */
+  function lensNdc(P, x, y) {
+    var px = P && P.pixel; if (!px) return [x, y];
+    var d = +px.distort || 0, wd = +px.wide || 0;
+    if (!px.on && Math.abs(d) <= 0.001 && wd <= 0.001) return [x, y];
+    var r2 = x * x + y * y, k = (1 + d * r2 * 0.45) * (d > 0 ? 1 / (1 + d * 0.9) : 1), u = x * k, v = y * k;
+    u = u * (1 - wd * (1 - x * x));
+    if (u < -1 || u > 1 || v < -1 || v > 1) return null;
+    var o = P.pxOut;
+    if (o && o.width > 0 && o.height > 0) {      // 셰이더: cell = floor(w * size), p = (cell + 0.5) / size (w = 0~1 의 화면 비율)
+      u = ((Math.floor((u * 0.5 + 0.5) * o.width) + 0.5) / o.width) * 2 - 1;
+      v = ((Math.floor((v * 0.5 + 0.5) * o.height) + 0.5) / o.height) * 2 - 1;
+    }
+    return [u, v];
+  }
+  /* 세운 원기둥과 광선 (축 y, 바닥 by, 높이 h, 반지름 r). 원점에서 앞쪽으로 처음 닿는 거리, 없으면 null */
+  function cyl(o, d, cx, by, cz, r, h) {
+    var best = null, ox = o.x - cx, oz = o.z - cz, a = d.x * d.x + d.z * d.z, b = 2 * (ox * d.x + oz * d.z), c = ox * ox + oz * oz - r * r, i, t, y, X, Z;
+    if (a > 1e-12) { var q = b * b - 4 * a * c; if (q >= 0) { q = Math.sqrt(q); var ts = [(-b - q) / (2 * a), (-b + q) / (2 * a)];
+      for (i = 0; i < 2; i++) { t = ts[i]; y = o.y + t * d.y; if (t > 0 && y >= by && y <= by + h && (best === null || t < best)) best = t; } } }
+    if (Math.abs(d.y) > 1e-12) { var ps = [by, by + h];
+      for (i = 0; i < 2; i++) { t = (ps[i] - o.y) / d.y; X = o.x + t * d.x - cx; Z = o.z + t * d.z - cz; if (t > 0 && X * X + Z * Z <= r * r && (best === null || t < best)) best = t; } }
+    return best;
+  }
+  /* 움직이는 슬라임 (v5.2 추가 검증): 셰이더가 몸 모양을 만드는 인스턴스라 광선이 몸에 닿지 않는다. 그래서 장면이 이번 그림에 넣은 값을 그대로 읽는다:
+     iA = 발밑 자리 · 방향, iS = 눌림 · 쉼 자세의 키, iF = 윗부분이 밀린 거리. 몸을 세운 원기둥으로 본다
+     (반지름 = 등급의 가로 칸 × 블록 / 2, 눌려 아래가 퍼지면 그만큼 넓게 + 밀린 거리 · 높이 = 쉼 키 × 눌림). 나무보다 앞에서 닿으면 가린 것이다.
+     그림에 들어간 슬라임만 센다(instanceCount). 슬라임이 꺼진 세계(지금 게임은 slimes=0)에서는 아무것도 하지 않는다. */
+  function slimeCover(w, ray, far) {
+    var D = w.dreamScene.debug, SL = D && D.Slimes, VX = D && D.VOX, TH = w.THREE;
+    if (!SL || !SL.buckets || !SL.GRADES || SL.shown === false || !VX || !(VX.u > 0)) return null;
+    var u = VX.u, best = null, lr = w.__v3ray || (w.__v3ray = new TH.Ray()), inv = w.__v3inv || (w.__v3inv = new TH.Matrix4()), p = w.__v3pt || (w.__v3pt = new TH.Vector3());
+    SL.buckets.forEach(function (b, gi) {
+      var G = SL.GRADES[gi], n = b && b.g ? b.g.instanceCount || 0 : 0; if (!G || !n || !b.mesh || !shown(b.mesh) || !b.iA || !b.iS || !b.iF) return;
+      inv.copy(b.mesh.matrixWorld).invert(); lr.copy(ray).applyMatrix4(inv);                 // 장면 좌표 → 이 묶음의 좌표 (보통은 같다)
+      var len = lr.direction.length(); if (!(len > 0)) return; lr.direction.multiplyScalar(1 / len);
+      var A = b.iA.array, S = b.iS.array, F = b.iF.array;
+      for (var i = 0; i < n; i++) {
+        var sq = S[i * 4] > 0 ? S[i * 4] : 1, hgt = (S[i * 4 + 3] > 0 ? S[i * 4 + 3] : G.H * u) * sq, wide = sq < 1 ? 1 + (1 / Math.sqrt(sq) - 1) * 1.32 : 1;
+        var rad = (G.W * u / 2) * wide + Math.max(Math.abs(F[i * 4 + 2]), Math.abs(F[i * 4 + 3]));
+        var t = cyl(lr.origin, lr.direction, A[i * 4], A[i * 4 + 1], A[i * 4 + 2], rad, hgt); if (t === null) continue;
+        p.copy(lr.direction).multiplyScalar(t).add(lr.origin).applyMatrix4(b.mesh.matrixWorld);
+        var dist = p.distanceTo(ray.origin); if (dist < far && (best === null || dist < best)) best = dist;
+      }
+    });
+    return best;
+  }
   function pickAt(w, cx, cy) {
     var c = w.__v3pick, ds = w.dreamScene, T = ds && ds.debug && ds.debug.DreamTree, TH = w.THREE;
     if (!c || !T || !T.group || !TH || !shown(T.group)) return { tree: false, why: "no-tree" };
     var cv = w.document.querySelector("canvas"), r = cv ? cv.getBoundingClientRect() : { left: 0, top: 0, width: w.innerWidth, height: w.innerHeight };
-    var nd = new TH.Vector2(((cx - r.left) / Math.max(1, r.width)) * 2 - 1, -((cy - r.top) / Math.max(1, r.height)) * 2 + 1);
+    var L = lensNdc(ds.debug.Post, ((cx - r.left) / Math.max(1, r.width)) * 2 - 1, -((cy - r.top) / Math.max(1, r.height)) * 2 + 1);
+    if (!L) return { tree: false, why: "edge" };   // 도트 렌즈 밖의 어두운 가장자리
+    var nd = new TH.Vector2(L[0], L[1]);
     var rc = w.__v3rc || (w.__v3rc = new TH.Raycaster()); rc.setFromCamera(nd, c.camera); rc.near = c.camera.near || 0; rc.far = c.camera.far || Infinity;
     var parts = [T.wood, T.foliage].filter(function (o) { return o; }), hit = null;
     rc.intersectObjects(parts, true).some(function (h) { var o = h.object; if (o.isMesh && shown(o) && !(o.geometry && o.geometry.isInstancedBufferGeometry)) { hit = h; return true; } return false; });
@@ -85,6 +137,8 @@
     var by = null;
     rc.intersectObject(c.scene, true).some(function (h) { if (under(h.object, T.group) || !solid(w, h.object)) return false; by = h; return true; });
     rc.far = c.camera.far || Infinity;
+    var sl = slimeCover(w, rc.ray, hit.distance - 0.01);
+    if (sl !== null && (!by || sl < by.distance)) return { tree: false, why: "covered", by: "slime", dist: +sl.toFixed(2), treeDist: +hit.distance.toFixed(2) };
     if (by) return { tree: false, why: "covered", by: by.object.name || by.object.type, dist: +by.distance.toFixed(2), treeDist: +hit.distance.toFixed(2) };
     return { tree: true, part: under(hit.object, T.wood) ? "wood" : "leaves", dist: +hit.distance.toFixed(2) };
   }

@@ -800,7 +800,7 @@
   }
   function resetAll() {
     Object.keys(F.KEYS).forEach(function (k) { localStorage.removeItem(F.KEYS[k]); });
-    [K.ledger, K.log, K.ui, "dreamtree.v1.tier", "dreamtree.v1.pets"].concat(MODULE_KEYS).forEach(function (k) { localStorage.removeItem(k); });
+    [K.ledger, K.log, K.ui, "dreamtree.v1.tier", "dreamtree.v1.pets", "dreamtree.v1.habit0"].concat(MODULE_KEYS).forEach(function (k) { localStorage.removeItem(k); });   // habit0: 최초 습관 기록도 기록 전체를 처음부터 다시 할 때만 지운다
     // the block scene keeps its island and build state under dreamtree.build.v1 (and .level, .land, .held, .choice)
     Object.keys(localStorage).filter(function (k) { return k.indexOf("dreamtree.build.v1") === 0; }).forEach(function (k) { localStorage.removeItem(k); });
     try { indexedDB.deleteDatabase("dreamtree-photos"); } catch (e) { /* no IndexedDB */ }   // diary photos (this device only)

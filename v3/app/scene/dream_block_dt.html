@@ -941,6 +941,7 @@ const GROUND_SIMPLE = !LOOK_OLD && !(typeof location !== 'undefined' && /[?&#]gr
 const RIVER = { ang: 0.55, off: 3.6, hw: 1.5, dep: 0.35 }, RIVER_ON = GROUND_SIMPLE && !(typeof location !== 'undefined' && /[?&#]river=0(&|$)/.test((location.search || '') + '&' + (location.hash || '').replace('#', '&')));
 /* 처음 시점의 줌(사용자 2026-12-11 "섬이 줌인으로 보여야 함. 풀 사이즈니까 없어 보임"): 새 모양에서는 가까이서 본다. 주소에 homeZoom=숫자 로 바꾼다(1 = 섬 전체) */
 const HOME_Z = (() => { const m = typeof location !== 'undefined' && /[?&#]homeZoom=([0-9.]+)/.exec((location.search || '') + '&' + (location.hash || '').replace('#', '&')); return m ? Math.min(1.5, Math.max(0.1, +m[1] || 1)) : GROUND_SIMPLE ? 0.42 : 1; })();
+const SKY_LILAC = typeof location !== 'undefined' && /[?&#]sky=lilac(&|$)/.test((location.search || '') + '&' + (location.hash || '').replace('#', '&'));   /* 시작 화면(타이틀)만 켜는 보라 하늘(사용자 2026-12-21): 주소에 sky=lilac */
 const SKY_PASTEL = !LOOK_OLD && !(typeof location !== 'undefined' && /[?&#]skyLook=real(&|$)/.test((location.search || '') + '&' + (location.hash || '').replace('#', '&')));
 const ISLE_FLAT = { h: 0.5, soil: { SOIL: 0xd0834a, SOIL2: 0xc17440, CLAY: 0xdc9458, ROOTSOIL: 0xb56c50, earth: [0xd0834a, 0xc17440, 0xdc9458], rock: [0xb56c50, 0xa9614a, 0x985544, 0x86689a, 0x77598c] }, grassA: 0x82c552, grassB: 0x9ad964, tip: 0xc6ee80 };
 const ISLE = { scale: 1 };   /* 둥글게 넓어지는 본섬(메인 결정, 결정 141 보충 2): 섬 반지름 배율. 앱이 레벨로 준다(islandScale). 따로 붙는 섬 조각 대신 */
@@ -8334,6 +8335,9 @@ const warm = (c, r, g, b) => c.multiply(new THREE.Color(1, 1, 1).lerp(new THREE.
     /* 섬의 조명(사용자 2026-12-11 "너무 어두운 조명이라 칙칙해 보임"): 그늘을 밝히고(하늘빛 · 땅 되비침 · 보조광), 밤에도 섬이 또렷하게 */
     o.hemiI *= 1 + 0.45 * dayW + 1.9 * nW; o.sunI *= 1 + 0.12 * dayW + 1.5 * nW; o.fillI *= 1 + 0.8 * dayW + 2.5 * nW;
     o.hemiGnd.lerp(C(0xd6e6b0), 0.55 * dayW).lerp(C(0x9a98d8), 0.7 * nW); o.hemiSky.lerp(C(0xe6f2ff), 0.4 * dayW).lerp(C(0xc9c6ff), 0.6 * nW); o.sun.lerp(C(0xfff6e0), 0.5 * dayW).lerp(C(0xe8e2ff), 0.6 * nW); }
+  if (SKY_LILAC) { const w = 1 - Math.max(0, Math.min(1, T.stars || 0));   /* 시작 화면의 하늘(사용자 2026-12-21 "메인페이지 하늘색을 2번째 메뉴 색상이랑 비슷한 계열"): 근원 등록 화면의 남보라 · 라벤더 계열. 낮의 밝기는 그대로 두고 색조만 보라 쪽으로 */
+    o.top.lerp(C(0x4136c6), w); o.hor.lerp(C(0xaaa0f2), w); o.bot.lerp(C(0x6a5ed0), w); o.cloudA.lerp(C(0xf7f4ff), w); o.cloudB.lerp(C(0xbcb2ec), w);
+    o.hemiSky.lerp(C(0xdcd6ff), 0.6 * w); if (o.fill) o.fill.lerp(C(0xcfc8ff), 0.6 * w); }
   Reso.tintSky(o);                                                      /* 오늘의 공명: 보조 기운의 빛이 수평선·구름 가장자리에 살짝(해·별·날씨 값은 그대로) */
   return o;
 }

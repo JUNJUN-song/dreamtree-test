@@ -222,6 +222,11 @@
   // opening preview link (index.html?opening): the first screen every time, nothing is written to storage
   var OPENING_DEMO = /[?&]opening(&|=|$)/.test(location.search);
   var state = OPENING_DEMO ? F.initial() : F.resume(saved());
+  /* 최초 습관 기록 (app/v3_habit.js, 사용자 결정 2026-12-20 (가) 방식). 습관 수준 = 전체 원점수 / 80 × 100 · 영역별 원점수 · 최초 응답을 따로 한 번만 남긴다.
+     내부 기록일 뿐 화면 · EXP · 보상 · 성장 · 난이도 · 시작 능력치 · 엔진에는 쓰지 않는다. 응답이 없는 기존 사용자는 미측정으로 둔다(만들지 않는다).
+     시작할 때마다 한 번 확인: 스무 문항을 이미 마친 기록만 있고 습관 기록이 없으면 그 답으로 만든다(쓰기 실패 · 이번 업데이트 전에 마친 사람). */
+  function habit0(sv) { var H = window.DT_V3_HABIT; if (!H || OPENING_DEMO) return; try { if (sv) H.record(localStorage, sv.answers, sv.completedAt, "start"); else H.ensure(localStorage, load(F.KEYS.survey)); } catch (e) { /* 저장을 못 쓰는 기기: 다음 시작 때 설문의 답으로 다시 */ } }
+  habit0();
 
   // ---- screen helpers. Timers, the survey's number keys and the "show the rest" click belong to the screen on show.
   var timers = [], keyHandler = null, skipper = null, screenId = 0;
@@ -413,6 +418,7 @@
       sv.answers[q.id] = j; sv.index = i + 1;
       if (sv.index >= ALL) { sv.points = S20.compute(sv.answers).points; sv.scored = "s20"; sv.completedAt = Date.now(); }
       save(F.KEYS.survey, sv);
+      if (sv.points) habit0(sv);                 // 최초 습관 기록 (사용자 결정 2026-12-20 (가) 방식): 설문을 먼저 저장한 뒤 한 번만 쓴다
       buttons.forEach(function (b, k) { b.disabled = true; if (k === j) b.classList.add("s-picked"); });
       later(function () { render(); }, reduced() ? 0 : 180);
     }
@@ -576,7 +582,7 @@
                    begin];
       var pick = langPicker();
       if (pick) nodes.push(pick);
-      var troot = show({ world: "scene/dream_block_dt.html?r=1211w#embed&world=pure&growth=0.3&level=1&time=" + (OLD_START ? "evening" : "day") + "&genesis=0&slimes=0&fruit=0&pets=0&character=none&intro=0" + NOBUILD() }, nodes);   /* the title has the tree and the island only (user 2026-12-09); pets come after the registration */   // the app scene (it has the resonance light wave); no build buttons, the view can be turned and zoomed
+      var troot = show({ world: "scene/dream_block_dt.html?r=1211w#embed&world=pure&growth=0.3&level=1&time=" + (OLD_START ? "evening" : "day") + "&genesis=0&slimes=0&fruit=0&pets=0&character=none&intro=0" + (V4OPEN ? "&sky=lilac" : "") + NOBUILD() }, nodes);   /* the title has the tree and the island only (user 2026-12-09); pets come after the registration */   // the app scene (it has the resonance light wave); no build buttons, the view can be turned and zoomed
       if (troot && troot.classList) troot.classList.add("s-touch");   // the title opens at dusk with clouds (user 2026-12-04: "황혼이 더 좋음", "구름이라도")
       var tries = 0, ti = setInterval(function () {
         tries++;

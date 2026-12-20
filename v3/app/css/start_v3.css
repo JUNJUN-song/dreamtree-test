@@ -141,6 +141,10 @@ body.s-on:not(.s-old) .s-steps li { border-radius: 0; }
 body.s-on:not(.s-old):has(.s-root.s-worldview)::before { background: linear-gradient(180deg, #a9c4f0 0%, #b9cdf0 55%, #a9bfe6 100%); }
 html:has(body.s-on:not(.s-old) .s-root.s-worldview) { background: #a9bfe6; }
 body.s-on:not(.s-old) .s-root.s-worldview::before { background-image: linear-gradient(rgba(127, 156, 192, 0), #7f9cc0 62%, #a9bfe6 100%) !important; }
+/* 타이틀(메인) 화면은 하늘이 보라 · 라벤더 계열(사용자 2026-12-21: 근원 등록 화면의 색과 비슷하게, 장면 주소 sky=lilac): 세계 아래 띠와 바닥도 같은 계열로 */
+body.s-on:not(.s-old):has(.s-root.s-touch.s-worldview)::before { background: linear-gradient(180deg, #b4aaf4 0%, #bdb3f2 55%, #ab9fe8 100%); }
+html:has(body.s-on:not(.s-old) .s-root.s-touch.s-worldview) { background: #ab9fe8; }
+body.s-on:not(.s-old) .s-root.s-touch.s-worldview::before { background-image: linear-gradient(rgba(124, 112, 204, 0), #7c70cc 62%, #ab9fe8 100%) !important; }
 /* 자기 탐색 (2026-12-20): 글 적는 칸 */
 .s-exrow { display: block; margin: 12px 0 0; text-align: left; }
 .s-exq { display: block; margin: 0 0 6px; font-size: 13.5px; line-height: 1.45; }
