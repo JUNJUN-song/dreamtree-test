@@ -627,9 +627,9 @@
       if (NEWT) { begin.style.display = ""; begin.classList.add("s-tv-wait"); }   // 새 첫 화면: 버튼 자리를 미리 비워 둔다(안 보임) — 버튼이 나올 때 미션 줄이 위로 튀지 않고 그 자리에서 버튼만 서서히 나타난다
       var tTitle = el("h1", { class: "s-title", text: tr("start.title") }), lead = el("p", { class: "s-lead", text: tr("start.lead") }), pick = langPicker(), nodes, tRest;
       if (NEWT) {
-        tRest = [chips, prog];
+        tRest = [chips];   // 잎 세 개 진행 표시는 새 첫 화면에서 뺀다(사용자 2026-12-20 "이부분 안어울림 없어도 되고"): 미션 칸의 체크가 진행을 보여 준다
         nodes = [el("div", { class: "s-tv-top" }, [tTitle, lead]),
-                 el("div", { class: "s-tv-bot" }, [el("p", { class: "s-tv-hint", "aria-hidden": "true", text: tr("start.tap") }), chips, prog, done, begin, pick])];
+                 el("div", { class: "s-tv-bot" }, [el("p", { class: "s-tv-hint", "aria-hidden": "true", text: tr("start.tap") }), chips, done, begin, pick])];
       } else {
         nodes = [tTitle, lead, chips, done, begin];   /* the prompt line above the chips was removed (user 2026-12-04: the panel was cut off at the bottom on a phone) */
         if (pick) nodes.push(pick);

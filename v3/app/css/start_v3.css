@@ -164,28 +164,33 @@ body.s-on:not(.s-old) .s-root.s-tv .s-panel { flex: 1 1 auto; display: flex; fle
   -webkit-backdrop-filter: none !important; backdrop-filter: none !important; animation: none !important; pointer-events: none; }
 body.s-on:not(.s-old) .s-root.s-tv .s-panel > * { pointer-events: auto; }
 body.s-on:not(.s-old) .s-root.s-tv.s-tv-a .s-stage { pointer-events: auto; cursor: pointer; -webkit-tap-highlight-color: transparent; }   /* first look: a tap anywhere starts */
-/* 구름처럼 천천히 둥둥 (사용자 2026-12-20: "구름처럼 천천히 둥둥떠있는 연출"): 제목 묶음 · 소개 줄 · 아래 버튼 묶음이 서로 다른 느린 주기(8.5 · 6.7 · 10.3초)로
-   위아래 6~10px, 옆으로 2~3px 떠다닌다. 주기가 서로 맞지 않아 기계처럼 같이 움직이지 않는다. transform 만 써서 폰에서도 가볍다. */
-.s-tv-top { text-align: center; animation: s-tv-cloud 8.5s ease-in-out infinite; }
-@keyframes s-tv-cloud { 0%, 100% { transform: translate(0, 0); } 25% { transform: translate(3px, -6px); } 50% { transform: translate(0, -10px); } 75% { transform: translate(-3px, -4px); } }
-body.s-on:not(.s-old) .s-root.s-tv .s-tv-top .s-lead { animation: s-tv-cloud2 6.7s ease-in-out -2.2s infinite; }
-@keyframes s-tv-cloud2 { 0%, 100% { transform: translate(0, 0); } 33% { transform: translate(-2px, 3px); } 66% { transform: translate(2px, -2px); } }
-.s-root.s-tv .s-tv-bot { animation: s-tv-cloud3 10.3s ease-in-out -3.5s infinite; }
-@keyframes s-tv-cloud3 { 0%, 100% { transform: translate(0, 0); } 30% { transform: translate(-2px, -6px); } 60% { transform: translate(2px, -3px); } 80% { transform: translate(1px, -7px); } }
+/* 구름처럼 천천히 둥둥 (사용자 2026-12-20: "구름처럼 둥둥은 각각의 박스가 개별적으로 움직인다는 의미였음 지금은 통으로 움직임"): 제목 묶음(제목 + 소개 줄) · 미션 세 칸 ·
+   GAME START · 언어 칸이 저마다 다른 느린 주기와 시작점으로 위아래 5~10px, 옆 2~3px 떠다닌다. CSS translate 속성만 움직여서 기존 등장 · 숨쉬는 빛
+   (transform · box-shadow 애니메이션)과 겹치지 않고, 폰에서도 가볍다. */
+.s-tv-top { text-align: center; animation: s-tv-fa 8.5s ease-in-out infinite; }   /* 제목과 소개 줄은 한 묶음으로(사용자 2026-12-20 "타이틀이랑 이부분은 묶음으로 가도 됌") */
+@keyframes s-tv-fa { 0%, 100% { translate: 0 0; } 25% { translate: 3px -6px; } 50% { translate: 0 -10px; } 75% { translate: -3px -4px; } }
+@keyframes s-tv-fb { 0%, 100% { translate: 0 0; } 33% { translate: -2px -5px; } 66% { translate: 2px -2px; } }
+@keyframes s-tv-fc { 0%, 100% { translate: 0 0; } 30% { translate: 2px -6px; } 60% { translate: -1px -3px; } 80% { translate: -2px -7px; } }
+body.s-on:not(.s-old) .s-root.s-tv .s-btn.s-try-chip { animation: s2Chip .55s cubic-bezier(.3, 1.5, .5, 1) both, s-tv-fc 7.3s ease-in-out infinite;
+  animation-delay: calc(.18s + var(--i, 0) * 90ms), calc(var(--i, 0) * -2.6s); }
+body.s-on:not(.s-old) .s-root.s-tv .s-btn.s-try-chip.c2 { animation-duration: .55s, 8.2s; }
+body.s-on:not(.s-old) .s-root.s-tv .s-btn.s-try-chip.c3 { animation-duration: .55s, 6.4s; }
+body.s-on:not(.s-old) .s-root.s-tv .s-btn.s-tv-go { animation: sdfx-breathe 3.2s ease-in-out infinite, s-tv-fb 9.1s ease-in-out -1.3s infinite; }
+body.s-on:not(.s-old) .s-root.s-tv .s-lang { animation: s-tv-fa 10.3s ease-in-out -4s infinite; }
 body.s-on:not(.s-old) .s-root.s-tv .s-title { margin: 0 !important; font-size: clamp(44px, 13.5vw, 62px) !important; line-height: 1.08 !important; cursor: pointer; -webkit-tap-highlight-color: transparent;
   text-shadow: 3px 0 0 #2c2266, -3px 0 0 #2c2266, 0 3px 0 #2c2266, 0 -3px 0 #2c2266, 3px 3px 0 #2c2266, -3px 3px 0 #2c2266, 3px -3px 0 #2c2266, -3px -3px 0 #2c2266,
     0 6px 0 #2c2266, 0 0 26px rgba(222, 206, 255, .95), 0 0 56px rgba(160, 140, 255, .55) !important; }
 body.s-on:not(.s-old) .s-root.s-tv .s-lead { margin: 14px auto 0 !important; max-width: 22em; font-size: 16px !important; line-height: 1.5; word-break: keep-all; }
 .s-tv-bot { display: flex; flex-direction: column; align-items: center; width: 100%; max-width: 420px; margin: 0 auto; }
 .s-tv-bot > .s-try { width: 100%; box-sizing: border-box; }
-.s-tv-hint { margin: 0 0 6px; font-size: 16px; letter-spacing: .04em; animation: s-tv-blink 1.8s ease-in-out infinite; }
+.s-tv-hint { margin: 0 0 6px; font-size: 16px; letter-spacing: .04em; animation: s-tv-blink 1.8s ease-in-out infinite, s-tv-fc 7.9s ease-in-out infinite; }
 @keyframes s-tv-blink { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
 .s-root.s-tv:not(.s-tv-a) .s-tv-hint { display: none; }
 .s-root.s-tv.s-tv-a :is(.s-try, .s-try-prog, .s-try-done, .s-tv-go) { display: none !important; }
 body.s-on:not(.s-old) .s-root.s-tv .s-btn.s-tv-go { width: auto; min-width: min(260px, 80vw); margin: 10px auto 0; padding: 14px 30px; font-size: 19px !important; letter-spacing: .08em; transition: opacity .7s ease, transform .7s ease; }
 body.s-on:not(.s-old) .s-root.s-tv .s-btn.s-tv-go.s-tv-wait { visibility: hidden; opacity: 0; transform: translateY(6px); }   /* 자리는 비워 두고 안 보이게: 세 번째 미션 뒤 그 자리에서 서서히 */
 body.s-on:not(.s-old) .s-root.s-tv .s-lang { margin-top: 14px; }
-@media (prefers-reduced-motion: reduce) { .s-tv-top, .s-tv-hint, .s-root.s-tv .s-tv-bot, body.s-on:not(.s-old) .s-root.s-tv .s-tv-top .s-lead { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .s-tv-hint, body.s-on:not(.s-old) .s-root.s-tv :is(.s-tv-top, .s-btn.s-try-chip, .s-btn.s-tv-go, .s-lang) { animation: none !important; } }
 /* Opening */
 .s-root.s-op-on .s-stage { opacity: 0; pointer-events: none !important; transition: opacity .8s ease; }
 .s-op { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; cursor: pointer; outline: none; -webkit-tap-highlight-color: transparent; }
