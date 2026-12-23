@@ -127,14 +127,10 @@
     return o;
   }
 
-  /* 손: 몸의 1/3 칸짜리 복셀. 통통한 손등 + 길이가 다른 네 손가락 + 손가락 사이의 어두운 홈 + 몸 안쪽으로 난 엄지. 손끝은 -y, 손등은 +z. X = -3~3(손가락은 홀수 칸) */
+  /* 손: 도톰한 덩어리 하나 + 엄지(사용자 2026-12-23: 네 손가락은 징그럽다). 몸의 반 칸짜리 복셀. 손끝은 -y, 손등은 +z, 엄지는 몸 안쪽 */
   function handGeo(T, s) {
-    var LEN = { 3: 2, 1: 3, "-1": 3, "-3": 2 }, BASE = 0xf2b392, LITE = 0xf8c4a6, TIP = 0xffcdb4, GAP = 0xcc8568, L = [];      // 검지 · 중지 · 약지 · 새끼(엄지 쪽부터)
-    function at(f) { return function (x, y, z) { return f(Math.round(-s * (x - 0.5)), Math.round(-y - 0.5), Math.round(z - 0.5)); }; }      // u: 엄지 쪽이 +, v: 손목 0 → 손끝, w: 손바닥 -1 → 손등 1
-    L.push([at(function (u, v, w) { return Math.abs(u) <= 3 && v >= -1 && v <= 3 && Math.abs(w) <= 1 && !(Math.abs(u) === 3 && (w === 1 || v < 1)); }), at(function (u, v, w) { return v === 3 && w === 1 && u % 2 ? LITE : BASE; })]);
-    L.push([at(function (u, v, w) { if (v < 4 || w > 0 || Math.abs(u) > 3) return false; if (u % 2 === 0) return w === -1 && v < 4 + Math.min(LEN[u - 1], LEN[u + 1]) - 1; var n = v - 3; return n <= LEN[u] && w >= -1; }), at(function (u, v) { return u % 2 === 0 ? GAP : v - 3 >= LEN[u] ? TIP : v === 4 ? LITE : BASE; })]);
-    L.push([at(function (u, v, w) { return w >= -1 && w <= 0 && (u === 4 && v >= 1 && v <= 4 || u === 5 && v >= 2 && v <= 5 && w === -1 || u === 5 && v >= 2 && v <= 4); }), at(function (u, v) { return v >= 5 ? TIP : u === 5 ? LITE : BASE; })]);
-    return sculpt(T, [-6, -9, -2, 7, 2, 3], L);
+    var skin = ramp([0xeeac8b, 0xf4b898, 0xf9c5a7], function (x, y, z) { return 0.5 + z * 0.1; }, 0.2);
+    return sculpt(T, [-6, -7, -4, 6, 2, 4], [[ell(0, -2, 0, 2.7, 3.5, 2.3, 2.8), skin], [cap(-s * 2, -0.6, 0, -s * 3.5, -2.6, 0, 1.15, 1.05), skin]]);
   }
 
   /* ---------- 표정: 얼굴에만 얹는 촘촘한 도트(한 칸 = 5점). 60 × 45 ---------- */
@@ -196,7 +192,7 @@
     var top = new T.Group(); top.scale.setScalar(U);
     var hips = node(top, 0, 8.6, 0, B.hips), chest = node(hips, 0, 2, 0, B.chest), head = node(chest, 0, 7.7, 0, headGeo(T, id, D)), face = Face(T, D); head.add(face.mesh);
     var leg = [1, -1].map(function (s) { var a = node(hips, 1.95 * s, -0.2, 0, B.thigh), b = node(a, 0, -3.6, 0, B.shin), c = node(b, 0, -3.3, 0, B.foot); return { a: a, b: b, c: c, s: s }; });
-    var arm = [1, -1].map(function (s) { var a = node(chest, (id === "c" ? 4.7 : 3.9) * s, 5.6, 0, B.upper), b = node(a, 0, -3.6, 0, B.fore); if (B.hand) node(b, -0.17, -4, 0, B.hand[s > 0 ? 0 : 1]).scale.setScalar(0.34); return { a: a, b: b, s: s }; });
+    var arm = [1, -1].map(function (s) { var a = node(chest, (id === "c" ? 4.7 : 3.9) * s, 5.6, 0, B.upper), b = node(a, 0, -3.6, 0, B.fore); if (B.hand) node(b, 0, -4.1, 0, B.hand[s > 0 ? 0 : 1]).scale.setScalar(0.5); return { a: a, b: b, s: s }; });
     var braid = id === "b" ? [1, -1].map(function (s) { var n = node(head, 7.1 * s, 2.6, -1.2, braidGeo(T, D)); n.userData.v = [[0, 0], [0, 0]]; return n; }) : [];
     var shTex = (function () { var c = document.createElement("canvas"); c.width = c.height = 64; var g = c.getContext("2d"), r = g.createRadialGradient(32, 32, 2, 32, 32, 31); r.addColorStop(0, "rgba(0,0,0,.55)"); r.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = r; g.fillRect(0, 0, 64, 64); return new T.CanvasTexture(c); })();
     var blob = new T.Mesh(new T.PlaneGeometry(17, 15), new T.MeshBasicMaterial({ map: shTex, color: 0x24301c, transparent: true, opacity: 0.55, depthWrite: false })); blob.rotation.x = -Math.PI / 2; blob.position.y = 0.35; blob.renderOrder = 1; top.add(blob);
