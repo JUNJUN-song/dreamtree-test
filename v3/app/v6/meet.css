@@ -6,7 +6,7 @@ body, button { font-family: var(--dt-font, "DT Dot", system-ui, sans-serif); col
 #touch { touch-action: none; -webkit-tap-highlight-color: transparent; }
 #veil { background: #b6aeee; pointer-events: none; transition: opacity 1.2s ease; }
 body.ready #veil { opacity: 0; }
-#line { position: fixed; left: 50%; top: 20%; width: min(84vw, 420px); margin: 0; transform: translate(-50%, 6px); text-align: center; font-size: 23px; font-weight: 700; line-height: 1.55; word-break: keep-all; text-wrap: balance; pointer-events: none; opacity: 0; transition: opacity .5s ease, transform .5s ease;
+#line { position: fixed; left: 50%; top: 20%; width: min(94vw, 460px); margin: 0; white-space: pre-line; transform: translate(-50%, 6px); text-align: center; font-size: clamp(18px, 5.6vw, 23px); font-weight: 700; line-height: 1.55; word-break: keep-all; text-wrap: balance; pointer-events: none; opacity: 0; transition: opacity .5s ease, transform .5s ease;
   text-shadow: 2px 0 0 var(--o), -2px 0 0 var(--o), 0 2px 0 var(--o), 0 -2px 0 var(--o), 2px 2px 0 var(--o), -2px 2px 0 var(--o), 2px -2px 0 var(--o), -2px -2px 0 var(--o), 0 0 16px rgba(60, 44, 140, .55); }
 #line.in { opacity: 1; transform: translate(-50%, 0); }
 #line.call { font-size: 30px; }
