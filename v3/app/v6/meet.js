@@ -19,7 +19,7 @@
     title: { th: TH - 0.1, d: 25, h: 6.2, s: 0, y: 2.7, n: 4 },
     walk: { th: TH + 0.05, d: 9.2, h: 1.5, s: 0.35, y: 1.0, n: 3.4 }, near: { th: TH, d: 4.7, h: 0.52, s: 0.13, y: 0.6, n: 1.6 }, free: { th: TH - 0.05, d: 5.3, h: 0.62, s: 0.13, y: 0.62, n: 1.6 },
     ask: { th: TH, d: 6.6, h: 0.9, s: 0.1, y: -0.34, n: 2.2 }, pets: { th: TH - 0.03, d: 6.1, h: 0.75, s: 0, y: 0.55, n: 2 },
-    year: { th: TH, d: 5.2, h: 0.6, s: 0.06, y: 0.58, n: 1.6 }, tip: { th: TH + 0.06, d: 2.5, h: 0.42, s: 0, y: 0.36, n: 0.7 }, now: { th: TH, d: 3.4, h: 0.45, s: 0.06, y: 0.42, n: 1 }
+    year: { th: TH, d: 5.2, h: 0.6, s: 0.06, y: 0.58, n: 1.6 }, now: { th: TH, d: 3.4, h: 0.45, s: 0.06, y: 0.42, n: 1 }
   }, shot = SHOT.title, cs = {}, camT = 1.5;
   function setShot(k, sec) { shot = SHOT[k]; camT = sec || 1.6; W.dreamScene.lookAt(shot.th, 1.4, Math.max(0.062, Math.min(0.3, shot.d / 85))); D.HOME.set(0, gy + 0.5, 0); }
   function jump() { cs = {}; }
@@ -153,11 +153,11 @@
   function touchPet(o) { if (stage !== "free") return; quiet = 0; PR.perk(o); SND.pet(); gaze(pt([o.b.x, o.b.z], 0.25), 0.15); H.ctl.smile = 0.9; idleAt = clock + 2.4; }
 
   /* 06 여기 오기 전의 너 */
-  function think(ph, back, done) {                       // 생각해 볼래 · 적어 볼래. 시간제한과 자동 진행이 없다
-    var kept = ""; menu();
+  function think(ph, back, done, direct) {                       // 생각해 볼래 · 적어 볼래. 시간제한과 자동 진행이 없다
+    var kept = ""; if (direct) pen(); else menu();
     function menu() { stage = "ask"; FM.choose(["생각해 볼래", "적어 볼래"], function (k) { if (k) pen(); else muse(); }); }
     function muse() { stage = "think"; say(""); look(false); setShot(base(), 2.4); var c = H.ctl; c.smile = 0.45; c.lean = 0.05; gaze(pt(at(6, BETA + 0.5), 4.2), 0.4); after(3.5, function () { FM.choose(["적어 볼래", "다 생각했어"], function (k) { if (k) { calm(); after(0.8, function () { done(null); }); } else pen(); }); }); if (back) after(6.5, function () { gaze("sprout", 0.2); say(back); }); }
-    function pen() { clear(); stage = "ask"; calm(); look(true); FM.write({ ph: ph, text: kept }, function (v, rest) { say(""); look(false); setShot(base(), 1.8); if (v === null) { kept = rest || ""; after(0.8, function () { done(null); }); } else after(0.9, function () { done(v); }); }); }
+    function pen() { clear(); stage = "ask"; calm(); look(true); FM.write({ ph: ph, text: kept, no: direct ? "더 생각해 볼래" : "" }, function (v, rest) { say(""); look(false); setShot(base(), 1.8); if (v === null) { kept = rest || ""; if (direct) muse(); else after(0.8, function () { done(null); }); } else after(0.9, function () { done(v); }); }); }
   }
   function scene6() { clear(); calm(); stage = "scene"; setShot(base(), 1.6); after(0.6, function () { callMe("새싹을 눌러 대답하기", function () { react(false); after(3.0, function () { calm(); H.ctl.roll = 0.08; say("넌 어디서 지내다 여기로 왔을까?"); }); after(4.8, function () { think("떠오르는 만큼만 적어도 돼", "거기서는 어떤 하루를 보내고 있었어?", function (v) { say(""); if (v) { H.ctl.smile = 0.9; tell(["들려줘서 고마워."], function () { after(0.6, scene7); }); } else after(0.8, scene7); }); }); }); }); }
 
@@ -169,7 +169,7 @@
   }
 
   /* 08 플레이어에게만 보이는 1년: 꽃을 바랐는데 사계절이 흘러도 새싹은 그대로다(사용자 2026-12-23).
-     같은 자리 · 같은 구도. 주변만 변하고, 하와는 철마다 똑같이 웃으며 찾아온다. 말은 마지막의 한 마디뿐, 점수 · 실패 표시 없음 */
+     주변의 작은 식물은 자라 새 꽃을 피우고, 하와는 철마다 똑같이 웃으며 곁에 있다. 말은 마지막의 한 마디뿐, 점수 · 실패 표시 없음 */
   function light(k) { H.root.traverse(function (m) { var a = m.material; if (!a || !a.color) return; if (!a.userData.c0) a.userData.c0 = a.color.clone(); a.color.copy(a.userData.c0).multiplyScalar(k); }); }   // 노을빛에서도 웃는 얼굴이 보이게
   function season(o) { light(o[1] === "evening" ? 1.9 : 1); W.dreamScene.set({ season: o[0], time: o[1], snowday: o[2] ? 1 : 0 }); }
   function dip(mid) { B.classList.add("dip"); after(0.75, function () { mid(); }); after(1.75, function () { B.classList.remove("dip"); }); }
@@ -178,20 +178,34 @@
   function petPose(k) { PR.pets().forEach(function (p, i) { p.b.state = p.rest = k[i % k.length]; }); }
   function visit(fromT) { var c = H.ctl; H.root.visible = true; c.x = P1[0]; c.z = P1[1]; ysp = null; H.snap(); c.crouch = 0; c.lean = 0; c.smile = 0.8; eyes = head = "bud"; go(P2, fromT || 0.62, function () { faceSprout(); c.crouch = 1; after(0.9, function () { c.lean = 0.6; c.roll = 0.09; }); after(1.7, function () { c.smile = 1; c.blush = 0.8; }); after(2.8, function () { c.roll = 0; c.lean = 0.3; }); }); }
   function scene8() {
-    clear(); stage = "year"; say(""); B.classList.add("year"); calm(); setShot("year", 2.2);
-    after(1.2, function () { dip(function () { PR.sun(true); season(["summer", "day"]); away(); petPose(["lie", "sit"]); }); }); after(2.6, function () { SND.season(0); }); after(3.6, function () { visit(0.8); });
-    after(9.8, function () { dip(function () { PR.sun(false); season(["autumn", "evening"]); sit({ lean: 0.55, roll: 0.08 }); eyes = head = "bud"; petPose(["sit", "lie"]); }); }); after(11.4, function () { SND.season(1); }); after(14.2, function () { H.ctl.roll = -0.06; H.ctl.smile = 1; });
-    after(16.4, function () { dip(function () { season(["winter", "day", true]); sit({ lean: 0.7, clasp: 1 }); eyes = head = "bud"; petPose(["lie", "lie"]); }); }); after(18.0, function () { SND.season(2); }); after(20.6, function () { H.ctl.smile = 1; H.ctl.clasp = 0; H.ctl.lean = 0.4; });
-    after(23.0, function () { dip(function () { season(["spring", "day"]); away(); petPose(["sit", "stand"]); }); }); after(24.9, function () { SND.season(3); PR.bloom(true); });           // 다시 봄: 둘레에는 꽃이 핀다
-    after(27.6, function () { setShot("tip", 3.0); });                                                                                                                                        // 가지 끝에 시선이 머문다: 그대로다
-    after(33.0, function () { setShot("year", 2.6); }); after(33.8, function () { visit(0.55); }); after(40.6, function () { H.ctl.roll = 0.1; H.ctl.brow = 0.35; gaze("sprout", 0.2); say("지금 이대로가 편한 거야?"); });      // 08의 유일한 말(사용자 2026-12-23). 나무라는 얼굴이 아니라 평소처럼 웃으며 묻는다
-    after(45.0, function () { say(""); }); after(46.0, function () { B.classList.add("fade"); }); after(47.6, scene9);
+    clear(); stage = "year"; say(""); B.classList.add("year"); calm(); H.ctl.smile = 0.85; setShot("year", 2.2);
+    /* 봄: 둘레에 꽃이 피고, 나만 한 어린 싹들이 돋는다 */
+    after(1.4, function () { SND.season(4); PR.bloom(true); PR.grow(0); });
+    /* 여름: 풀이 무성해진다 */
+    after(7.4, function () { dip(function () { season(["summer", "day"]); PR.bloom(false); PR.lush(true); PR.grow(1); away(); petPose(["lie", "sit"]); }); }); after(8.8, function () { SND.season(0); }); after(9.4, function () { visit(0.8); });
+    /* 가을: 낙엽이 떨어져 쌓인다 */
+    after(15.4, function () { dip(function () { season(["autumn", "evening"]); PR.lush(false); PR.leaffall(true, 0.42); PR.grow(2); sit({ lean: 0.55, roll: 0.08 }); eyes = head = "bud"; petPose(["sit", "lie"]); }); }); after(17.0, function () { SND.season(1); }); after(19.6, function () { H.ctl.roll = -0.06; H.ctl.smile = 1; });
+    /* 겨울: 눈이 쌓인다 */
+    after(23.2, function () { dip(function () { season(["winter", "day", true]); PR.leaffall(false); PR.pile(true); PR.grow(3); sit({ lean: 0.7, clasp: 1 }); eyes = head = "bud"; petPose(["lie", "lie"]); }); }); after(24.8, function () { SND.season(2); }); after(27.4, function () { H.ctl.smile = 1; H.ctl.clasp = 0; H.ctl.lean = 0.4; });
+    /* 다시 봄: 처음 만났던 자리 · 처음 만났던 구도(near). 이웃은 자라 새 꽃을 피웠고, 나만 처음과 똑같다 */
+    after(31.0, function () { dip(function () { season(["spring", "day"]); PR.pile(false); PR.grow(4); PR.bloom(true, 1.45); away(); petPose(["sit", "sit"]); setShot("near", 1.6); jump(); }); }); after(33.0, function () { SND.season(3); });
+    after(36.4, function () { visit(0.5); });                                                 // 처음처럼 걸어와 새싹 높이로 앉는다. 꽃이 없어도 나를 보고 웃는다
+    after(43.4, wonder);
+  }
+  /* 안티비전: 나무라지도 걱정하지도 않는다. 정말 궁금해서 고개를 갸웃하고 들여다본다. 그 뒤에는 말없이 오래 기다린다 */
+  function wonder() {
+    var c = H.ctl; c.laugh = 0; c.wide = 0.35; c.brow = 0.75; c.smile = 0.75; c.blush = 0.6; c.lean = 0.4; c.roll = 0.15; gaze("tip", 0.2);
+    after(0.9, function () { gaze("sprout", 0.2); say("지금 이대로가 편한 거야?"); SND.wonder(); });
+    after(6.4, function () { say(""); c.wide = 0.1; c.brow = 0.4; });
+    after(8.6, function () { c.roll = -0.08; c.lean = 0.45; c.smile = 0.85; });
+    after(12.4, function () { c.roll = 0.04; });
+    after(15.4, function () { B.classList.add("fade"); }); after(17.0, scene9);
   }
 
-  /* 09 다시 오늘 */
+  /* 09 다시 오늘: 이름을 부르고, 새싹을 눌러 대답하면 묻는다. 그대로 적는 시간이 시작된다. 급하지 않으면 더 생각해도 된다 */
   function scene9() {
-    clear(); season(["spring", "day"]); PR.bloom(false); PR.sun(false); petPose(["sit", "sit"]); sit({ smile: 0.6 }); stage = "scene"; setShot("now", 0.5); jump(); eyes = head = "sprout";
-    after(1.0, function () { B.classList.remove("year", "fade", "dip"); }); after(2.6, function () { callMe("새싹을 눌러 대답하기", function () { setShot(base(), 2.4); react(false); after(3.2, function () { calm(); tell([["있잖아, 나 궁금한 게 있어."]], function () { H.ctl.roll = 0.09; say("그럼 넌 어떤 모습으로 자라고 싶어?"); after(1.8, function () { think("되고 싶은 모습을 적어 봐", "", function (v) { say(""); H.ctl.smile = 1; H.ctl.blush = 0.8; after(1.2, function () { $("end").hidden = false; free(function () {}); }); }); }); }); }); }); });
+    clear(); season(["spring", "day"]); PR.bloom(false); PR.clearYear(); petPose(["sit", "sit"]); sit({ smile: 0.6 }); stage = "scene"; setShot("now", 0.5); jump(); eyes = head = "sprout";
+    after(1.0, function () { B.classList.remove("year", "fade", "dip"); }); after(2.6, function () { callMe("새싹을 눌러 대답하기", function () { setShot(base(), 2.4); react(false); after(3.2, function () { calm(); H.ctl.roll = 0.09; H.ctl.brow = 0.5; H.ctl.smile = 0.75; say("그럼 넌 어떤 모습으로 자라고 싶어?"); after(3.2, function () { think("되고 싶은 모습을 적어 봐", "", function (v) { say(""); H.ctl.smile = 1; H.ctl.blush = 0.8; after(1.2, function () { $("end").hidden = false; free(function () {}); }); }, true); }); }); }); });
   }
 
   /* 장면 골라 보기(시연용): 앞 장면을 끝낸 상태로 놓고 시작한다 */
@@ -248,9 +262,16 @@
     this.position.set(sx + Math.sin(th) * d, gy + cs.h[0] + 0.02 * Math.sin(clock * 0.5), sz + Math.cos(th) * d); T.PerspectiveCamera.prototype.lookAt.call(this, new T.Vector3(sx, gy + cs.y[0], sz));
     if (D.Flora.actorU && H) D.Flora.actorU.value.set(H.ctl.x, H.ctl.z, H.root.visible ? 0.34 : 0); if (D.Flora.actor2U) D.Flora.actor2U.value.set(Math.sin(th) * d * 0.62, Math.cos(th) * d * 0.62, stage === "title" ? 0 : 1.1);   // 카메라 바로 앞의 풀은 눕혀 둔다(화면에 잘려 보이지 않게)
   }
+  /* 한 해의 둘레: 새싹의 바로 뒤와 앞, 하와가 걸어오는 길은 비워 둔다(내 새싹이 핀 것처럼 보이지 않게). [거리, 방향(카메라 쪽 = 0)] */
+  function yearProps() {
+    function put(list) { return list.map(function (o) { return at(o[0], TH + o[1]); }); }
+    PR.neighbors(put([[1.58, 3.46], [0.92, 1.05], [0.66, 4.95], [2.5, 2.62], [2.7, 3.62], [1.5, 1.9]]));
+    var g = []; for (var i = 0; i < 60; i++) { var a = 1.25 + (i * 0.61803 % 1) * 3.85, r = 1.05 + 2.3 * Math.sqrt((i + 0.5) / 60); if (r < 1.95 && Math.abs(a - Math.PI + 0.56) < 0.36 || Math.abs(a - Math.PI) < 0.2) continue; g.push([r, a]); } PR.meadow(put(g));
+    PR.drifts(put([[0.62, 4.45], [1.05, 1.35], [1.0, 3.85], [0.5, 5.75], [1.5, 2.75], [0.62, 0.75], [1.7, 3.45]]));
+  }
   function setHawa(k) { if (H) { scene.remove(H.root); H.dispose(); } H = W.DT_HAWA.build(T, k); var p = at(3.1, BETA + 0.3); H.ctl.x = p[0]; H.ctl.z = p[1]; H.ctl.yaw = TH; ysp = null; walkTo = null; idleAt = 2; scene.add(H.root); }
   $("go").addEventListener("click", function () { startAt(+Q.get("s") || 1); }); $("jump").addEventListener("change", function () { var k = +this.value; this.selectedIndex = 0; if (k) startAt(k); });
-  $("again").addEventListener("click", function () { if (stage === "year" || stage === "scene") season(["spring", "day"]); clear(); say(""); FM.close(); waiting = null; hintOff(); followPet = null; pouring = false; PR.bloom(false); PR.sun(false); PR.clearPets(); PR.rustle(0); PETSEL = []; stage = "title"; called = taps = 0; soilTo = nudgeTo = riseV = 0; sp.st.rise = sp.st.soilOn = sp.st.nudge = sp.st.glow = 0; eyes = head = null; this.hidden = true; $("end").hidden = true; B.classList.remove("play", "up", "year", "dip", "fade"); setHawa(id); setShot("title", 1.6); });
+  $("again").addEventListener("click", function () { if (stage === "year" || stage === "scene") season(["spring", "day"]); clear(); say(""); FM.close(); waiting = null; hintOff(); followPet = null; pouring = false; PR.bloom(false); PR.clearYear(); PR.clearPets(); PR.rustle(0); PETSEL = []; stage = "title"; called = taps = 0; soilTo = nudgeTo = riseV = 0; sp.st.rise = sp.st.soilOn = sp.st.nudge = sp.st.glow = 0; eyes = head = null; this.hidden = true; $("end").hidden = true; B.classList.remove("play", "up", "year", "dip", "fade"); setHawa(id); setShot("title", 1.6); });
 
   /* ---------- 저장값 지키기: 장면 파일은 열릴 때 dreamtree.build.v1(.level)을 적는다. 이 시연은 기존 기록을 그대로 돌려놓고, 그 뒤의 쓰기를 막는다 ---------- */
   var kept = (function () { try { var o = {}; for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); o[k] = localStorage.getItem(k); } return o; } catch (e) { return null; } })();
@@ -262,8 +283,8 @@
   function script(doc, src) { return new Promise(function (ok, no) { var s = doc.createElement("script"); s.src = src; s.onload = ok; s.onerror = no; doc.head.appendChild(s); }); }
   function ready() {
     W = fr.contentWindow; lockStore(W); T = W.THREE; D = W.dreamScene.debug; cam = D.Build.ctx.camera; scene = D.Build.ctx.scene; var doc = fr.contentDocument, st = doc.createElement("style"); st.textContent = "button,#hint,#hud,select,input,.stage>*:not(canvas){visibility:hidden!important}"; doc.head.appendChild(st);
-    var base = new URL(".", location.href).href; return script(doc, base + "hawa.js?v=2").then(function () { return script(doc, base + "sprout.js?v=2"); }).then(function () { return script(doc, base + "props.js?v=2"); }).then(function () {
-      gy = D.Terrain.height(0, 0); sp = W.DT_SPROUT.build(T); sp.root.position.set(0, gy, 0); scene.add(sp.root); PR = W.DT_PROPS.build(T, { scene: scene, height: function (x, z) { return D.Terrain.height(x, z); } }); PR.placeTuft(TUFT[0], TUFT[1]); PR.sunflowers([[1.75, 3.5], [1.7, 2.98], [2.5, 2.8], [2.6, 3.62], [2.05, 3.78], [3.0, 3.05], [1.95, 2.55]].map(function (o) { return at(o[0], TH + o[1]); }), TH);
+    var base = new URL(".", location.href).href; return script(doc, base + "hawa.js?v=2").then(function () { return script(doc, base + "sprout.js?v=2"); }).then(function () { return script(doc, base + "props.js?v=3"); }).then(function () {
+      gy = D.Terrain.height(0, 0); sp = W.DT_SPROUT.build(T); sp.root.position.set(0, gy, 0); scene.add(sp.root); PR = W.DT_PROPS.build(T, { scene: scene, height: function (x, z) { return D.Terrain.height(x, z); } }); PR.placeTuft(TUFT[0], TUFT[1]); yearProps();
       PR.flowers([[0.5, 0.62], [0.72, -0.35], [1.0, 0.7], [0.95, 0.12], [0.82, -0.9], [1.08, 2.75], [0.88, 3.55], [1.2, 2.2], [1.25, 3.95], [1.3, 1.5]].map(function (o) { return at(o[0], TH + o[1]); })); setHawa(id); setShot("title", 1.4); jump();
       frame(0, 0); var w0 = D.Wind.update; D.Wind.update = function (dt, t) { var r = w0.apply(this, arguments); frame(dt, t); return r; }; cam.lookAt = aim;
       W.setTimeout(function () { B.classList.add("ready"); $("go").disabled = false; }, 350);

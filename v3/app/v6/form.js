@@ -19,7 +19,7 @@
   function write(o, done) {
     var a = el("textarea", { rows: "4", maxlength: "1000", placeholder: o.ph, "aria-label": o.ph }), b = el("button", { type: "button", class: "main", text: "남길래", on: function () { var v = a.value.trim(); if (!v || sent) return; sent = true; close(); done(v); } }), sent = false; b.disabled = true; a.value = o.text || ""; b.disabled = !a.value.trim();
     a.addEventListener("input", function () { b.disabled = !a.value.trim(); });
-    open("mid", [a, el("p", { class: "note", text: "시연 화면이라 글은 저장되지 않아요." }), el("div", { class: "btns" }, [b, el("button", { type: "button", text: "안 적을래", on: function () { if (sent) return; sent = true; close(); done(null, a.value); } })])]);
+    open("mid", [a, el("p", { class: "note", text: "시연 화면이라 글은 저장되지 않아요." }), el("div", { class: "btns" }, [b, el("button", { type: "button", text: o.no || "안 적을래", on: function () { if (sent) return; sent = true; close(); done(null, a.value); } })])]);
   }
   function seg(label, list, val, cb) { var v = val, bs = list.map(function (o) { return el("button", { type: "button", text: o[1], "aria-pressed": o[0] === v, on: function () { v = o[0]; bs.forEach(function (b, i) { b.setAttribute("aria-pressed", list[i][0] === v); }); if (cb) cb(v); } }); }); return { node: el("div", { class: "seg", role: "group", "aria-label": label }, bs), get: function () { return v; } }; }
   function lab(t, n, id) { return el("div", { class: "f" }, [el(id ? "label" : "span", id ? { class: "l", for: id, text: t } : { class: "l", text: t }), n]); }
