@@ -23,7 +23,9 @@
   /* 혼자 있는 하와: 여백이 긴 피아노 */
   var ALONE = [["F3", 0.3], ["C5", 0.26], ["A4", 0.24], ["G4", 0.24], ["Bb3", 0.3], ["D5", 0.26], ["C5", 0.22], ["A4", 0.22]];
   function alone(dt, k) { if (!on || !k) return; if ((idleT -= dt) > 0) return; var a = ALONE[idleN % 8]; idleN++; idleT = idleN % 4 === 0 ? 3.4 : 1.7; piano(N[a[0]], 0, a[1], 3.6); }
+  function wood(k, at, len) { if (!on) return; var t = A.currentTime + 0.02 + at, o = A.createOscillator(), g = A.createGain(), v = A.createOscillator(), vg = A.createGain(); o.type = "triangle"; o.frequency.value = N[k]; v.frequency.value = 5.5; vg.gain.value = 5; v.connect(vg); vg.connect(o.frequency); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.045, t + 0.03); g.gain.exponentialRampToValueAtTime(0.0001, t + len + 0.12); o.connect(g); g.connect(out); g.connect(wet); o.start(t); v.start(t); o.stop(t + len + 0.2); v.stop(t + len + 0.2); }
   root.DT_V6_SOUND = {
+    note: function (k, at, vel, len) { piano(N[k], at, vel, len); }, wood: wood,
     start: start, alone: alone, rustle: rustle, breath: breath, on: function () { return on; },
     found: function () { piano(N.C6, 0, 0.42, 2.8); },
     call: function (s) { s = s || 1; piano(N.C5, 0, 0.46 * s); piano(N.A5, 0.3, 0.55 * s); piano(N.G5, 0.62, 0.46 * s, 3); },              // 하와의 짧은 부름: 끝나지 않은 채 멈춘다
@@ -32,3 +34,12 @@
     small: function (i) { piano([N.A5, N.C6, N.G5, N.F5][i % 4], 0.02, 0.32, 1.8); }
   };
 })(window);
+/* 장면 04 · 05 · 08 의 소리 */
+(function (S) {
+  "use strict"; if (!S) return;
+  var n = S.note, A = [["C5", "A5", "G5", "E5"], ["D5", "Bb4", "A4", "F4"], ["F4", "C5", "A4", "G4"], ["C5", "A5", "G5", null]], B = [["F3", "C4"], ["Bb3", "D4"], ["F3", "A3"], ["F3", "C4"]];
+  /* 한 해: 부름 선율을 계절마다 가볍게 바꾼다. 다시 봄이 되면 끝음을 비워 둔다 */
+  S.season = function (i) { B[i].forEach(function (k, q) { n(k, q * 0.12, 0.26, 4.6); }); A[i].forEach(function (k, q) { if (k) n(k, 0.35 + q * 0.72, 0.36 - (i === 2 ? 0.08 : 0), 3.4); }); };
+  S.pet = function () { S.wood("A5", 0, 0.16); S.wood("C6", 0.17, 0.2); };
+  S.drops = function () { ["C6", "A5", "F6", "C6"].forEach(function (k, q) { n(k, q * 0.13, 0.13, 0.7); }); };
+})(window.DT_V6_SOUND);

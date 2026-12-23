@@ -1,5 +1,5 @@
 /* 꿈의 나무 v6 — 하와(제작 호칭) 시안 · 복셀 조형 + 뼈대 + 표정 (2026-12-23)
-   사용자: "캐릭터 디자인은 다시해야해" → "네가 시안을 만들어 봐" · 인상 = "어린아이".
+   사용자: "캐릭터 디자인은 다시해야해" → "네가 시안을 만들어 봐" · 인상 = "어린아이". 사용자가 c(구름머리 아이)를 골랐다(2026-12-23). 세부는 나중에 다듬는다.
    세 시안(a · b · c)은 머리 · 옷 · 색만 다르고 뼈대 · 표정 · 움직임은 같다. 고른 뒤에 다듬는다(지금은 확정 디자인이 아니다).
    세계 장면(iframe) 안에서 읽힌다: 그 창의 THREE 를 쓴다. 무작위 없음(정해진 난수만).
      var h = DT_HAWA.build(THREE, "a"); scene.add(h.root); h.ctl.… = …; h.update(dt, t);
@@ -226,5 +226,5 @@
     var tris = 0; meshes.forEach(function (m) { tris += m.geometry.index.count / 3; });
     return { id: id, design: D, root: top, ctl: ctl, update: update, snap: snap, meshes: meshes, face: face, headPos: headPos, topPos: topPos, triangles: tris, dispose: function () { top.traverse(function (o) { if (o.geometry) o.geometry.dispose(); }); mat.dispose(); } };
   }
-  root.DT_HAWA = { build: build, DESIGNS: DESIGNS, U: U, spring: spring };
+  root.DT_HAWA = { build: build, DESIGNS: DESIGNS, U: U, spring: spring, sculpt: sculpt };
 })(window);

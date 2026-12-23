@@ -7,18 +7,33 @@
 <title>Dream Tree · 첫 만남 시연 (v6)</title>
 <meta name="theme-color" content="#8f86d8">
 <link rel="stylesheet" href="../css/skin.css?v=1209051640">
-<link rel="stylesheet" href="meet.css?v=1">
+<link rel="stylesheet" href="meet.css?v=4">
+<script type="importmap">{ "imports": {
+  "../../vendor/natal_sdk/src/index.mjs": "../../vendor/natal_sdk/browser/index.js",
+  "../../vendor/natal_sdk/browser/calendar.mjs": "../../vendor/natal_sdk/browser/calendar.js",
+  "../../vendor/natal_sdk/browser/ephemeris.mjs": "../../vendor/natal_sdk/browser/ephemeris.js",
+  "../../vendor/natal_sdk/browser/gazetteer.mjs": "../../vendor/natal_sdk/browser/gazetteer.js",
+  "../../vendor/natal_sdk/browser/geography.mjs": "../../vendor/natal_sdk/browser/geography.js",
+  "../../vendor/natal_sdk/browser/reading.mjs": "../../vendor/natal_sdk/browser/reading.js",
+  "../../vendor/natal_sdk/browser/tables.mjs": "../../vendor/natal_sdk/browser/tables.js",
+  "../../vendor/natal_sdk/browser/world.mjs": "../../vendor/natal_sdk/browser/world.js",
+  "../../vendor/natal_sdk/browser/yongshin.mjs": "../../vendor/natal_sdk/browser/yongshin.js"
+} }</script>
 </head>
 <body>
 <iframe id="world" title="에덴" aria-hidden="true" tabindex="-1"></iframe>
 <div id="touch"></div>
 <div id="veil"></div>
-<i id="ring" aria-hidden="true"></i>
+<div id="hint" aria-hidden="true"><i></i><i></i><svg viewBox="0 0 13 13" shape-rendering="crispEdges"><path fill="#fff" d="M4 1h1v1h-1zM5 1h1v1h-1zM4 2h1v1h-1zM5 2h1v1h-1zM4 3h1v1h-1zM5 3h1v1h-1zM4 4h1v1h-1zM5 4h1v1h-1zM4 5h1v1h-1zM5 5h1v1h-1zM7 5h1v1h-1zM8 5h1v1h-1zM4 6h1v1h-1zM5 6h1v1h-1zM7 6h1v1h-1zM8 6h1v1h-1zM10 6h1v1h-1zM1 7h1v1h-1zM2 7h1v1h-1zM4 7h1v1h-1zM5 7h1v1h-1zM6 7h1v1h-1zM7 7h1v1h-1zM8 7h1v1h-1zM9 7h1v1h-1zM10 7h1v1h-1zM1 8h1v1h-1zM2 8h1v1h-1zM3 8h1v1h-1zM4 8h1v1h-1zM5 8h1v1h-1zM6 8h1v1h-1zM7 8h1v1h-1zM8 8h1v1h-1zM9 8h1v1h-1zM10 8h1v1h-1zM2 9h1v1h-1zM3 9h1v1h-1zM4 9h1v1h-1zM5 9h1v1h-1zM6 9h1v1h-1zM7 9h1v1h-1zM8 9h1v1h-1zM9 9h1v1h-1zM10 9h1v1h-1zM3 10h1v1h-1zM4 10h1v1h-1zM5 10h1v1h-1zM6 10h1v1h-1zM7 10h1v1h-1zM8 10h1v1h-1zM9 10h1v1h-1zM10 10h1v1h-1zM3 11h1v1h-1zM4 11h1v1h-1zM5 11h1v1h-1zM6 11h1v1h-1zM7 11h1v1h-1zM8 11h1v1h-1zM9 11h1v1h-1z"/><path fill="#2c2266" d="M4 0h1v1h-1zM5 0h1v1h-1zM3 1h1v1h-1zM6 1h1v1h-1zM3 2h1v1h-1zM6 2h1v1h-1zM3 3h1v1h-1zM6 3h1v1h-1zM3 4h1v1h-1zM6 4h1v1h-1zM7 4h1v1h-1zM8 4h1v1h-1zM3 5h1v1h-1zM6 5h1v1h-1zM9 5h1v1h-1zM10 5h1v1h-1zM1 6h1v1h-1zM2 6h1v1h-1zM3 6h1v1h-1zM6 6h1v1h-1zM9 6h1v1h-1zM11 6h1v1h-1zM0 7h1v1h-1zM3 7h1v1h-1zM11 7h1v1h-1zM0 8h1v1h-1zM11 8h1v1h-1zM1 9h1v1h-1zM11 9h1v1h-1zM2 10h1v1h-1zM11 10h1v1h-1zM2 11h1v1h-1zM10 11h1v1h-1zM3 12h1v1h-1zM4 12h1v1h-1zM5 12h1v1h-1zM6 12h1v1h-1zM7 12h1v1h-1zM8 12h1v1h-1zM9 12h1v1h-1z"/></svg></div>
+<p id="tip"></p>
 <p id="line" aria-live="polite"></p>
 <div id="title"><h1>Dream Tree</h1><p>나의 작은 행동이<br>이 세계를 만듭니다.</p><button id="go" type="button" disabled>GAME START</button></div>
-<div id="pick" role="group" aria-label="하와 시안 고르기"><span>시안</span><button type="button" data-h="a">1</button><button type="button" data-h="b">2</button><button type="button" data-h="c">3</button><button type="button" id="all">나란히</button></div>
+<label id="pick">장면 골라 보기 <select id="jump"><option value="0">처음부터</option><option value="2">02 서로의 이름</option><option value="3">03 하와의 이름</option><option value="4">04 작은 친구</option><option value="5">05 부르고 놀기</option><option value="6">06 여기 오기 전</option><option value="7">07 보고 싶은 꽃</option><option value="8">08 사계절</option><option value="9">09 다시 오늘</option></select></label>
+<div id="sheet" role="group" aria-label="입력"></div>
 <button id="again" type="button" hidden>처음부터</button>
-<script src="sound.js?v=1"></script>
-<script src="meet.js?v=1"></script>
+<p id="end" hidden>시연은 여기까지예요.</p>
+<script src="sound.js?v=2"></script>
+<script src="form.js?v=1"></script>
+<script src="meet.js?v=9"></script>
 </body>
 </html>

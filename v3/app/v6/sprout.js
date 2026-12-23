@@ -11,7 +11,7 @@
     function mat(h) { if (mats[h]) return mats[h]; var c = new T.Color(h).convertSRGBToLinear().multiplyScalar(0.72); return (mats[h] = new T.MeshStandardMaterial({ color: c, roughness: 0.9, emissive: c, emissiveIntensity: 0.12 })); }   // 0.72: 낮 햇빛에서 하얗게 뜨지 않게
     function cube(par, x, y, z, sx, sy, sz, h) { var m = new T.Mesh(box, mat(h)); m.position.set(x, y, z); m.scale.set(sx, sy, sz); m.castShadow = m.receiveShadow = true; par.add(m); meshes.push(m); return m; }
     var STEM = [0x5faa42, 0x68b449, 0x74bf50, 0x82ca58], LEAF = [0x5cb646, 0x6fc651, 0x86d65f, 0xa3e574], VEIN = 0xc4f08e;
-    var seg = [], par = g, i, k;
+    var GREEN = STEM.concat(LEAF, [VEIN, 0xb9ec84]), seg = [], par = g, i, k;
     for (i = 0; i < 4; i++) { var s = new T.Group(); s.position.y = i ? C * 2 : 0; par.add(s); cube(s, 0, C, 0, C * (i < 2 ? 1.35 : 1.1), C * 2, C * (i < 2 ? 1.35 : 1.1), STEM[i]); seg.push(s); par = s; }
     var tip = new T.Group(); tip.position.y = C * 2; par.add(tip); cube(tip, 0, C * 0.35, 0, C * 0.9, C * 0.8, C * 0.9, 0xb9ec84);
     var W = [1, 3, 5, 5, 5, 3, 1];
@@ -21,12 +21,13 @@
     });
     /* 흙: 새싹이 나올 자리의 덩이들. 먼저 들썩이고, 새싹에 밀려 옆으로 구른다 */
     var soil = []; for (i = 0; i < 9; i++) { var a = i * 2.39996, r0 = 0.03 + 0.075 * Math.sqrt(i / 9), sz = 0.034 + 0.026 * h2(i, 5), m = new T.Mesh(box, mat([0xc79f6c, 0xb88c5a, 0xd6b17f][i % 3])); m.castShadow = m.receiveShadow = true; m.scale.setScalar(sz); g.add(m); soil.push({ m: m, a: a, r0: r0, sz: sz }); }
-    var st = { rise: 0, nudge: 0, up: 0, soilOn: 0 }, bend = [0, 0], bendV = [0, 0], tgt = [0, 0], hold = 0, shake = 0, lx = 0, lz = 1, V = new T.Vector3(), acc = 0;
+    var st = { rise: 0, nudge: 0, up: 0, soilOn: 0, glow: 0 }, gl = 0, bend = [0, 0], bendV = [0, 0], tgt = [0, 0], hold = 0, shake = 0, lx = 0, lz = 1, V = new T.Vector3(), acc = 0;
     /* 대답: 하와 쪽(dx, dz)으로 기울었다가 돌아온다. which = 누른 잎(1 | -1 | 0) */
     function respond(dx, dz, power, which) { var l = Math.hypot(dx, dz) || 1; lx = dx / l; lz = dz / l; power = power || 1; tgt[0] = lx * 0.2 * power; tgt[1] = lz * 0.2 * power; hold = 0.34; shake = Math.max(shake, 0.7 * power); leaf.forEach(function (L) { L.b[1] += (which === 0 || which === L.sd ? 7.5 : 3.2) * power; }); }
     function step(dt) { for (var q = 0; q < 2; q++) { bendV[q] += ((tgt[q] - bend[q]) * 90 - bendV[q] * 8.5) * dt; bend[q] += bendV[q] * dt; } leaf.forEach(function (L) { L.b[1] += (-L.b[0] * 120 - L.b[1] * 6.2) * dt; L.b[0] += L.b[1] * dt; }); }
     function update(dt, t, wind) {
       if (hold > 0 && (hold -= dt) <= 0) tgt[0] = tgt[1] = 0; acc = Math.min(acc + dt, 0.1); while (acc >= 1 / 240) { step(1 / 240); acc -= 1 / 240; } shake *= Math.exp(-dt * 2.4);
+      gl += (st.glow - gl) * Math.min(1, dt * 4); var lit = 0.12 + gl * (0.42 + 0.34 * Math.sin(t * 4.2)); GREEN.forEach(function (h) { if (mats[h]) mats[h].emissiveIntensity = lit; });   // 눌러 달라는 표시: 새싹이 숨 쉬듯 밝아진다
       var R = st.rise, w = (wind || 0) * 0.03, up = smooth(0, 0.62, R), op = smooth(0.5, 1, R);
       seg.forEach(function (s, n) { s.visible = up > 0.02; s.scale.y = Math.max(0.02, up); s.rotation.set(bend[1] * 0.9 + Math.sin(t * 1.25 + n * 0.5) * 0.012 + 0.25 * (1 - op) * (n === 3 ? 1 : 0.2), 0, -bend[0] * 0.9 + Math.sin(t * 0.95 + n * 0.6) * (0.014 + w)); });
       tip.scale.setScalar(Math.max(0.02, smooth(0.25, 0.8, R))); tip.rotation.set(bend[1] * 0.6, 0, -bend[0] * 0.6);
