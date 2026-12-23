@@ -40,16 +40,17 @@
       function country() { var all = N.placesOf(ctry.value, "ko"), many = all.length > 400; find.hidden = !many; find.value = ""; fill(many ? [] : all); }
       ctry.addEventListener("change", country); city.addEventListener("change", function () { place = rows.find(function (r) { return r.id === city.value; }) || null; }); find.addEventListener("input", function () { fill(find.value.trim() ? N.searchPlaces(find.value, 30, ctry.value, "ko") : []); }); country();
       var con = el("input", { type: "checkbox" }), err = el("p", { class: "err", role: "alert" }), fTime = lab("태어난 시간", time, "b-time"), fLeap = lab("윤달 여부", leap.node), body = el("div", {}, [el("div", { class: "two" }, [lab("달력", cal.node), fLeap]), el("div", { class: "two" }, [lab("태어난 날", date, "b-date"), fTime]), el("div", { class: "two" }, [lab("나라", ctry, "b-ctry"), lab("도시", el("div", {}, [find, city]))]), lab("운의 방향을 정하는 성별 규칙", sex.node)]);
-      function sync() { var m = mode.get(); body.hidden = m === "none"; fTime.hidden = m !== "eight"; fLeap.hidden = cal.get() !== "korean_lunar"; err.textContent = ""; }
+      var ok = el("label", { class: "ok" }, [con, el("span", { text: "출생 정보를 이 기기 안에서 계산하는 데 동의해요. 시연 화면이라 저장하지 않아요." })]);      // 말하지 않으면 동의할 것도 없다
+      function sync() { var m = mode.get(); body.hidden = ok.hidden = m === "none"; go.textContent = m === "none" ? "넘어가기" : "알려 줄게"; fTime.hidden = m !== "eight"; fLeap.hidden = cal.get() !== "korean_lunar"; err.textContent = ""; }
       var go = el("button", { type: "button", class: "main wide", text: "알려 줄게", on: function () {
         if (sent) return; try {
-          var m = mode.get(), form = { mode: m, consent: con.checked, calendar: cal.get(), date: date.value, city: place ? place.id : "", sex_rule: sex.get() }; if (form.calendar === "korean_lunar") form.leap = leap.get() === "true"; if (m === "eight") form.time = time.value;
+          var m = mode.get(), form = { mode: m, consent: m === "none" || con.checked, calendar: cal.get(), date: date.value, city: place ? place.id : "", sex_rule: sex.get() }; if (form.calendar === "korean_lunar") form.leap = leap.get() === "true"; if (m === "eight") form.time = time.value;
           var o = F.makeOrigin(form); if (o.birth && place && place.zone) { delete o.birth.city; o.birth.zone = place.zone; o.birth.latitude = place.lat; o.birth.longitude = place.lon; o.placeName = place.name; }
           if (m === "eight") { E.createSession({ birth: o.birth, worldBirthUtcMs: Date.now(), firstGeneral: [1, 1, 1, 1, 1, 1, 1, 1], luckAnchor: "current" }); o.engine = "ready"; } else o.engine = "needs_next_core";
           sent = true; close(); done(o);
         } catch (e) { var c = e.code || e.message; if (c === "SAJU_PROGRAM_UNRESOLVED" && /^(TERM_BOUNDARY_UNCERTAIN|RECORDED_TIME_SPANS_PILLARS|PUBLISHED_TERM_DISAGREEMENT)/.test(String(e.reason || ""))) c = "BOUNDARY"; err.textContent = ask(c); err.scrollIntoView({ block: "nearest" }); }
       } });
-      open("big", [mode.node, body, el("label", { class: "ok" }, [con, el("span", { text: "출생 정보를 이 기기 안에서 계산하는 데 동의해요. 시연 화면이라 저장하지 않아요." })]), err, go]); sync();
+      open("big", [mode.node, body, ok, err, go]); sync();
     }).catch(function (e) { console.error(e); open("big", [el("p", { class: "note", text: "계산 파일을 불러오지 못했어요. 연결을 확인하고 다시 눌러 주세요." }), el("button", { type: "button", class: "main wide", text: "다시 불러오기", on: function () { birth(done); } })]); });
   }
   var BR = { poodle: "푸들", shiba: "시바", corgi: "코기", beagle: "비글", maltese: "말티즈" }, CO = { natural: "원래 색", brown: "갈색", gold: "금색", cream: "크림색", white: "흰색", grey: "회색", black: "검정", orange: "주황" };

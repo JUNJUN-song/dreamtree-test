@@ -127,18 +127,29 @@
   }
 
   /* ---------- 표정: 얼굴에만 얹는 촘촘한 도트(한 칸 = 5점). 60 × 45 ---------- */
-  var FW = 60, FH = 45;
+  var FW = 60, FH = 45, FN = 3, CW = FW * FN;      // 눈은 60 × 45 점, 입은 그 세 배로 곱게
   function Face(T, D) {
-    var cv = document.createElement("canvas"); cv.width = FW; cv.height = FH; var g = cv.getContext("2d"), im = g.createImageData(FW, FH), px = im.data;
+    var cv = document.createElement("canvas"); cv.width = CW; cv.height = FH * FN; var g = cv.getContext("2d"), im = g.createImageData(CW, FH * FN), px = im.data;
     var tex = new T.CanvasTexture(cv); tex.magFilter = T.NearestFilter; tex.minFilter = T.LinearFilter; tex.generateMipmaps = false; tex.encoding = T.sRGBEncoding;
     var geo = new T.PlaneGeometry(12, 9), mat = new T.MeshStandardMaterial({ map: tex, color: new T.Color(LIT, LIT, LIT), transparent: true, roughness: 1, metalness: 0, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
     var mesh = new T.Mesh(geo, mat); mesh.position.set(0, 5.5, 6.03); mesh.renderOrder = 2; mesh.castShadow = false; mesh.receiveShadow = true;
-    function dot(x, y, c, a) { x = Math.round(x); y = Math.round(y); if (x < 0 || y < 0 || x >= FW || y >= FH) return; var o = (x + FW * y) * 4, A = a === undefined ? 1 : a, p = px[o + 3] / 255, q = A + p * (1 - A); if (q <= 0) return; px[o] = ((c >> 16) * A + px[o] * p * (1 - A)) / q; px[o + 1] = (((c >> 8) & 255) * A + px[o + 1] * p * (1 - A)) / q; px[o + 2] = ((c & 255) * A + px[o + 2] * p * (1 - A)) / q; px[o + 3] = q * 255; }
+    function put(x, y, c, A) { if (A <= 0 || x < 0 || y < 0 || x >= CW || y >= FH * FN) return; var o = (x + CW * y) * 4, p = px[o + 3] / 255, q = A + p * (1 - A); px[o] = ((c >> 16) * A + px[o] * p * (1 - A)) / q; px[o + 1] = (((c >> 8) & 255) * A + px[o + 1] * p * (1 - A)) / q; px[o + 2] = ((c & 255) * A + px[o + 2] * p * (1 - A)) / q; px[o + 3] = q * 255; }
+    function dot(x, y, c, a) { x = Math.round(x) * FN; y = Math.round(y) * FN; if (x < 0 || y < 0 || x >= CW || y >= FH * FN) return; for (var i = 0; i < FN; i++) for (var j = 0; j < FN; j++) put(x + i, y + j, c, a === undefined ? 1 : a); }
+    /* 입: 다문 입 · 미소 · 말 · 놀람 · 웃음이 한 모양에서 이어진다(뚝 바뀌지 않는다). 윗입술 선과 아랫입술 선 사이가 벌어지는 만큼 입안이 보인다. 가장자리는 부드럽게 */
+    function mouth(sm, mo, la, tk) {
+      var cx = 30, cy = 34.6, w = Math.max(1.7, 2.9 + 1.7 * sm + 1.2 * la - 1.5 * mo - 0.5 * tk * (1 - la)), k = (0.25 + 1.35 * sm + 0.5 * la) * (1 - 0.9 * mo), h = 4.3 * la + 3.3 * mo + 1.9 * tk * (1 - 0.6 * la), LIP = 0xa4584b, IN = 0x8c3d3e, TG = 0xf0958d;
+      for (var Y = 60; Y < FH * FN; Y++) for (var X = Math.floor((cx - w - 2) * FN); X <= (cx + w + 2) * FN; X++) {
+        var x = (X + 0.5) / FN - cx, y = (Y + 0.5) / FN - cy, n = x / w, an = Math.abs(n), m = Math.min(1, an), p = Math.sqrt(1 - m * m), up = k * (0.5 - m * m) * (1 - 0.4 * la) - h * 0.2 * p, lo = k * (0.5 - m * m) + h * 0.8 * p, fade = clamp((1 - an) * w * 1.6 + 0.5, 0, 1); if (fade <= 0) continue;
+        if (h > 0.25 && y > up && y < lo) { put(X, Y, IN, clamp(Math.min(y - up, lo - y) * FN + 0.4, 0, 1) * fade); var ty = lo - h * 0.36; if (h > 1.4 && an < 0.72) put(X, Y, TG, clamp((y - ty - an * an * h * 0.3) * 1.6, 0, 0.95) * clamp((h - 1.4) * 0.8, 0, 1)); }
+        var th = 0.5 - 0.2 * m * m, lu = clamp((th - Math.abs(y - up)) * FN * 0.8 + 0.5, 0, 1), ll = clamp((th * 0.8 - Math.abs(y - lo)) * FN * 0.8 + 0.5, 0, 1);
+        put(X, Y, LIP, Math.max(lu, ll * (h > 0.25 ? 0.7 : 0)) * fade); if (y > lo + 0.4 && an < 0.6) put(X, Y, 0xe0897b, 0.3 * clamp(1 - Math.abs(y - lo - 1.15) * 1.3, 0, 1) * (1 - an / 0.6));      // 아랫입술의 옅은 그늘
+      }
+    }
     var LASH = D.eye[0], IR = D.eye[1], IL = D.eye[2], sig = "";
     /* s: open(눈 뜬 정도 0~1.15) · joy(감은 웃는 눈 0/1) · gx, gy(시선 -3~3 점) · smile 0~1 · mo(놀라 벌린 입 0~1) · laugh(벌린 웃음 0~1) · brow(-1~1) · blush 0~1 */
     function draw(s) {
-      var gx = Math.round(clamp(s.gx, -3, 3)), gy = Math.round(clamp(s.gy, -3, 3)), op = Math.round(clamp(s.open, 0, 1.15) * 17), sm = Math.round(clamp(s.smile, 0, 1) * 8), mo = Math.round(clamp(s.mo, 0, 1) * 4), la = Math.round(clamp(s.laugh, 0, 1) * 5), br = Math.round(clamp(s.brow, -1, 1) * 2), bl = Math.round(clamp(s.blush, 0, 1) * 5), jy = s.joy ? 1 : 0;
-      var k = [gx, gy, op, sm, mo, la, br, bl, jy].join(); if (k === sig) return false; sig = k; px.fill(0);
+      var gx = Math.round(clamp(s.gx, -3, 3)), gy = Math.round(clamp(s.gy, -3, 3)), op = Math.round(clamp(s.open, 0, 1.15) * 17), sm = Math.round(clamp(s.smile, 0, 1) * 12), mo = Math.round(clamp(s.mo, 0, 1) * 12), la = Math.round(clamp(s.laugh, 0, 1) * 12), tk = Math.round(clamp(s.talk, 0, 1) * 12), br = Math.round(clamp(s.brow, -1, 1) * 2), bl = Math.round(clamp(s.blush, 0, 1) * 5), jy = s.joy ? 1 : 0;
+      var k = [gx, gy, op, sm, mo, la, tk, br, bl, jy].join(); if (k === sig) return false; sig = k; px.fill(0);
       var e, x, y;
       for (e = 0; e < 2; e++) {
         var cx = e ? 44.5 : 14.5, cy = 21, sd = e ? 1 : -1;                                             // 화면 왼쪽 = 하와의 오른눈
@@ -149,7 +160,7 @@
         if (jy) { for (x = -6; x <= 6; x++) { y = 22 + Math.round(x * x * 0.13) - 3; dot(cx + x, y, LASH); dot(cx + x, y + 1, LASH); if (Math.abs(x) < 5) dot(cx + x, y + 2, LASH, 0.55); } continue; }
         if (op <= 2) { for (x = -6; x <= 6; x++) { y = 25 - Math.round(x * x * 0.06); dot(cx + x, y, LASH); dot(cx + x, y + 1, LASH, 0.75); } continue; }
         /* 눈: 흰자(살짝 크림) → 눈동자 → 반짝임 → 윗속눈썹. 웃으면 아래 눈꺼풀이 살짝 올라온다 */
-        var top = cy + 8.5 - op, bot = cy + 8.5 - sm * 0.3, my = cy + 0.5, ry = 8.6, rx = 6.8;
+        var top = cy + 8.5 - op, bot = cy + 8.5 - sm * 0.2, my = cy + 0.5, ry = 8.6, rx = 6.8;
         for (y = Math.ceil(top); y <= bot; y++) for (x = -7; x <= 7; x++) {
           var ey = (y - my) / (ry + Math.max(0, op - 17)), ex = x / rx; if (Math.pow(Math.abs(ex), 2.6) + Math.pow(Math.abs(ey), 2.6) > 1) continue;
           var ix = x - gx, iy = y - my - gy, iris = Math.pow(Math.abs(ix) / 5.4, 2.4) + Math.pow(Math.abs(iy) / 8.2, 2.4) <= 1, c = iy < -3.4 ? 0xe9d9d6 : 0xfffaf4;
@@ -162,10 +173,7 @@
         dot(cx + sd * 8, my - 4 + (17 - op) * 0.6, LASH, 0.9);
       }
       /* 입 */
-      var mxc = 29.5, myc = 34.5, LIP = 0xa8483f, IN = 0x8a2f35, TG = 0xf08a86;
-      if (la > 0) { var hw = 5 + la * 0.5, dp = 2 + la * 0.9; for (y = 0; y <= dp + 1; y++) for (x = -hw; x <= hw; x++) { var lim = dp * Math.sqrt(Math.max(0, 1 - (x * x) / (hw * hw))); if (y <= lim + 0.4) dot(mxc + x, myc + y, y >= dp - 1.6 && Math.abs(x) < hw * 0.62 ? TG : IN); } for (x = -hw - 1; x <= hw + 1; x++) dot(mxc + x, myc - 1 - (Math.abs(x) > hw ? 1 : 0), LIP); }
-      else if (mo > 0) { for (y = -mo; y <= mo; y++) for (x = -mo * 0.8; x <= mo * 0.8; x++) if ((x * x) / (mo * mo * 0.64 + 0.3) + (y * y) / (mo * mo + 0.3) <= 1) dot(mxc + x, myc + 1 + y, IN); if (mo < 2) for (x = -2; x <= 2; x++) dot(mxc + x, myc + 1, LIP); }
-      else { var w = 2.5 + sm * 0.62; for (x = -w; x <= w; x++) { y = myc + 0.6 - Math.round((x * x) / (w * w) * (0.6 + sm * 0.36)) + sm * 0.14; dot(mxc + x, y, LIP); if (sm > 3 && Math.abs(x) < w * 0.55) dot(mxc + x, y + 1, 0xe98a80, 0.7); } }
+      mouth(sm / 12, mo / 12, la / 12, tk / 12);
       g.putImageData(im, 0, 0); tex.needsUpdate = true; return true;
     }
     return { mesh: mesh, draw: draw, canvas: cv };
@@ -184,8 +192,8 @@
     var shTex = (function () { var c = document.createElement("canvas"); c.width = c.height = 64; var g = c.getContext("2d"), r = g.createRadialGradient(32, 32, 2, 32, 32, 31); r.addColorStop(0, "rgba(0,0,0,.55)"); r.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = r; g.fillRect(0, 0, 64, 64); return new T.CanvasTexture(c); })();
     var blob = new T.Mesh(new T.PlaneGeometry(17, 15), new T.MeshBasicMaterial({ map: shTex, color: 0x24301c, transparent: true, opacity: 0.55, depthWrite: false })); blob.rotation.x = -Math.PI / 2; blob.position.y = 0.35; blob.renderOrder = 1; top.add(blob);
     /* 바깥에서 주는 값(ctl). look = 볼 곳(세계 좌표) · headLook = 고개가 볼 곳(눈보다 늦게 준다) · reach = 손을 뻗을 곳 */
-    var ctl = { x: 0, y: 0, z: 0, yaw: 0, walk: 0, speed: 0.62, crouch: 0, lean: 0, look: null, headLook: null, roll: 0, reach: null, reachK: 0, wave: 0, clasp: 0, inhale: 0, bounce: 0, smile: 0.12, laugh: 0, mo: 0, brow: 0, blush: 0.2, joy: false, wide: 0, blink: true };
-    var S = {}, R = rngOf(4021), ph = 0, bl = 1.6, blT = -1, wv = 0, headYaw = 0, headPitch = 0, face0 = { open: 1, joy: false, gx: 0, gy: 0, smile: 0, mo: 0, laugh: 0, brow: 0, blush: 0 };
+    var ctl = { x: 0, y: 0, z: 0, yaw: 0, walk: 0, speed: 0.62, crouch: 0, lean: 0, look: null, headLook: null, roll: 0, reach: null, reachK: 0, wave: 0, clasp: 0, inhale: 0, bounce: 0, smile: 0.12, laugh: 0, mo: 0, brow: 0, blush: 0.2, joy: false, wide: 0, talk: 0, blink: true };      // talk: 말하는 남은 시간(초)
+    var S = {}, R = rngOf(4021), ph = 0, bl = 1.6, blT = -1, wv = 0, headYaw = 0, headPitch = 0, face0 = { open: 1, joy: false, gx: 0, gy: 0, smile: 0, mo: 0, laugh: 0, talk: 0, brow: 0, blush: 0 }, tkT = 0;
     function sp(k, to, w, dt) { return spring(S[k] || (S[k] = [to, 0]), to, w, dt); }
     var V = new T.Vector3(), V2 = new T.Vector3(), Q = new T.Quaternion(), Q2 = new T.Quaternion(), QI = new T.Quaternion(), DOWN = new T.Vector3(0, -1, 0), E = new T.Euler();
     function angles(p) { V.copy(p); chest.updateWorldMatrix(true, false); chest.worldToLocal(V); V.y -= 7.7 + 5.6; return [Math.atan2(V.x, V.z), -Math.atan2(V.y, Math.hypot(V.x, V.z))]; }
@@ -218,7 +226,8 @@
       /* 표정 */
       if (blT < 0) { if ((bl -= dt) < 0 && c.blink) { blT = 0; bl = 2.2 + R() * 3.2; if (R() < 0.18) bl = 0.22; } } else if ((blT += dt) > 0.17) blT = -1;
       var lid = blT < 0 ? 1 : 1 - Math.sin(clamp(blT / 0.17, 0, 1) * Math.PI) * 1.05;
-      face0.open = Math.min(lid, 1) * (1 + 0.12 * sp("wide", c.wide, 12, dt)) - 0.1 * (S.smile ? S.smile[0] : 0); face0.joy = c.joy; face0.gx = ex; face0.gy = ey; face0.smile = sp("smile", c.smile, 4.6, dt); face0.laugh = sp("laugh", c.laugh, 7, dt); face0.mo = sp("mo", c.mo, 11, dt); face0.brow = sp("brow", c.brow, 9, dt); face0.blush = sp("blush", c.blush, 2.6, dt); face.draw(face0);
+      face0.open = Math.min(lid, 1) * (1 + 0.12 * sp("wide", c.wide, 12, dt)) - 0.1 * (S.smile ? S.smile[0] : 0); var jo = sp("joy", c.joy ? 1 : 0, 16, dt); face0.joy = jo > 0.6; face0.open *= clamp(1.15 - jo * 1.7, 0, 1);      /* 웃는 눈은 감기면서 바뀐다 */
+      if (c.talk > 0) { c.talk -= dt; tkT += dt; } var ta = c.talk > 0 ? Math.max(0, 0.42 + 0.4 * Math.sin(tkT * 19) + 0.3 * Math.sin(tkT * 7.3 + 1)) : 0; face0.talk = sp("talk", ta, 22, dt); face0.gx = ex; face0.gy = ey; face0.smile = sp("smile", c.smile, 4.6, dt); face0.laugh = sp("laugh", c.laugh, 7, dt); face0.mo = sp("mo", c.mo, 11, dt); face0.brow = sp("brow", c.brow, 9, dt); face0.blush = sp("blush", c.blush, 2.6, dt); face.draw(face0);
     }
     function snap() { S = {}; }
     function headPos(v) { head.updateWorldMatrix(true, false); return head.localToWorld((v || new T.Vector3()).set(0, 6, 6)); }
