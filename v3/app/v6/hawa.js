@@ -118,12 +118,23 @@
       o.chest = sculpt(T, [-8, -5, -8, 8, 10, 8], [neck, [ell(0, 1.9, 0, 5.4, 6.4, 4.8, 2.7), knit], [cone(6.5, 8.2, 3.3, 3.0, 0.92), rib]]);
       o.hips = sculpt(T, [-9, -8, -9, 9, 5, 9], [[function (x, y, z) { return Math.hypot(Math.abs(x) - 1.9, z / 0.95) < 2.55 && y > -3.3 && y < 1; }, tr], [cone(-1.9, 3, 5.3, 5.2, 0.88), knit], [cone(-2.1, -0.9, 5.2, 5.4, 0.88), rib]]);
       o.upper = sculpt(T, [-3, -5, -3, 3, 3, 3], [[cap(0, 0.2, 0, 0, -3.6, 0, 1.9, 1.95), knit]]);
-      o.fore = sculpt(T, [-3, -7, -3, 3, 2, 3], [[ell(0, -4.6, 0.1, 1.15, 1.1, 1.2), skin], [cap(0, 0, 0, 0, -2.7, 0, 1.95, 2.15), knit], [cone(-4.4, -3.4, 1.8, 1.8), rib]]);
+      o.fore = sculpt(T, [-3, -7, -3, 3, 2, 3], [[cap(0, 0, 0, 0, -2.7, 0, 1.95, 2.15), knit], [cone(-4.4, -3.4, 1.8, 1.8), flat([0xd8937a, 0xe2a288])]]);
+      o.hand = [1, -1].map(function (s) { return handGeo(T, s); });
     }
     o.thigh = sculpt(T, [-3, -6, -3, 3, 2, 3], [[cap(0, 0, 0, 0, -3.6, 0, 1.65, 1.45), skin]]);
     o.shin = sculpt(T, [-3, -6, -3, 3, 2, 3], [[cap(0, 0, 0, 0, -3.6, 0, 1.45, 1.25), skin]]);
     o.foot = sculpt(T, [-3, -3, -3, 3, 1, 4], [[function (x, y, z) { return y > -1.7 && ell(0, -0.8, 0.7, 1.55, 1.5, 2.5, 2.4)(x, y, z); }, skin]]);   // 맨발
     return o;
+  }
+
+  /* 손: 몸의 1/3 칸짜리 복셀. 통통한 손등 + 길이가 다른 네 손가락 + 손가락 사이의 어두운 홈 + 몸 안쪽으로 난 엄지. 손끝은 -y, 손등은 +z. X = -3~3(손가락은 홀수 칸) */
+  function handGeo(T, s) {
+    var LEN = { 3: 2, 1: 3, "-1": 3, "-3": 2 }, BASE = 0xf2b392, LITE = 0xf8c4a6, TIP = 0xffcdb4, GAP = 0xcc8568, L = [];      // 검지 · 중지 · 약지 · 새끼(엄지 쪽부터)
+    function at(f) { return function (x, y, z) { return f(Math.round(-s * (x - 0.5)), Math.round(-y - 0.5), Math.round(z - 0.5)); }; }      // u: 엄지 쪽이 +, v: 손목 0 → 손끝, w: 손바닥 -1 → 손등 1
+    L.push([at(function (u, v, w) { return Math.abs(u) <= 3 && v >= -1 && v <= 3 && Math.abs(w) <= 1 && !(Math.abs(u) === 3 && (w === 1 || v < 1)); }), at(function (u, v, w) { return v === 3 && w === 1 && u % 2 ? LITE : BASE; })]);
+    L.push([at(function (u, v, w) { if (v < 4 || w > 0 || Math.abs(u) > 3) return false; if (u % 2 === 0) return w === -1 && v < 4 + Math.min(LEN[u - 1], LEN[u + 1]) - 1; var n = v - 3; return n <= LEN[u] && w >= -1; }), at(function (u, v) { return u % 2 === 0 ? GAP : v - 3 >= LEN[u] ? TIP : v === 4 ? LITE : BASE; })]);
+    L.push([at(function (u, v, w) { return w >= -1 && w <= 0 && (u === 4 && v >= 1 && v <= 4 || u === 5 && v >= 2 && v <= 5 && w === -1 || u === 5 && v >= 2 && v <= 4); }), at(function (u, v) { return v >= 5 ? TIP : u === 5 ? LITE : BASE; })]);
+    return sculpt(T, [-6, -9, -2, 7, 2, 3], L);
   }
 
   /* ---------- 표정: 얼굴에만 얹는 촘촘한 도트(한 칸 = 5점). 60 × 45 ---------- */
@@ -138,7 +149,7 @@
     /* 입: 눈과 같은 크기의 점으로 한 칸씩 찍은 그림. 다문 입 · 미소 · 말 · 놀람 · 웃음이 작은 단계로 이어진다. D 입술 선 · d 옅은 선 · I 입안 · T 혀 */
     var MC = { D: [0xa4584b, 1], d: [0xc98672, 0.75], I: [0x8c3d3e, 1], T: [0xf0958d, 1] }, MP = {
       s0: ["dDDDDd"], s1: ["d....d", ".DDDD."], s2: ["D......D", ".DDDDDD."], s3: ["D........D", ".DD....DD.", "...DDDD..."],
-      t1: ["DDDDDD", ".DIID."], t2: ["DDDDDDDD", ".DIIIID.", "..DTTD.."],
+      t1: ["DDDDDD", ".DIID."], t2: ["DDDDDDDD", ".DITTID.", "..DDDD.."],
       o1: [".DD.", "DIID", ".DD."], o2: [".DDDD.", "DIIIID", "DIIIID", ".DDDD."],
       l1: ["D......D", "DDDDDDDD", ".DIIIID.", "..DDDD.."], l2: ["D........D", "DDDDDDDDDD", ".DIIIIIID.", ".DIITTIID.", "..DDDDDD.."], l3: ["D..........D", "DDDDDDDDDDDD", ".DIIIIIIIID.", ".DIIIIIIIID.", "..DITTTTID..", "...DDDDDD..."] };
     function mouthOf(sm, mo, la, tk) { return la > 0.7 ? "l3" : la > 0.4 ? "l2" : la > 0.12 ? "l1" : mo > 0.36 ? "o2" : mo > 0.12 ? "o1" : tk > 0.6 ? "t2" : tk > 0.24 ? "t1" : sm > 0.86 ? "s3" : sm > 0.6 ? "s2" : sm > 0.26 ? "s1" : "s0"; }
@@ -185,7 +196,7 @@
     var top = new T.Group(); top.scale.setScalar(U);
     var hips = node(top, 0, 8.6, 0, B.hips), chest = node(hips, 0, 2, 0, B.chest), head = node(chest, 0, 7.7, 0, headGeo(T, id, D)), face = Face(T, D); head.add(face.mesh);
     var leg = [1, -1].map(function (s) { var a = node(hips, 1.95 * s, -0.2, 0, B.thigh), b = node(a, 0, -3.6, 0, B.shin), c = node(b, 0, -3.3, 0, B.foot); return { a: a, b: b, c: c, s: s }; });
-    var arm = [1, -1].map(function (s) { var a = node(chest, (id === "c" ? 4.7 : 3.9) * s, 5.6, 0, B.upper), b = node(a, 0, -3.6, 0, B.fore); return { a: a, b: b, s: s }; });
+    var arm = [1, -1].map(function (s) { var a = node(chest, (id === "c" ? 4.7 : 3.9) * s, 5.6, 0, B.upper), b = node(a, 0, -3.6, 0, B.fore); if (B.hand) node(b, -0.17, -4, 0, B.hand[s > 0 ? 0 : 1]).scale.setScalar(0.34); return { a: a, b: b, s: s }; });
     var braid = id === "b" ? [1, -1].map(function (s) { var n = node(head, 7.1 * s, 2.6, -1.2, braidGeo(T, D)); n.userData.v = [[0, 0], [0, 0]]; return n; }) : [];
     var shTex = (function () { var c = document.createElement("canvas"); c.width = c.height = 64; var g = c.getContext("2d"), r = g.createRadialGradient(32, 32, 2, 32, 32, 31); r.addColorStop(0, "rgba(0,0,0,.55)"); r.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = r; g.fillRect(0, 0, 64, 64); return new T.CanvasTexture(c); })();
     var blob = new T.Mesh(new T.PlaneGeometry(17, 15), new T.MeshBasicMaterial({ map: shTex, color: 0x24301c, transparent: true, opacity: 0.55, depthWrite: false })); blob.rotation.x = -Math.PI / 2; blob.position.y = 0.35; blob.renderOrder = 1; top.add(blob);
