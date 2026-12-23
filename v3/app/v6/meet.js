@@ -297,7 +297,7 @@
   function script(doc, src) { return new Promise(function (ok, no) { var s = doc.createElement("script"); s.src = src; s.onload = ok; s.onerror = no; doc.head.appendChild(s); }); }
   function ready() {
     W = fr.contentWindow; lockStore(W); T = W.THREE; D = W.dreamScene.debug; cam = D.Build.ctx.camera; scene = D.Build.ctx.scene; var doc = fr.contentDocument, st = doc.createElement("style"); st.textContent = "button,#hint,#hud,select,input,.stage>*:not(canvas){visibility:hidden!important}"; doc.head.appendChild(st);
-    var base = new URL(".", location.href).href; return script(doc, base + "hawa.js?v=3").then(function () { return script(doc, base + "sprout.js?v=2"); }).then(function () { return script(doc, base + "props.js?v=3"); }).then(function () {
+    var base = new URL(".", location.href).href; return script(doc, base + "hawa.js?v=4").then(function () { return script(doc, base + "sprout.js?v=2"); }).then(function () { return script(doc, base + "props.js?v=3"); }).then(function () {
       gy = D.Terrain.height(0, 0); sp = W.DT_SPROUT.build(T); sp.root.position.set(0, gy, 0); scene.add(sp.root); PR = W.DT_PROPS.build(T, { scene: scene, height: function (x, z) { return D.Terrain.height(x, z); } }); PR.placeTuft(TUFT[0], TUFT[1]); yearProps();
       PR.flowers([[0.5, 0.62], [0.72, -0.35], [1.0, 0.7], [0.95, 0.12], [0.82, -0.9], [1.08, 2.75], [0.88, 3.55], [1.2, 2.2], [1.25, 3.95], [1.3, 1.5]].map(function (o) { return at(o[0], TH + o[1]); })); setHawa(id); setShot("title", 1.4); jump();
       frame(0, 0); var w0 = D.Wind.update; D.Wind.update = function (dt, t) { var r = w0.apply(this, arguments); frame(dt, t); return r; }; cam.lookAt = aim;
