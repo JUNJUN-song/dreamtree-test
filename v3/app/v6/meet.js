@@ -7,8 +7,8 @@
   "use strict";
   var Q = new URLSearchParams(location.search), $ = function (id) { return document.getElementById(id); }, SND = window.DT_V6_SOUND, B = document.body;
   var fr = $("world"), line = $("line"), hint = $("hint"), tipEl = $("tip"), FM = window.DT_V6_FORM, W, T, D, cam, scene, gy = 0, H = null, sp, PR, id = Q.get("h") || "c", clock = 0, tasks = [], stage = "title", HNAME = "하와", waiting = null;
-  /* 부르는 말: 받침이 있으면 "아", 없으면 "야". 한글이 아니면 이름만 (v6 장면 02) */
-  function calling(n) { n = String(n || "").trim(); var c = n.charCodeAt(n.length - 1); return c >= 0xac00 && c <= 0xd7a3 ? n + ((c - 0xac00) % 28 ? "아" : "야") : n; }
+  /* 부르는 말: "아/야"를 붙이지 않고 이름만 부른다 (사용자 결정 2026-12-23) */
+  function calling(n) { return String(n || "").trim(); }
   var NAME = (Q.get("name") || "나무").slice(0, 16);
   /* 자리: 새싹 = 나무가 설 곳(0, 0). 하와는 새싹 너머에 앉아 카메라 쪽으로 얼굴이 비스듬히 보인다 */
   var TH = 0.95, BETA = TH + Math.PI - 0.62, NEAR = 0.74, STOP = 1.75, FROM = 4.6;
@@ -99,7 +99,7 @@
   function scene3() {
     clear(); calm(); H.ctl.roll = 0.1; say("그럼 넌 나를 뭐라고 부를래?"); after(1.6, function () { look(true); }); after(2.7, function () { stage = "ask"; FM.name({ ph: "예: 하와", label: "하와를 부를 이름", go: "이렇게 부를래" }, function (v) {
       HNAME = v; stage = "scene"; look(false); say(""); var c = H.ctl; c.roll = 0; c.wide = 0.6; c.brow = 0.7; c.smile = 0.3;
-      after(0.9, function () { c.mo = 0.35; say(HNAME + "…?"); }); after(2.6, function () { c.mo = 0; say(""); }); after(3.0, function () { c.wide = 0; joy(1.6); tell(["헤헤, 이제 나도 네가 불러 줄 수 있겠네."], function () { c.joy = false; calm(); gaze(pt(at(3, TH + 1.3), 1.0), 0.25); after(0.9, function () { await_("hawa", calling(HNAME) + " 하고 톡 불러 봐", function () { turnToMe(); after(3.0, scene4); }); }); }); });
+      after(0.9, function () { c.mo = 0.35; say(HNAME + "…?"); }); after(2.6, function () { c.mo = 0; say(""); }); after(3.0, function () { c.wide = 0; joy(1.6); tell(["헤헤, 이제 나도 네가 불러 줄 수 있겠네."], function () { c.joy = false; calm(); gaze(pt(at(3, TH + 1.3), 1.0), 0.25); after(0.9, function () { await_("hawa", "“" + calling(HNAME) + "!” 하고 톡 불러 봐", function () { turnToMe(); after(3.0, scene4); }); }); }); });
     }); });
   }
   function turnToMe() { var c = H.ctl; SND.call(0.7); after(0.5, function () { SND.answer(0.7); }); eyes = "me"; c.wide = 0.7; c.brow = 0.6; c.smile = 0.5; after(0.22, function () { head = "me"; }); after(0.8, function () { c.wide = 0; c.smile = 1; c.blush = 0.9; c.wave = 1; c.laugh = 0.6; }); after(2.5, function () { c.wave = 0; c.laugh = 0; }); }
