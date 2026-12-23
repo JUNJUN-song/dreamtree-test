@@ -11,6 +11,7 @@
   var fr = $("world"), line = $("line"), hint = $("hint"), tipEl = $("tip"), FM = window.DT_V6_FORM, W, T, D, cam, scene, gy = 0, H = null, sp, PR, id = Q.get("h") || "c", clock = 0, tasks = [], hurry = false, lineAt = 0, stage = "title", HNAME = "하와", waiting = null;
   /* 부르는 말: "아/야"를 붙이지 않고 이름만 부른다 (사용자 결정 2026-12-23) */
   function calling(n) { return String(n || "").trim(); }
+  function who() { var n = calling(NAME), c = n.charCodeAt(n.length - 1); return c >= 0xac00 && c <= 0xd7a3 ? n + ((c - 0xac00) % 28 ? "이" : "가") : "네가"; }      // "여우가 꿈꾸던". 한글이 아니면 "네가"
   var NAME = (Q.get("name") || "나무").slice(0, 16);
   /* 자리: 새싹 = 나무가 설 곳(0, 0). 하와는 새싹 너머에 앉아 카메라 쪽으로 얼굴이 비스듬히 보인다 */
   var TH = 0.95, BETA = TH + Math.PI - 0.16, NEAR = 1.02, STOP = 2.5, FROM = 5.6;
@@ -59,7 +60,7 @@
     walkTo = null; var c = H.ctl; eyes = "sprout"; c.wide = 1; c.mo = 0.45; c.brow = 0.9; SND.found();
     after(0.25, function () { head = "sprout"; }); after(0.4, faceSprout); after(0.9, function () { setShot("near", 2); });
     after(1.3, function () { c.mo = 0; c.brow = 0.45; c.wide = 0.35; go(P2, 0.75, function () { faceSprout(); c.crouch = 1; c.lean = 0.35; c.brow = 0.25; c.wide = 0.1; c.smile = 0.2;
-      after(0.9, function () { stage = "hello"; c.roll = 0.1; SND.call(0.8); tell(["안녕…?"], function () { c.roll = -0.07; say("너도 여기서 살 거야?"); after(0.7, function () { H.ctl.reachK = 1; gaze("tip", 0.25); await_("sprout", TIP, answer1); }); }); });
+      after(0.9, function () { stage = "hello"; c.roll = 0.1; SND.call(0.8); tell(["어? 안녕…?"], function () { c.roll = -0.07; c.smile = 0.6; c.brow = 0.6; say("만나서 반가워! 너는 누구야?!"); after(0.7, function () { H.ctl.reachK = 1; gaze("tip", 0.25); await_("sprout", TIP, answer1); }); }); });
     }); });
   }
   var TIP = "잎을 흔들어 대답하기";
@@ -87,13 +88,16 @@
   /* 02 서로를 부르는 말 */
   function scene2() {
     clear(); calm(); FM.preload(); H.ctl.roll = 0.1; H.ctl.brow = 0.5;
-    question("그런데 널 뭐라고 부르면 돼?", function () { FM.name({ ph: "이름", label: "나의 이름", go: "이렇게 불러 줘" }, function (v) {
+    tell([["여기 혼자 지내고 있었는데…", "", function () { H.ctl.smile = 0.35; gaze(pt(at(5, BETA + 0.5), 1.2), 0.3); }], ["매일 꽃들한테 말을 걸었거든.", "", function () { H.ctl.smile = 0.6; gaze(pt(at(1.5, TH + 1.9), 0.2), 0.3); }], ["대답해 준 건 네가 처음이야!", "", function () { gaze("sprout", 0.1); joy(1.6); }]], function () { H.ctl.joy = false; calm(); H.ctl.brow = 0.6; H.ctl.roll = 0.1; askName(); });
+  }
+  function askName() {
+    question("아! 그런데 널 뭐라고 부르면 돼?", function () { FM.name({ ph: "이름", label: "나의 이름", go: "이렇게 불러 줘" }, function (v) {
       NAME = v; stage = "scene"; look(false); say(""); var c = H.ctl; c.roll = 0; c.brow = 0.4;
       after(0.6, function () { c.wide = 0.4; say(calling(NAME) + "!", "call"); SND.call(0.8); c.smile = 1; c.blush = 0.8; }); after(1.4, function () { c.wide = 0; }); after(2.4, function () { say(""); }); after(2.7, birth);
     }); });
   }
   function birth() {
-    calm(); H.ctl.roll = -0.08; question("그럼 넌 언제 태어났어?", function () { FM.birth(function (o) {
+    calm(); H.ctl.roll = -0.08; H.ctl.brow = 0.6; H.ctl.smile = 0.85; question("정말?! 그럼 넌 언제 태어났어?", function () { FM.birth(function (o) {
       ORIGIN = o; stage = "scene"; look(false); say(""); var c = H.ctl; c.roll = 0; c.smile = 0.9;
       after(0.5, function () { tell([o.mode === "none" ? "괜찮아. 오늘 만났으니까." : "그날이구나. 기억해 둘게."], scene3); });
     }); });
@@ -163,8 +167,8 @@
   /* 07 함께 보고 싶은 꽃: 하와가 가지 끝을 들여다보며 꽃을 기다린다 */
   function scene7() {
     clear(); calm(); stage = "scene"; setShot("near", 1.8); var c = H.ctl;
-    after(0.4, function () { c.lean = 0.6; c.roll = 0.1; gaze("bud", 0.2); }); after(0.9, function () { tell([["네가 자라면 어떤 꽃이 필까?"], ["나도 꼭 같이 보고 싶어.", "", function () { c.smile = 1; c.blush = 0.9; c.lean = 0.35; c.roll = 0; gaze("sprout", 0.1); }],
-      ["우리 내년에도 이렇게 같이 있겠지?"], ["지금처럼 하루하루 지내다 보면…", "", function () { gaze(pt(at(6, BETA + 0.4), 3.6), 0.35); }], ["1년 뒤에 넌 어떤 모습이 되어 있을까?", "", function () { gaze("sprout", 0.25); c.roll = 0.09; }], ["헤헤, 궁금하다.", "", function () { joy(1.4); }]], function () { after(0.3, scene8); }); });
+    after(0.6, function () { tell([["우리 이제 혼자가 아니네!", "", function () { c.smile = 1; c.blush = 0.9; }], ["여기 꽃들도 처음엔 다 너처럼 작았어.", "", function () { c.smile = 0.7; gaze(pt(at(1.5, TH + 1.9), 0.2), 0.3); }], ["넌 자라서 어떤 꽃을 피울까?", "", function () { c.lean = 0.5; gaze("bud", 0.2); }],
+      ["지금처럼 하루하루 지내다 보면 금방 또 봄이 오겠지?", "", function () { c.lean = 0.3; c.roll = 0; gaze(pt(at(6, BETA + 0.4), 3.6), 0.35); }], ["그때 넌 어떤 모습일까?", "", function () { gaze("sprout", 0.25); c.roll = 0.09; }], ["헤헤, 궁금하다.", "", function () { joy(1.4); }]], function () { after(0.3, scene8); }); });
   }
 
   /* 08 플레이어에게만 보이는 1년: 꽃을 바랐는데 사계절이 흘러도 새싹은 그대로다(사용자 2026-12-23).
@@ -191,12 +195,12 @@
     after(20.0, function () { dip(function () { season(["spring", "day"]); PR.pile(false); PR.grow(4); PR.bloom(true, 1.45); petPose(["sit", "sit"]); setShot("near", 1.6); jump(); }); }); after(21.6, function () { SND.season(3); });
     after(23.4, visit);                                                                       // 처음처럼 걸어와 내 높이로 앉는다. 꽃이 없어도 나를 보고 웃는다
   }
-  /* 안티비전: 나무라지도 걱정하지도 않는다. 정말 궁금해서 고개를 갸웃하고 들여다본다. 그 뒤에는 말없이 오래 기다린다. 생각이 끝난 사람은 화면을 눌러 먼저 넘어갈 수 있다 */
+  /* 안티비전: 묻지도 나무라지도 않는다. 지금 그대로여도 좋다고 웃어 준다. 그 모습이 꿈꾸던 모습인지는 플레이어가 스스로 생각한다(사용자 2026-12-23). 그 뒤에는 말없이 오래 기다린다. 생각이 끝난 사람은 화면을 눌러 먼저 넘어갈 수 있다 */
   var skip = null;
   function wonder() {
-    var c = H.ctl; c.laugh = 0; c.wide = 0.35; c.brow = 0.75; c.smile = 0.75; c.blush = 0.6; c.lean = 0.4; c.roll = 0.15; gaze("tip", 0.2);
-    after(0.9, function () { gaze("sprout", 0.2); say("지금 이대로가 편한 거야?"); SND.wonder(); }); after(4.4, function () { skip = bright; });
-    after(6.4, function () { say(""); c.wide = 0.1; c.brow = 0.4; });
+    var c = H.ctl; c.laugh = 0; c.wide = 0.1; c.brow = 0.45; c.smile = 0.8; c.blush = 0.6; c.lean = 0.35; c.roll = 0.08; gaze("tip", 0.2);
+    after(0.9, function () { gaze("sprout", 0.2); say(who() + " 꿈꾸던 모습이 지금이라면, 나도 좋아!"); SND.warm(); c.smile = 1; c.blush = 0.8; }); after(4.4, function () { skip = bright; });
+    after(6.4, function () { say(""); c.wide = 0; c.brow = 0.3; });
     after(8.6, function () { c.roll = -0.08; c.lean = 0.45; c.smile = 0.85; });
     after(12.4, function () { c.roll = 0.04; });
     after(15.4, bright);
@@ -206,7 +210,7 @@
   /* 09 다시 오늘: 이름을 부르고, 새싹을 눌러 대답하면 묻는다. 그대로 적는 시간이 시작된다. 급하지 않으면 더 생각해도 된다 */
   function scene9() {
     clear(); season(["spring", "day"]); PR.bloom(false); PR.clearYear(); petPose(["sit", "sit"]); sit({ smile: 0.6 }); stage = "scene"; setShot("near", 0.5); jump(); eyes = head = "sprout";
-    after(0.6, function () { B.classList.remove("year", "fade", "dip"); }); after(1.8, function () { callMe(TIP, function () { react(false); after(2.4, function () { calm(); H.ctl.roll = 0.09; H.ctl.brow = 0.5; H.ctl.smile = 0.75; say("그럼 넌 어떤 모습으로 자라고 싶어?"); after(2.2, function () { think("되고 싶은 모습을 적어 봐", function (v) { say(""); H.ctl.smile = 1; H.ctl.blush = 0.8; after(1.0, function () { $("end").hidden = false; free(); }); }); }); }); }); });
+    after(0.6, function () { B.classList.remove("year", "fade", "dip"); }); after(1.8, function () { callMe(TIP, function () { react(false); after(2.4, function () { calm(); H.ctl.roll = 0.09; H.ctl.brow = 0.5; H.ctl.smile = 0.75; tell(["나 계속 궁금했는데…"], function () { say("넌 어떤 모습으로 자라고 싶어?"); after(2.0, function () { think("되고 싶은 모습을 적어 봐", function (v) { say(""); H.ctl.smile = 1; H.ctl.blush = 0.8; after(1.0, function () { $("end").hidden = false; free(); }); }); }); }); }); }); });
   }
 
   /* 장면 골라 보기(시연용): 앞 장면을 끝낸 상태로 놓고 시작한다 */
